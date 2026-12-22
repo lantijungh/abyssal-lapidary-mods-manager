@@ -1,0 +1,384 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace AbyssalLauncher
+{
+    // A part of a mod in a package, with its files by their path in the place where they go. For the names of parts see Mods.cs.
+    class Part
+    {
+        public string Id;
+        public Dictionary<string, byte[]> Files;
+        internal string At, From, Root; // where it lay; the folder it came from, without folders that only stand for a place in the game; its own folder
+        internal int Rank { get { return Engine.Rank(Id, Files.ContainsKey("Scripts/main.lua")); } }
+    }
+
+    // A mod in a package: its parts, the main one first, and what is said about it.
+    class NewMod
+    {
+        public List<Part> Parts;
+        public Meta Meta = new Meta();
+        public byte[] Json, Icon;
+        public string Title = "", Version = "", Source = ""; // from the name of the package, where the mod itself tells nothing
+        public string Id { get { return Parts[0].Id; } }
+        public string Name { get { return Engine.NameOf(Id, Meta, Title); } }
+        public string Given { get { var v = Meta.Version == "" && Engine.KindOf(Id) == Kind.Ue4ss ? Engine.VersionOf(Id, Parts[0].Files) : Meta.Version; return v == "" ? Version : v; } }
+
+        public bool Same(NewMod m)
+        {
+            return Parts.Count == m.Parts.Count && Parts.All(p => m.Parts.Any(o => o.Id == p.Id && o.Files.Count == p.Files.Count && p.Files.All(f => o.Files.ContainsKey(f.Key) && Payload.Equal(f.Value, o.Files[f.Key]))));
+        }
+    }
+
+    // What the player adds: an archive, a folder, or an installer that can be read like an archive, with mods somewhere in it. Nothing in it is ever run.
+    class Package
+    {
+        public List<NewMod> Mods = new List<NewMod>();
+        // The libraries beside UE4SS mods, the UE4SS that many packages bring along, and a dll that loads .asi files.
+        public readonly Dictionary<string, byte[]> Shared = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase), Ue4ss = new Dictionary<string, byte[]>();
+        public string LoaderName;
+        public byte[] Loader;
+        public bool HasUe4ss;
+        public readonly List<string> Left = new List<string>(), Wrong = new List<string>(); // files with code in them that have no place; what is wrong with a mod.json
+        public string Why = Nothing; // there is nothing to install; {0}: the name of the file
+        const string Nothing = "{0} 里没有认得出的模组。管理器能装 UE4SS、BaseMod、pak 和 asi 模组", NoInstaller = "{0} 是安装程序，读不出里面的模组。管理器不会运行它，请找这个模组的压缩包版本";
+
+        class Entry { public string Name; public long Size; public Func<byte[]> Data; public bool Used; }
+        static readonly string[] Ue4ssLibraries = { "Types.lua", "types", "UEHelpers", "jsbProfiler" };
+        // Folders that stand for a place in the game, or for nothing at all, but not for a mod.
+        static readonly string[] Places = "GCMC Binaries Win64 ue4ss Mods BaseMod BaseMods Content Paks ~mods LogicMods plugins scripts mod pak paks asi dll dlls lua files ModFiles payload loader".Split(' ');
+        const RegexOptions I = RegexOptions.IgnoreCase;
+
+        public Package() { }
+        public Package(string path)
+        {
+            path = path.TrimEnd('\\');
+            var name = Path.GetFileNameWithoutExtension(path);
+            if (Directory.Exists(path)) Take(Files(path), Path.GetFileName(path), 2, true);
+            else if (Regex.IsMatch(path, @"\.(pak|utoc|ucas|sig|asi)$", I)) // one file of a mod: the others lie beside it
+                Take(new DirectoryInfo(Path.GetDirectoryName(Path.GetFullPath(path))).GetFiles(name + ".*").Select(f => new Entry { Name = f.Name, Size = f.Length, Data = () => File.ReadAllBytes(f.FullName) }).ToList(), name, 0, false);
+            else if (Regex.IsMatch(path, @"\.(zip|7z|rar|tar|tgz|gz|xz|exe)$", I)) using (var f = File.OpenRead(path)) Open(f, name, 2);
+            else if (Regex.IsMatch(path, @"\.(msi|cmd|bat|ps1|vbs)$", I)) Why = NoInstaller;
+            else Why = "{0} 不是压缩包，也不是文件夹";
+        }
+
+        // Several packages at once.
+        public void Add(Package p)
+        {
+            foreach (var m in p.Mods) Add(m);
+            foreach (var f in p.Shared) Shared[f.Key] = f.Value;
+            if (Ue4ss.Count == 0) foreach (var f in p.Ue4ss) Ue4ss[f.Key] = f.Value;
+            if (Loader == null) { Loader = p.Loader; LoaderName = p.LoaderName; }
+            HasUe4ss |= p.HasUe4ss;
+            Left.AddRange(p.Left); Wrong.AddRange(p.Wrong);
+        }
+        void Add(NewMod m) { if (!Mods.Any(o => o.Id == m.Id && o.Same(m))) Mods.Add(m); }
+        // The same package with only some of its mods.
+        public Package Only(IEnumerable<NewMod> mods) { var p = (Package)MemberwiseClone(); p.Mods = mods.ToList(); return p; }
+
+        // The files of a part.
+        public Dictionary<string, byte[]> this[string part] { get { return Mods.SelectMany(m => m.Parts).Where(p => p.Id == part).Select(p => p.Files).FirstOrDefault(); } }
+        public IEnumerable<Part> Parts { get { return Mods.SelectMany(m => m.Parts); } }
+
+        // ---- opening ----
+
+        static List<Entry> Files(string dir)
+        {
+            dir = Path.GetFullPath(dir).TrimEnd('\\');
+            return new DirectoryInfo(dir).GetFiles("*", SearchOption.AllDirectories).Select(f => new Entry { Name = f.FullName.Substring(dir.Length + 1).Replace('\\', '/'), Size = f.Length, Data = () => File.ReadAllBytes(f.FullName) }).ToList();
+        }
+
+        // Zips are read here, everything else by the tar of Windows 11, which knows 7z and rar and also finds them inside an installer.
+        void Open(Stream s, string name, int more)
+        {
+            var head = new byte[4];
+            s.Read(head, 0, 4); s.Position = 0;
+            if (Encoding.ASCII.GetString(head) == "PK\x3\x4") { Unzip(s, name, more); return; }
+            var exe = head[0] == 'M' && head[1] == 'Z';
+            if (exe)
+            {
+                var all = new byte[s.Length];
+                for (int at = 0, n; at < all.Length && (n = s.Read(all, at, all.Length - at)) > 0; at += n) { }
+                s.Position = 0;
+                if (Engine.Contains(all, "AbyssalLauncher") && Engine.Contains(all, "known.txt")) // this manager, or a copy of it that brings mods along
+                {
+                    s.Position = 0;
+                    var carried = Share.Carried(s);
+                    if (carried != null) Unzip(new MemoryStream(carried), name, more); else Why = "{0} 是这个管理器，不用导入";
+                    return;
+                }
+                var before = Mods.Count;
+                foreach (var zip in Zips(all)) Unzip(new MemoryStream(zip), name, 0);
+                if (Mods.Count > before) return;
+            }
+            if (!Untar(s, name, more) && Mods.Count == 0) Why = exe ? NoInstaller : "{0} 解压不了。请先用 7-Zip 之类的软件解压，再把文件夹拖进来";
+        }
+
+        void Unzip(Stream s, string name, int more) { using (var zip = OpenZip(s)) Take(Files(zip), name, more, false); }
+        static ZipArchive OpenZip(Stream s) { return new ZipArchive(s, ZipArchiveMode.Read, false, Encoding.GetEncoding("GB18030")); } // names without the mark for UTF-8 come from Chinese Windows
+        static List<Entry> Files(ZipArchive zip) { return zip.Entries.Select(e => new Entry { Name = e.FullName.Replace('\\', '/'), Size = e.Length, Data = () => Payload.Bytes(e) }).Where(f => !f.Name.EndsWith("/")).ToList(); }
+
+        // A zip or a folder as a plain zip.
+        public static byte[] Rezip(string path)
+        {
+            Func<List<Entry>, byte[]> zipped = files => Share.Zip(files.Select(f => new KeyValuePair<string, byte[]>(f.Name, f.Data())));
+            if (Directory.Exists(path)) return zipped(Files(path));
+            using (var f = File.OpenRead(path)) using (var zip = OpenZip(f)) return zipped(Files(zip));
+        }
+
+        // The zips inside another file, found by the list of names each of them has at its end.
+        static IEnumerable<byte[]> Zips(byte[] b)
+        {
+            for (var end = b.Length - 22; end >= 0; end--)
+            {
+                if (b[end] != 'P' || b[end + 1] != 'K' || b[end + 2] != 5 || b[end + 3] != 6) continue;
+                long size = BitConverter.ToUInt32(b, end + 12), offset = BitConverter.ToUInt32(b, end + 16), start = end - size - offset, stop = end + 22 + BitConverter.ToUInt16(b, end + 20);
+                if (stop > b.Length || size == 0 || start < 0) continue;
+                if (start > 0 && BitConverter.ToInt32(b, (int)start) != 0x04034B50) continue; // 0: counted from the start of the whole file
+                var zip = new byte[stop - start];
+                Buffer.BlockCopy(b, (int)start, zip, 0, zip.Length);
+                yield return zip;
+                end = (int)Math.Min(end, start);
+            }
+        }
+
+        // It gets plain names, as it does not take every path.
+        bool Untar(Stream s, string name, int more)
+        {
+            var tar = Path.Combine(Environment.SystemDirectory, "tar.exe");
+            if (!File.Exists(tar)) return false;
+            var dir = App.NewFolder(Path.Combine(App.DataDir, "unpack"));
+            var to = Path.Combine(dir, "out");
+            Directory.CreateDirectory(to);
+            try
+            {
+                using (var f = File.Create(Path.Combine(dir, "in"))) s.CopyTo(f);
+                using (var p = Process.Start(new ProcessStartInfo(tar, "-xf in -C out") { WorkingDirectory = dir, UseShellExecute = false, CreateNoWindow = true })) { p.WaitForExit(); if (p.ExitCode != 0) return false; }
+                if (HasLinks(to)) return false; // they could lead out of this folder
+                Take(Files(to), name, more, false);
+                return true;
+            }
+            finally { Clear(new DirectoryInfo(dir)); }
+        }
+        public static bool HasLinks(string dir) { return new DirectoryInfo(dir).GetFileSystemInfos().Any(f => (f.Attributes & FileAttributes.ReparsePoint) != 0 || f is DirectoryInfo && HasLinks(f.FullName)); }
+        // Deletes a folder with everything in it, but nothing that a link leads to.
+        public static void Clear(DirectoryInfo dir)
+        {
+            foreach (var f in dir.GetFileSystemInfos())
+                if (f is DirectoryInfo && (f.Attributes & FileAttributes.ReparsePoint) == 0) Clear((DirectoryInfo)f);
+                else { f.Attributes = FileAttributes.Normal; f.Delete(); }
+            dir.Delete();
+        }
+
+        // Takes the mods out of these files. Archives among them are opened when there are no mods, in a folder of the player always.
+        void Take(List<Entry> files, string name, int more, bool all)
+        {
+            var before = Mods.Count;
+            files = files.Where(f => !Regex.IsMatch(f.Name, @"(^|/)(__MACOSX/|\.git/|\._|\.DS_Store$|Thumbs\.db$|desktop\.ini$)", I)).ToList();
+            Sort(files, name);
+            if (more > 0 && (all || Mods.Count == before))
+            {
+                var inner = files.Where(f => !f.Used && f.Size < 300000000 && Regex.IsMatch(f.Name, @"\.(zip|7z|rar|exe)$", I)).Take(80).ToList();
+                foreach (var f in inner)
+                    try { Open(new MemoryStream(f.Data()), Path.GetFileNameWithoutExtension(f.Name), more - 1); }
+                    catch (InvalidDataException e) { App.Log("{0} 打不开：{1}", f.Name, e.Message); }
+                    catch (IOException e) { App.Log("{0} 打不开：{1}", f.Name, e.Message); }
+                if (inner.Count > 1) Why = Nothing; // what is wrong with one of them says little about the whole
+            }
+            if (Mods.Count == 0 && HasUe4ss) Why = "{0} 里只有 UE4SS，不用导入，管理器会自己装好 UE4SS";
+        }
+
+        // ---- finding the mods ----
+
+        static readonly Regex Folder = new Regex(@"^(?:.*/)?BaseMods/[^/]+/(?=.)|^(?:.*/)?(?=(?:Scripts/main\.lua|dlls/main\.dll)$)|^(?:.*/)?([^/]+)/(?=dlls/\1\.dll$)", I);
+
+        void Sort(List<Entry> files, string ownName)
+        {
+            var parts = new List<Part>();
+
+            // folders with a mod in them, but no copy inside another mod
+            var roots = files.Select(f => Folder.Match(f.Name)).Where(m => m.Success).Select(m => m.Value).Where(r => !Regex.IsMatch(r, "(^|/)ue4ss/BaseMod/$", I)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            roots = roots.Where(r => !roots.Any(o => o.Length < r.Length && r.StartsWith(o, StringComparison.OrdinalIgnoreCase))).ToList();
+            foreach (var root in roots)
+            {
+                var name = root == "" ? Plain(ownName, true) : Plain(Last(root), false);
+                var based = Regex.IsMatch(root, "(^|/)BaseMods/[^/]+/$", I) || !Regex.IsMatch(root, "(^|/)Mods/[^/]+/$", I) && UsesBase(files, root);
+                foreach (var f in files.Where(f => In(f, root))) f.Used = true;
+                if (!based && Engine.IsBuiltIn(name)) continue;
+                var ours = based ? null : Payload.Mods.FirstOrDefault(m => App.Same(m, name));
+                parts.Add(new Part { Id = Safe((based ? "BaseMods/" : "") + (ours ?? name)), Files = Under(files.Where(f => !IsPak(f.Name) && !Regex.IsMatch(f.Name, @"\.asi$", I)), root), At = root, Root = root, From = Home(Above(root)) });
+                if (root == "" || based) continue;
+                var beside = Above(root) + "shared/";
+                foreach (var f in Under(files, beside)) if (!Ue4ssLibraries.Contains(f.Key.Split('/')[0], StringComparer.OrdinalIgnoreCase)) Shared[f.Key] = f.Value;
+                foreach (var f in files.Where(f => In(f, beside))) f.Used = true;
+            }
+            Func<string, Part> around = at => parts.FirstOrDefault(p => p.Root != null && at.StartsWith(p.Root, StringComparison.OrdinalIgnoreCase));
+
+            // paks with the files that go with them
+            foreach (var pak in files.Where(f => f.Name.EndsWith(".pak", StringComparison.OrdinalIgnoreCase)).ToList())
+            {
+                var stem = pak.Name.Substring(0, pak.Name.Length - 4);
+                var m = Regex.Match(stem, @"^(?<pre>(?:.*/)?)(?:Content/Paks/(?<sub>(?:[^/]+/)*)|(?<sub>(?:~mods|LogicMods)/(?:[^/]+/)*))[^/]+$", I);
+                var sub = m.Success ? m.Groups["sub"].Value : "~mods/";
+                if (Engine.IsGamePak(sub + Last(stem))) continue;
+                var its = files.Where(f => IsPak(f.Name) && f.Name.StartsWith(stem + ".", StringComparison.OrdinalIgnoreCase) || sub.StartsWith("LogicMods/", StringComparison.OrdinalIgnoreCase) && f.Name.Equals(Above(stem) + "config.lua", StringComparison.OrdinalIgnoreCase)).ToList();
+                var mod = around(pak.Name);
+                parts.Add(new Part { Id = Safe("Paks/" + sub + Last(stem)), Files = Under(its, Above(stem)), At = pak.Name, From = mod != null ? mod.From : Home(m.Success ? m.Groups["pre"].Value : Above(stem)) });
+                foreach (var f in its) f.Used = true;
+            }
+
+            // plugins that another dll loads, and that dll
+            foreach (var asi in files.Where(f => f.Name.EndsWith(".asi", StringComparison.OrdinalIgnoreCase)).ToList())
+            {
+                var stem = asi.Name.Substring(0, asi.Name.Length - 4);
+                var its = files.Where(f => Regex.IsMatch(f.Name, "^" + Regex.Escape(stem) + @"\.(asi|ini|cfg|json|toml|xml)$", I)).ToList();
+                var mod = around(asi.Name);
+                parts.Add(new Part { Id = Safe("plugins/" + Last(stem)), Files = Under(its, Above(stem)), At = asi.Name, From = mod != null ? mod.From : Home(Above(stem)) });
+                foreach (var f in its) f.Used = true;
+            }
+            foreach (var f in files.Where(f => !f.Used && Engine.IsProxy(Last(f.Name))))
+            {
+                var dll = f.Data();
+                if (!Engine.LoadsPlugins(dll)) continue;
+                f.Used = true;
+                if (Loader == null || Engine.IsNewer(dll, Loader)) { Loader = dll; LoaderName = Last(f.Name).ToLowerInvariant(); }
+            }
+
+            // UE4SS itself
+            var ue = files.Where(f => Regex.IsMatch(f.Name, "(^|/)UE4SS\\.dll$", I)).OrderBy(f => f.Name.Length).ToList();
+            HasUe4ss |= ue.Count > 0;
+            foreach (var f in ue.Where(f => f.Name.EndsWith(Engine.Dll, StringComparison.OrdinalIgnoreCase)).Take(1))
+            {
+                var loader = files.FirstOrDefault(l => l.Name.Equals(f.Name.Substring(0, f.Name.Length - Engine.Dll.Length) + "dwmapi.dll", StringComparison.OrdinalIgnoreCase));
+                if (loader != null) { Ue4ss[Engine.Dll] = f.Data(); Ue4ss["dwmapi.dll"] = loader.Data(); }
+            }
+
+            // BaseMod itself, and anything else that is packed the way it lies in the game folder
+            Loose(files, parts, @"^(?<pre>(?:.*/)?)(?<rel>ue4ss/BaseMod/(?!BaseMods(\.off)?/).+)$", "files/BaseMod");
+            Loose(files, parts, @"^(?<pre>(?:.*/)?)(?<rel>ue4ss/Mods/(?!(?:shared|" + string.Join("|", Engine.BuiltIn) + @")/)[^/]+/.+)$", "files/" + Plain(ownName, true)); // more for a mod that is not in the package itself
+            foreach (var f in files.Where(f => Regex.IsMatch(f.Name, @"(^|/)(ue4ss/|dwmapi\.dll$|UE4SS[^/]*$)", I))) f.Used = true;
+            Loose(files, parts, @"^(?<pre>(?:.*/)?)(?:(?:GCMC/)?Binaries/Win64/(?<rel>(?![^/]+\.(?:txt|md|html?|url|lnk|pdf)$).+(?<!\.exe))|GCMC/(?<rel>Content/(?!Paks/)[^/]+/.+))$", "files/" + Plain(ownName, true));
+
+            var programs = files.Where(f => f.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)).Select(f => Above(f.Name)).ToList(); // their dlls are not for the game
+            Left.AddRange(files.Where(f => !f.Used && Regex.IsMatch(f.Name, @"\.(lua|dll|asi|pak|utoc|ucas)$", I) && !programs.Contains(Above(f.Name))).Select(f => f.Name));
+            Group(files, parts, ownName);
+        }
+
+        // Files that keep their place, as one part. rel is their path from Win64, or from GCMC when it begins with Content.
+        static void Loose(List<Entry> files, List<Part> parts, string pattern, string id)
+        {
+            foreach (var g in files.Where(f => !f.Used).Select(f => new { File = f, Is = Regex.Match(f.Name, pattern, I) }).Where(f => f.Is.Success).GroupBy(f => f.Is.Groups["pre"].Value, StringComparer.OrdinalIgnoreCase).ToList())
+            {
+                var from = Home(g.Key);
+                var part = parts.FirstOrDefault(p => p.Id == id && p.From == from);
+                if (part == null) parts.Add(part = new Part { Id = Safe(id), Files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase), At = g.Key, From = from });
+                foreach (var f in g)
+                {
+                    var rel = Safe(f.Is.Groups["rel"].Value);
+                    part.Files[rel.StartsWith("Content/", StringComparison.OrdinalIgnoreCase) ? "../../" + rel : rel] = f.File.Data();
+                    f.File.Used = true;
+                }
+            }
+        }
+
+        // Which parts make one mod: those that a mod.json lies above, else those from the same folder that fit together.
+        void Group(List<Entry> files, List<Part> parts, string ownName)
+        {
+            foreach (var json in files.Where(f => Last(f.Name).Equals("mod.json", StringComparison.OrdinalIgnoreCase) && !parts.Any(p => p.Root != null && In(f, p.Root))).OrderByDescending(f => f.Name.Count(c => c == '/')))
+            {
+                var above = Above(json.Name);
+                var its = parts.Where(p => p.At.StartsWith(above, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (its.Count == 0) continue;
+                parts = parts.Except(its).ToList();
+                var icon = files.FirstOrDefault(f => f.Name.Equals(above + "icon.png", StringComparison.OrdinalIgnoreCase));
+                Make(its, json.Data(), icon == null ? null : icon.Data(), above == "" ? ownName : Last(above), true);
+            }
+            foreach (var from in parts.GroupBy(p => p.From, StringComparer.OrdinalIgnoreCase))
+            {
+                var mods = new List<List<Part>>();
+                foreach (var p in from.OrderBy(p => p.Rank))
+                {
+                    var with = mods.FirstOrDefault(m => m[0].Root != null && p.Root == null && p.At.StartsWith(m[0].Root, StringComparison.OrdinalIgnoreCase)) ?? mods.FirstOrDefault(m => m.Any(o => Engine.Kin(o.Id, o.Rank, p.Id, p.Rank)));
+                    if (with == null && p.Rank > 4 && mods.Count(m => m[0].Rank < 5) == 1) with = mods.First(m => m[0].Rank < 5); // paks and files beside the only mod with code
+                    if (with == null) mods.Add(new List<Part> { p }); else with.Add(p);
+                }
+                foreach (var m in mods) Make(m, null, null, from.Key == "" ? ownName : Last(from.Key), mods.Count == 1);
+            }
+        }
+
+        void Make(List<Part> parts, byte[] json, byte[] icon, string source, bool alone)
+        {
+            var m = new NewMod { Parts = parts.OrderBy(p => p.Rank).GroupBy(p => p.Id, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList(), Json = json, Icon = icon, Source = source };
+            byte[] own;
+            m.Parts[0].Files.TryGetValue("mod.json", out own);
+            foreach (var j in new[] { json, own })
+            {
+                var meta = new Meta(j);
+                if (meta.Wrong != null) Wrong.Add("mod.json " + meta.Wrong);
+                m.Meta = m.Meta.Or(meta);
+            }
+            if (alone && m.Meta.Title == "") m.Title = Title(source);
+            if (alone && m.Meta.Version == "") m.Version = VersionIn(source);
+            Add(m);
+        }
+
+        // ---- names and paths ----
+
+        static bool In(Entry f, string root) { return f.Name.StartsWith(root, StringComparison.OrdinalIgnoreCase); }
+        static bool IsPak(string name) { return Regex.IsMatch(name, @"\.(pak|utoc|ucas|sig)$", I); }
+        static string Last(string path) { path = path.TrimEnd('/'); return path.Substring(path.LastIndexOf('/') + 1); }
+        static string Above(string path) { return path.Substring(0, path.TrimEnd('/').LastIndexOf('/') + 1); }
+        static string Home(string dir) { while (dir != "" && Places.Contains(Last(dir), StringComparer.OrdinalIgnoreCase)) dir = Above(dir); return dir; }
+
+        // A mod for BaseMod that does not lie in BaseMods: its mod.json names a script that uses BaseMod.
+        static bool UsesBase(List<Entry> files, string root)
+        {
+            Func<string, byte[]> get = n => files.Where(f => f.Name.Equals(root + n, StringComparison.OrdinalIgnoreCase)).Select(f => f.Data()).FirstOrDefault();
+            var entry = new Meta(get("mod.json")).Entry;
+            var main = entry == "" ? null : get(entry.Replace('\\', '/'));
+            return main != null && Regex.IsMatch(Meta.Text(main), @"\bBaseMod\s*\.\s*\w");
+        }
+
+        static string Safe(string path)
+        {
+            if (path.Split('/').Any(p => p.Trim(' ', '.') == "" || p.EndsWith(".") || p.EndsWith(" ") || p.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)) throw new InvalidDataException(L.T("里面有不能使用的文件名：{0}", path));
+            return path;
+        }
+        static Dictionary<string, byte[]> Under(IEnumerable<Entry> files, string root)
+        {
+            var found = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+            foreach (var f in files.Where(f => In(f, root))) found[Safe(f.Name.Substring(root.Length))] = f.Data();
+            return found;
+        }
+
+        // The name of a mod without what downloads add to it: -main, (1), - 副本; from the name of a file also the version and the numbers of Nexus Mods.
+        public static string Plain(string name, bool file)
+        {
+            var more = @"[-_ ]+(main|master|副本|copy)$|[-_ ]*\(\d+\)$" + (file ? @"|-\d+(-\d+)*-\d{9,}$|[-_ ]+v\d+(\.\d+)*$|[-_ ]+\d+(\.\d+)+$" : "");
+            while (true)
+            {
+                var less = Regex.Replace(name, more, "", I);
+                if (less == name || less == "") return name;
+                name = less;
+            }
+        }
+
+        // The name of a package when it reads like the name of a mod: 首饰属性无上限（适配正式版） -> 首饰属性无上限. "" for names that say nothing.
+        public static string Title(string name)
+        {
+            const string aside = @"[（(\[【][^（()）\[\]【】]*[)）\]】]";
+            name = Regex.Replace(Plain(Regex.Replace(name, "^\\s*(" + aside + "\\s*)+|(\\s*" + aside + ")+\\s*$", ""), true), @"[-_ ]*(mods?|模组)$", "", I).Trim(' ', '-', '_');
+            return name.Count(c => c >= 0x4e00 && c <= 0x9fff) < 2 || name.Length > 40 || Regex.IsMatch(name, "^(新建|下载|桌面|模组|压缩|文件夹|游戏)") ? "" : name;
+        }
+        static string VersionIn(string name)
+        {
+            var m = Regex.Match(name, @"(?<![a-z0-9.])v?(\d+(?:\.\d+)+)(?![\d.]*\d)|(?<![a-z0-9])v(\d+)(?![\d.])", I);
+            return m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+        }
+    }
+}

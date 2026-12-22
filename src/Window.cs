@@ -1,0 +1,603 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
+using System.Windows.Shell;
+using System.Windows.Threading;
+
+namespace AbyssalLauncher
+{
+    // What the window shows, read from the game folder in the background.
+    class Facts
+    {
+        public bool Running, Spare, Usual = true; // the game runs; there is a second UE4SS; nobody changed the load order
+        public string GameVersion, RuntimeName, RuntimeFull; // the UE4SS by its name, and with its date
+        public RuntimeState Runtime;
+        public List<Card> Cards = new List<Card>();
+        public List<KeyRow> Keys = new List<KeyRow>();
+        public List<Finding> Findings;            // null: could not be checked
+    }
+
+    // The window and what it shows. What the player can do in it is in Actions.cs.
+    partial class Manager
+    {
+        const double UsualWidth = 1120, UsualHeight = 740, LeastWidth = 980, LeastHeight = 620;
+        public readonly Window Window;
+        readonly bool autoPlay;
+        readonly List<string> open; // packages to offer at the start
+        readonly ObservableCollection<Card> cards = new ObservableCollection<Card>();
+        readonly DispatcherTimer watch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }, left = new DispatcherTimer { Interval = TimeSpan.FromSeconds(0.15) };
+        readonly TextBlock message;
+        readonly TextBox search;
+        readonly ItemsControl list;
+        Engine engine;
+        Facts facts = new Facts();
+        bool busy, reading, starting, sawGame;
+        double scale = 1;
+        string selected; // the id of the mod whose details are shown
+        DateTime started;
+        TaskCompletionSource<int> asking;
+        UIElement focused; // what had the keys before the question
+
+        T Get<T>(string name) where T : class { return (T)Window.FindName(name); }
+        static string T(string zh, params object[] with) { return L.T(zh, with); }
+        void Visible(string name, bool on) { Get<UIElement>(name).Visibility = on ? Visibility.Visible : Visibility.Collapsed; }
+        bool IsOpen(string name) { return Get<UIElement>(name).Visibility == Visibility.Visible; }
+
+        public Manager(bool autoPlay, List<string> open)
+        {
+            this.autoPlay = autoPlay;
+            this.open = open;
+            savePath = AskPath; madeFile = ShowFile;
+            string look;
+            using (var r = new StreamReader(App.Resource("window.xaml"), Encoding.UTF8)) look = r.ReadToEnd();
+            Window = (Window)XamlReader.Parse(Regex.Replace(look, "(?<==\")[^\"]*[\\u3000-\\uffef][^\"]*(?=\")", m => T(m.Value)));
+            Window.Title = App.Title;
+            message = Get<TextBlock>("message");
+            search = Get<TextBox>("search");
+            list = Get<ItemsControl>("list");
+            list.ItemsSource = cards;
+            Get<Image>("art").Source = Picture("art.png");
+
+            if (L.English) Get<TextBlock>("small").Text = "地 渊 珠 宝 匠";
+            Get<TextBlock>("version").Text = "Mods Manager  v" + App.Version;
+            Get<TextBlock>("signature").Text = T("{0} × {1} 制作", Signature.Partner, Signature.Author);
+            Get<TextBlock>("creditPartner").Text = T("{0}　原安装器与界面设计", Signature.Partner);
+            Get<TextBlock>("creditAuthor").Text = T("{0}　管理器", Signature.Author);
+            Get<Button>("language").Content = L.English ? "中文" : "English";
+            Fit(SystemParameters.WorkArea);
+
+            Click("play", () => Do(() => Run(true)));
+            Click("install", () => Do(() => Run(false)));
+            Click("removeAll", () => Do(RemoveAll));
+            Click("import", () => Do(PickMod));
+            Click("importHere", () => Do(PickMod));
+            Click("usual", () => Do(() => { var eng = engine; return Reorder(() => eng.UsualOrder()); }));
+            Click("pause", () => Do(() => cards.Any(c => c.On) ? Pause() : Resume()));
+            Click("check", () => Panel(true));
+            Click("checkClose", () => Panel(false));
+            Click("searchClear", () => { search.Text = ""; search.Focus(); });
+            Click("detailClose", () => Select(null));
+            Click("detailOpen", () => OpenFolder(Selected));
+            Click("detailSettings", () => Edit(Selected.Settings));
+            Click("detailHome", () => Open(Selected.Home));
+            Click("detailShare", () => { var id = selected; Do(() => ShareMod(id), false); });
+            Click("browse", Browse);
+            Click("openGame", () => Open(engine.Root));
+            Click("shortcut", MakeShortcut);
+            Click("manual", () => Edit(App.WriteManual()));
+            Click("saves", () => Do(BackUpSaves, false));
+            Click("backups", () => { Directory.CreateDirectory(App.BackupDir); Open(App.BackupDir); });
+            Click("log", () => { if (!File.Exists(App.LogFile)) App.Log("日志开始"); Edit(App.LogFile); });
+            Click("home", () => Open(App.Home));
+            Click("language", SwitchLanguage);
+            Click("minimize", () => Window.WindowState = WindowState.Minimized);
+            Click("maximize", () => Window.WindowState = Window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
+            Click("close", Window.Close);
+            list.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((s, e) =>
+            {
+                var b = (FrameworkElement)e.OriginalSource;
+                var card = (Card)b.DataContext;
+                if ((string)b.Tag == "switch") Do(() => Switch(card.Id, !card.On)); else Menu(card, b);
+            }));
+            foreach (var where in new[] { "findings", "detail" })
+                Get<UIElement>(where).AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((s, e) => { var fix = ((FrameworkElement)e.OriginalSource).DataContext as Fix; if (fix != null) Do(() => Switch(fix.Id, fix.On)); }));
+
+            Card pressed = null;
+            list.PreviewMouseLeftButtonDown += (s, e) => { pressed = CardAt(e.OriginalSource as DependencyObject); if (pressed == null) return; list.Focus(); Grab(pressed, e.GetPosition(list).Y); };
+            list.MouseMove += (s, e) => Drag(e.GetPosition(list).Y, e.GetPosition(Get<ScrollViewer>("scroll")).Y);
+            list.MouseLeftButtonUp += (s, e) => { var c = dragged ? null : pressed; pressed = null; Release(); if (c != null) Select(c.Id == selected ? null : c.Id); };
+            list.MouseRightButtonUp += (s, e) => { var c = CardAt(e.OriginalSource as DependencyObject); if (c == null || held != null) return; list.Focus(); Select(c.Id); if (c.Free) Menu(c, null); };
+            list.LostMouseCapture += (s, e) => Release();
+            search.TextChanged += (s, e) => Filter();
+            Get<ScrollViewer>("scroll").SizeChanged += (s, e) => Invite();
+            Window.PreviewKeyDown += (s, e) => e.Handled = Pressed(e.Key == Key.System ? e.SystemKey : e.Key, Keyboard.Modifiers, Keyboard.FocusedElement is TextBox);
+
+            DragEventHandler over = (s, e) =>
+            {
+                var can = CanImport && e.Data.GetDataPresent(DataFormats.FileDrop);
+                e.Effects = can ? DragDropEffects.Copy : DragDropEffects.None;
+                e.Handled = true;
+                left.Stop();
+                Visible("dropping", can);
+            };
+            Window.PreviewDragEnter += over; Window.PreviewDragOver += over;
+            Window.PreviewDragLeave += (s, e) => { left.Stop(); left.Start(); }; // also comes when the mouse goes from one part of the window to the next
+            left.Tick += (s, e) => { left.Stop(); Visible("dropping", false); };
+            Window.PreviewDrop += (s, e) =>
+            {
+                Visible("dropping", false);
+                e.Handled = true;
+                var f = e.Data.GetData(DataFormats.FileDrop) as string[];
+                if (f != null && f.Length > 0) Window.Dispatcher.BeginInvoke(new Action(() => Dropped(f)));
+            };
+            Window.Activated += async (s, e) => { if (busy || asking != null || held != null) return; await Refresh(); TakeHanded(); };
+            Window.Closing += (s, e) => { if (busy && !reading) { e.Cancel = true; Say(T("正在处理文件，请等它完成。"), Paint.Warn); } else KeepSize(); };
+            Window.StateChanged += (s, e) => Get<Button>("maximize").Content = Window.FindResource(Window.WindowState == WindowState.Maximized ? "Restore" : "Maximize");
+            Window.SourceInitialized += (s, e) => HwndSource.FromHwnd(new WindowInteropHelper(Window).Handle).AddHook(Hook);
+            watch.Tick += async (s, e) => await Tick();
+            Window.Loaded += async (s, e) => await Begin();
+        }
+
+        static ImageSource Picture(string name) { using (var s = App.Resource(name)) return Picture(s, 0); }
+        static ImageSource Picture(Stream s, int width)
+        {
+            var p = new BitmapImage();
+            p.BeginInit(); p.CacheOption = BitmapCacheOption.OnLoad; p.DecodePixelWidth = width; p.StreamSource = s; p.EndInit();
+            p.Freeze();
+            return p;
+        }
+
+        void Click(string name, Action action)
+        {
+            Get<Button>(name).Click += (s, e) => { try { action(); } catch (Exception x) { Fail("操作没有完成", x); } };
+        }
+
+        // ---- the size of the window ----
+
+        // As large as it was the last time where there is room for it, and everything in it smaller on small screens. The window has a frame of its own.
+        void Fit(Rect room)
+        {
+            double w = UsualWidth, h = UsualHeight, a, b;
+            var last = (App.Chosen("Window") ?? "").Split('x');
+            if (last.Length == 2 && double.TryParse(last[0], NumberStyles.Float, CultureInfo.InvariantCulture, out a) && double.TryParse(last[1], NumberStyles.Float, CultureInfo.InvariantCulture, out b)) { w = Math.Max(LeastWidth, a); h = Math.Max(LeastHeight, b); }
+            scale = Math.Min(1, Math.Min(room.Width / LeastWidth, room.Height / LeastHeight));
+            Get<Grid>("root").LayoutTransform = new ScaleTransform(scale, scale);
+            Window.MinWidth = LeastWidth * scale; Window.MinHeight = LeastHeight * scale;
+            Window.Width = Math.Min(room.Width, w * scale); Window.Height = Math.Min(room.Height, h * scale);
+            if (App.Chosen("Maximized") == "1") Window.WindowState = WindowState.Maximized;
+            WindowChrome.SetWindowChrome(Window, new WindowChrome { CaptionHeight = 40 * scale, CornerRadius = new CornerRadius(0), GlassFrameThickness = new Thickness(0, 0, 0, 1),
+                ResizeBorderThickness = new Thickness(6), UseAeroCaptionButtons = false });
+        }
+
+        void KeepSize()
+        {
+            var r = Window.RestoreBounds;
+            if (r.IsEmpty) return;
+            var now = Math.Round(r.Width / scale).ToString(CultureInfo.InvariantCulture) + "x" + Math.Round(r.Height / scale).ToString(CultureInfo.InvariantCulture);
+            var large = Window.WindowState == WindowState.Maximized ? "1" : "0";
+            if (now != (App.Chosen("Window") ?? UsualWidth + "x" + UsualHeight)) App.Choose("Window", now);
+            if (large != (App.Chosen("Maximized") ?? "0")) App.Choose("Maximized", large);
+        }
+
+        // A window without a frame would cover the taskbar when it is maximized.
+        [StructLayout(LayoutKind.Sequential)] struct MinMax { public int a, b, width, height, x, y, c, d, e, f; }
+        [StructLayout(LayoutKind.Sequential)] struct Screen { public int size, left, top, right, bottom, workLeft, workTop, workRight, workBottom, flags; }
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr window, int how);
+        [DllImport("user32.dll")] static extern bool GetMonitorInfoW(IntPtr monitor, ref Screen info);
+        static IntPtr Hook(IntPtr window, int message, IntPtr w, IntPtr l, ref bool handled)
+        {
+            var on = new Screen { size = Marshal.SizeOf(typeof(Screen)) };
+            if (message != 0x24 || !GetMonitorInfoW(MonitorFromWindow(window, 2), ref on)) return IntPtr.Zero; // WM_GETMINMAXINFO
+            var m = (MinMax)Marshal.PtrToStructure(l, typeof(MinMax));
+            m.x = on.workLeft - on.left; m.y = on.workTop - on.top; m.width = on.workRight - on.workLeft; m.height = on.workBottom - on.workTop;
+            if (m.height == on.bottom - on.top) m.height--; // so that a taskbar that hides itself can still come up
+            Marshal.StructureToPtr(m, l, true);
+            return IntPtr.Zero; // WPF adds the smallest size
+        }
+
+        // A new window in the other language takes the place of this one.
+        void SwitchLanguage()
+        {
+            if (busy || asking != null) return;
+            L.English = !L.English;
+            KeepSize();
+            var next = new Manager(false, new List<string>()) { starting = starting, started = started, sawGame = sawGame, selected = selected };
+            next.Window.WindowStartupLocation = WindowStartupLocation.Manual;
+            var at = Window.RestoreBounds;
+            if (!at.IsEmpty) { next.Window.Left = at.Left; next.Window.Top = at.Top; }
+            next.Window.Show();
+            watch.Stop();
+            Window.Close();
+        }
+
+        public async Task Begin()
+        {
+            Get<Button>("play").Focus();
+            Say(T("正在检查文件…"));
+            var root = await Task.Run(() => Game.Find());
+            if (root != null) Take(root);
+            await Refresh();
+            Hint();
+            watch.Start();
+            if (autoPlay && engine != null) Do(() => Run(true));
+            else if (engine != null && open.Count > 0) { var paths = open.ToArray(); open.Clear(); Dropped(paths); }
+            else OfferBrought();
+        }
+
+        void Take(string root)
+        {
+            engine = new Engine(root);
+            App.Welcome(Payload.Mods.Any(id => engine.Mod(id) != ModState.Missing));
+        }
+
+        void Hint()
+        {
+            if (engine == null) Say(T("没有自动找到游戏。请点“更改…”选择游戏文件夹里的 GCMC.exe，或把游戏文件夹拖进来。"), Paint.Warn);
+            else Say(T("你只管导入模组，UE4SS、前置、重复和冲突由管理器来检查。"));
+        }
+
+        // ---- what it says ----
+
+        void Say(string text, Brush color = null) { message.Text = text; message.ToolTip = text == "" ? null : text; message.Foreground = color ?? Paint.Muted; }
+        void SayMore(string text, Brush color) { Say(message.Text + (L.English ? " " : "") + text, color); }
+
+        // what: a Chinese text, see L.T
+        void Fail(string what, Exception e)
+        {
+            App.Log("{0}：{1}", T(what), e);
+            var files = e is UnauthorizedAccessException || e is IOException && !(e is FileNotFoundException);
+            Say(T(files ? "{0}：{1}。请确认游戏已退出、目录可以写入，再试一次。" : "{0}：{1}。", T(what), e.Message.Trim().TrimEnd('。', '.')), Paint.Bad);
+        }
+
+        // ---- reading the game folder ----
+
+        static Facts Read(Engine e)
+        {
+            var f = new Facts();
+            if (e == null) return f;
+            f.Running = Game.IsRunning(e.Root);
+            f.GameVersion = Game.Version(e.Root);
+            f.Runtime = e.Runtime();
+            f.RuntimeName = e.RuntimeName();
+            var built = e.RuntimeBuilt();
+            f.RuntimeFull = built == null ? f.RuntimeName : T("{0}（{1}）", f.RuntimeName, built.Value.ToString("yyyy-MM-dd"));
+            f.Spare = e.HasSpare();
+            try { f.Findings = Check.Run(e); }
+            catch (IOException x) { App.Log("检查冲突没有完成：{0}", x.Message); }
+            catch (UnauthorizedAccessException x) { App.Log("检查冲突没有完成：{0}", x.Message); }
+            f.Usual = e.InOrder().SequenceEqual(e.UsualOrder());
+
+            var mods = e.Mods();
+            foreach (var m in mods) f.Cards.Add(CardOf(e, m, f.Findings ?? new List<Finding>()));
+            var n = 0;
+            foreach (var c in f.Cards.Where(c => c.Movable && c.On)) c.Order = (++n).ToString();
+            foreach (var id in Payload.Mods.Where(id => !mods.Any(m => App.Same(m.Id, id))))
+            {
+                var meta = Payload.MetaOf(id);
+                var c = new Card { Id = id, BuiltIn = true, Name = Engine.NameOf(id), Version = Numbered(Engine.BundledVersion(id)), Author = Author(id, meta), About = About(id, meta), Kinds = T("自带"), On = App.Wanted(id), Now = ModState.Missing, NeedsUe4ss = true, Picture = Payload.Of(id, "icon.png") };
+                Set(c, T(c.On ? "还没有安装，启动时会装好" : "未安装"), c.On ? Paint.Warn : Paint.Muted);
+                f.Cards.Add(c);
+            }
+
+            foreach (var c in f.Cards.Where(c => c.Installed && c.On))
+            {
+                var uses = Known.Of("use").Where(l => c.Mod.Parts.Contains(l[1])).ToList();
+                f.Keys.AddRange(uses.Count > 0 ? uses.Select(l => new KeyRow { Key = Check.Shown(l[2]), Text = T(l[3]) }) : c.Keys.Take(3).Select(k => new KeyRow { Key = k, Text = c.Name }));
+            }
+            return f;
+        }
+
+        static Card CardOf(Engine e, Mod m, List<Finding> findings)
+        {
+            var c = new Card { Id = m.Id, Mod = m, BuiltIn = m.BuiltIn, Name = m.Name, Installed = true, On = e.IsOn(m), Now = m.BuiltIn ? e.Mod(m.Id) : ModState.Current, Movable = Engine.KindOf(m.Id) == Kind.Ue4ss, NeedsUe4ss = e.NeedsUe4ss(m) };
+            string ours = m.BuiltIn ? Engine.BundledVersion(m.Id) : "", have = e.VersionOf(m);
+            c.Version = Numbered(have);
+            c.Kinds = m.BuiltIn ? T("自带") : Kinds(m.Parts, e.IsCpp);
+            c.Author = Author(m.Id, m.Meta);
+            c.Keys = Known.Of("use").Where(l => m.Parts.Contains(l[1])).Select(l => l[2]).Union(Check.Ordered(Check.KeysOf(e, m))).Select(Check.Shown).ToList();
+            var about = About(m.Id, m.Meta);
+            c.About = about != "" ? about
+                : c.Keys.Count > 0 ? T("自己安装的模组 · 按键 {0}", L.List(c.Keys)) : T("自己安装的模组");
+            c.Needs = L.List(Check.Needs(m));
+            c.Places = Engine.PlacesOf(m);
+            c.Problems = findings.Where(x => c.On && x.Mods.Contains(m.Id)).Select(x => RowOf(x, true)).ToList();
+            c.Settings = e.SettingsOf(m);
+            c.Home = m.Meta.Home == "" ? null : m.Meta.Home;
+            c.Picture = e.IconOf(m);
+
+            var note = c.On ? findings.Where(x => x.Notes.ContainsKey(m.Id)).Select(x => x.Notes[m.Id]).FirstOrDefault() : null;
+            if (!c.On) Set(c, T("已停用"), Paint.Muted);
+            else if (c.Now == ModState.Outdated) Set(c, ours != "" && ours != have ? T("可以更新到 v{0}，启动时会更新", ours) : T("有新版本，启动时会更新"), Paint.Warn);
+            else if (c.Now == ModState.Broken) Set(c, T("文件不全，启动时会修复"), Paint.Warn);
+            else if (note != null) Set(c, T("已启用 · {0}", note), Paint.Warn);
+            else if (!m.BuiltIn) Set(c, T("已启用"), Paint.Good);
+            else if (c.Now == ModState.Different && Engine.IsOlder(ours, have)) Set(c, T("已启用 · 比自带的版本新"), Paint.Good);
+            else if (c.Now == ModState.Different) Set(c, T("已启用 · 和自带的版本不同，保留不动"), Paint.Gold);
+            else Set(c, T("已启用 · 最新版"), Paint.Good);
+            return c;
+        }
+        static string Numbered(string version) { return version == "" ? "" : "v" + version; }
+        static void Set(Card c, string state, Brush color) { c.State = state; c.Color = color; }
+
+        static string About(string id, Meta meta) { var known = Known.Said("about", id); return meta.About != "" || known == "" ? meta.About : T(known); }
+        static string Author(string id, Meta meta) { return meta.Author != "" ? meta.Author : Known.Said("author", id); }
+
+        // What a mod is made of: Lua + C++, pak and so on.
+        static string Kinds(IEnumerable<string> parts, Func<string, bool> cpp)
+        {
+            return string.Join(" + ", parts.Select(p => new { Part = p, Kind = Engine.KindOf(p) }).Where(p => p.Kind != Kind.Loader)
+                .Select(p => p.Kind == Kind.Ue4ss ? cpp(p.Part) ? "C++" : "Lua" : p.Kind == Kind.BaseMod ? "BaseMod" : p.Kind == Kind.Pak ? "pak" : p.Kind == Kind.Plugin ? "asi" : T("文件")).Distinct());
+        }
+
+        public async Task Refresh()
+        {
+            var e = engine;
+            try
+            {
+                var f = await Task.Run(() => Read(e));
+                if (e == engine) facts = f;
+            }
+            catch (Exception x) { Fail("读取游戏目录失败", x); }
+            Show();
+        }
+
+        // ---- showing it ----
+
+        bool Free { get { return engine != null && !busy && !facts.Running; } }
+
+        void Dress(Card c)
+        {
+            c.Free = Free;
+            var kind = Engine.KindOf(c.Id);
+            var look = c.Id == "StorageArranger" ? new[] { "#12352D", "#2F7560", "#78DDB8", "Blocks" }
+                : c.Id == "FacetPlanner" ? new[] { "#15303C", "#38697F", "#93D3EC", "Facets" } : kind == Kind.BaseMod ? new[] { "#26283D", "#565B8C", "#B5BAF0", "Stack" }
+                : kind == Kind.Plugin ? new[] { "#35232B", "#7C4C5E", "#EBA8BB", "Plug" } : kind == Kind.Pak || kind == Kind.Files ? new[] { "#2E2A1E", "#6E6243", "#D9C48E", "Box" } : new[] { "#1C2D31", "#456165", "#91AAA9", "Stack" };
+            c.Tile = Paint.B(look[0]); c.Edge = Paint.B(look[1]); c.Tint = Paint.B(look[2]);
+            c.Icon = (Geometry)Window.FindResource(look[3]);
+            var own = c.Picture == null ? null : Own(c.Picture);
+            if (own == null) return;
+            c.Tile = new ImageBrush(own) { Stretch = Stretch.UniformToFill };
+            c.Icon = null;
+        }
+
+        static ImageSource Own(byte[] picture)
+        {
+            try { using (var s = new MemoryStream(picture)) return Picture(s, 96); }
+            catch (Exception e) { App.Log("{0} 打不开：{1}", "icon.png", e.Message); return null; } // whatever is wrong with it, the mod gets the usual picture
+        }
+
+        void Show()
+        {
+            for (int i = 0; i < facts.Cards.Count; i++)
+            {
+                var c = facts.Cards[i];
+                Dress(c);
+                if (i >= cards.Count) cards.Add(new Card());
+                cards[i].Take(c);
+            }
+            while (cards.Count > facts.Cards.Count) cards.RemoveAt(cards.Count - 1);
+
+            var found = engine != null;
+            var other = found && facts.GameVersion != "" && facts.GameVersion != App.TestedGame;
+            var game = facts.GameVersion == "" ? T("已找到") : "v" + facts.GameVersion;
+            Fact("gameFact", !found ? T("未找到") : facts.Running ? T("{0} · 正在运行", game) : other ? T("{0} · 未测试的版本", game) : game, !found || other ? Paint.Warn : facts.Running ? Paint.Good : Paint.Light,
+                !found ? null : engine.Root + (other ? "\n" + T("管理器是按游戏 v{0} 做的。游戏更新后，有的模组要等作者更新。出现异常时，先把模组关掉再启动。", App.TestedGame) : ""));
+            var needed = cards.Any(c => c.On && c.NeedsUe4ss);
+            if (!found) Fact("runtimeFact", "—", Paint.Muted, null);
+            else if (facts.Runtime == RuntimeState.Missing) Fact("runtimeFact", T(needed ? "未安装 · 启动时装好" : "未安装"), needed ? Paint.Warn : Paint.Muted, T("管理器自带 UE4SS v4.0.0，不用自己下载。"));
+            else if (facts.Runtime == RuntimeState.Broken) Fact("runtimeFact", T("文件不全 · 启动时补好"), Paint.Warn, null);
+            else if (facts.Runtime == RuntimeState.Older) Fact("runtimeFact", T("旧版本 · 启动时更新"), Paint.Warn, T("现在的版本：{0}。会换成 v4.0.0，旧文件先备份。", facts.RuntimeFull));
+            else if (facts.Runtime == RuntimeState.Unknown) Fact("runtimeFact", T("其他版本 · 启动前会问"), Paint.Warn, T("现在的版本：{0}", facts.RuntimeFull));
+            else if (facts.Spare) Fact("runtimeFact", T("有重复的 · 启动时清理"), Paint.Warn, T("游戏文件夹里有两份 UE4SS，多余的那份不会生效。清理时移到备份，里面的模组会移到正确的位置。"));
+            else if (facts.Runtime == RuntimeState.Newer) Fact("runtimeFact", T("比 v4.0.0 新 · 保留"), Paint.Light, T("现在的版本：{0}。它比管理器带的 v4.0.0 新，所以保留。", facts.RuntimeFull));
+            else Fact("runtimeFact", T("{0} · 已就绪", facts.RuntimeName), Paint.Light, T("现在的版本：{0}", facts.RuntimeFull));
+            int on = cards.Count(c => c.On && c.Installed), all = cards.Count(c => c.Installed);
+            Get<TextBlock>("modFact").Text = !found ? T("模组") : all > 0 ? T("已启用 {0} 个，共 {1} 个", on, all) : T("还没有安装模组");
+
+            foreach (var b in new[] { "play", "install", "import", "importHere", "usual" }) Get<Button>(b).IsEnabled = Free;
+            Visible("usual", !facts.Usual);
+            var paused = Paused();
+            Get<TextBlock>("pauseText").Text = cards.Any(c => c.On) || paused.Count == 0 ? T("全部停用") : T("恢复停用的 {0} 个", paused.Count);
+            Get<Button>("pause").IsEnabled = Free && (cards.Any(c => c.On) || paused.Count > 0);
+            Get<Button>("removeAll").IsEnabled = Free && (all > 0 || facts.Runtime != RuntimeState.Missing);
+            Get<Button>("browse").IsEnabled = Get<Button>("language").IsEnabled = Get<Button>("saves").IsEnabled = !busy;
+            Get<Button>("openGame").IsEnabled = found;
+            Get<TextBlock>("playText").Text = T(facts.Running ? "游戏正在运行" : "一键启动");
+            var todo = ToDo();
+            Get<TextBlock>("plan").Text = Plan(todo);
+            var only = Payload.Mods.Count > 0 || todo.Count > 0; // imported mods are installed already
+            Visible("install", only);
+            Grid.SetColumnSpan(Get<Button>("play"), only ? 1 : 2);
+            Get<ItemsControl>("keys").ItemsSource = facts.Keys;
+            Visible("noKeys", facts.Keys.Count == 0);
+            ShowFindings(on);
+            Filter();
+            Moving(busy || starting);
+        }
+
+        void Fact(string name, string text, Brush color, string tip) { var t = Get<TextBlock>(name); t.Text = text; t.Foreground = color; t.ToolTip = tip; }
+
+        // What the next start puts in order first.
+        List<string> ToDo()
+        {
+            var todo = new List<string>();
+            if (engine == null) return todo;
+            foreach (var kind in new[] { new { Verb = "安装{0}", Mod = ModState.Missing, Runtime = RuntimeState.Missing }, new { Verb = "更新{0}", Mod = ModState.Outdated, Runtime = RuntimeState.Older },
+                new { Verb = "修复{0}", Mod = ModState.Broken, Runtime = RuntimeState.Broken } })
+            {
+                var names = cards.Where(c => c.BuiltIn && c.On && c.Now == kind.Mod).Select(c => c.Name).ToList();
+                if (cards.Any(c => c.On && c.NeedsUe4ss) && facts.Runtime == kind.Runtime) names.Insert(0, "UE4SS");
+                if (names.Count > 0) todo.Add(T(kind.Verb, L.List(names)));
+            }
+            if (facts.Spare && facts.Runtime != RuntimeState.Older) todo.Add(T("清理重复的 UE4SS"));
+            return todo;
+        }
+        string Plan(List<string> todo)
+        {
+            if (engine == null) return T("先选择游戏文件夹");
+            if (facts.Running) return T("退出游戏后才能更改模组");
+            if (todo.Count > 0) return T("先{0}，再进游戏", string.Join(L.English ? ", " : "，", todo));
+            return T(cards.Any(c => c.On && c.Installed) ? "模组已就绪，点一下就进游戏" : "没有启用模组，直接进游戏");
+        }
+
+        bool moving;
+        void Moving(bool on)
+        {
+            if (moving == on) return;
+            moving = on;
+            var p = Get<System.Windows.Shapes.Rectangle>("progress");
+            p.Visibility = on ? Visibility.Visible : Visibility.Hidden;
+            p.RenderTransform.BeginAnimation(TranslateTransform.XProperty, on ? new DoubleAnimation(-p.Width, ((FrameworkElement)p.Parent).ActualWidth, TimeSpan.FromSeconds(1.3)) { RepeatBehavior = RepeatBehavior.Forever } : null);
+        }
+
+        // ---- the search ----
+
+        void Filter()
+        {
+            var words = search.Text.Split(new[] { ' ', '　' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var c in cards)
+            {
+                var text = string.Join("\n", c.Name, c.Id, c.Author, c.About, c.Kinds, c.State);
+                c.Look(c.Id == selected, words.Any(w => text.IndexOf(w, StringComparison.CurrentCultureIgnoreCase) < 0));
+            }
+            Visible("searchHint", search.Text == "");
+            Visible("searchClear", search.Text != "");
+            Visible("noMatch", cards.Count > 0 && cards.All(c => c.Hidden));
+            Get<TextBlock>("noMatch").Text = T("没有找到“{0}”", search.Text.Trim());
+            Visible("importHere", words.Length == 0);
+            Invite();
+            ShowDetail();
+        }
+
+        // Without any mod the place to drop them takes all the room, and tells more.
+        void Invite()
+        {
+            var empty = cards.Count == 0;
+            Visible("dropFirst", empty); Visible("dropMore", !empty);
+            Get<Button>("importHere").Height = empty ? Math.Max(200, Get<ScrollViewer>("scroll").ActualHeight) : 46;
+        }
+
+        // ---- the details of one mod ----
+
+        Card Selected { get { return cards.FirstOrDefault(c => c.Id == selected && !c.Hidden); } }
+
+        void Select(string id)
+        {
+            selected = id;
+            foreach (var c in cards) c.Look(c.Id == id, c.Hidden);
+            ShowDetail();
+        }
+
+        void ShowDetail()
+        {
+            var c = Selected;
+            var shown = Get<FrameworkElement>("detail");
+            shown.DataContext = c;
+            Visible("detail", c != null);
+            Visible("keysPane", c == null);
+            Get<UIElement>("shade").BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(c == null ? 0 : 1, TimeSpan.FromSeconds(0.16)));
+            if (c == null) return;
+            Visible("detailOpen", c.Installed);
+            Visible("detailSettings", c.Settings != null);
+            Visible("detailHome", c.Home != null);
+            Get<Button>("detailHome").ToolTip = c.Home;
+            Visible("detailShare", c.Installed && !c.BuiltIn);
+        }
+
+        // ---- the check ----
+
+        Row RowOf(Finding f) { var r = RowOf(f, false); foreach (var x in r.Fixes) x.Free = Free; return r; }
+        // brief: on the left side, where there is no room for buttons
+        static Row RowOf(Finding f, bool brief)
+        {
+            var fixes = brief ? new List<Fix>() : f.Enable.Select(id => new Fix { Id = id, On = true, Text = T("启用{0}", NameOf(id)) }).Concat(f.Mods.Where(id => f.Serious && !Engine.IsBuiltIn(id)).Select(id => new Fix { Id = id, Text = T("停用{0}", NameOf(id)) })).ToList();
+            return new Row { Title = f.Title, Text = f.Text, Color = f.Serious ? Paint.Warn : Paint.Muted, Fixes = fixes };
+        }
+        static readonly Dictionary<string, string> names = new Dictionary<string, string>(); // of the mods that were seen last
+        static string NameOf(string id) { string name; return names.TryGetValue(id, out name) ? name : id; }
+
+        void ShowFindings(int on)
+        {
+            foreach (var c in cards) names[c.Id] = c.Name;
+            var failed = facts.Findings == null;
+            var all = facts.Findings ?? new List<Finding>();
+            int bad = all.Count(f => f.Serious), hints = all.Count - bad;
+            var color = on == 0 ? Paint.Muted : failed || bad > 0 ? Paint.Warn : Paint.Good;
+            Get<Button>("check").IsEnabled = on > 0;
+            Fact("checkText", on == 0 ? engine == null ? "—" : T("没有启用模组") : failed ? T("没有检查成功") : bad > 0 ? T(bad == 1 ? "1 个问题，点这里处理" : "{0} 个问题，点这里处理", bad)
+                : hints > 0 ? T(hints == 1 ? "没有冲突 · 1 条提示" : "没有冲突 · {0} 条提示", hints) : T("没有冲突"), color, null);
+            Get<System.Windows.Shapes.Path>("checkMark").Fill = color;
+            Get<TextBlock>("checkTitle").Text = failed ? T("没有检查成功") : bad > 0 ? T(bad == 1 ? "有 1 个问题" : "有 {0} 个问题", bad) : T("没有发现冲突");
+            var hidden = cards.Where(c => c.On && c.Installed && Check.Hides(engine, c.Mod)).Select(c => c.Name).ToList();
+            Get<TextBlock>("checkNote").Text = (failed ? T("有文件正在被别的程序使用。请过一会儿再打开管理器。") : T("检查了 {0} 个启用的模组：按键、改动的游戏功能和文件、重复安装、缺少的前置，以及和 UE4SS 是否匹配。", on))
+                + (hidden.Count > 0 ? "\n" + T("{0} 的代码在 dll 里，查不到它用哪些按键。", L.List(hidden)) : "");
+            Get<ItemsControl>("findings").ItemsSource = all.Select(RowOf).ToList();
+            if (on == 0) Panel(false);
+        }
+
+        void Panel(bool open)
+        {
+            Visible("checks", open);
+            if (open) Window.Dispatcher.BeginInvoke(new Action(() => Get<Button>("checkClose").Focus()), DispatcherPriority.Input);
+        }
+
+        // ---- questions ----
+
+        Task<int> Ask(string title, string text, params string[] buttons) { return Ask(new Question { Title = title, Text = text.Split('\n').ToList(), Buttons = buttons }); }
+
+        // Shows a question over the window. Returns the number of the button, or -1 when the player leaves it.
+        Task<int> Ask(Question q)
+        {
+            Get<TextBlock>("askTitle").Text = q.Title;
+            foreach (var part in new Dictionary<string, System.Collections.ICollection> { { "askMods", q.Mods }, { "askText", q.Text }, { "askForm", q.Form }, { "askTicks", q.Ticks } })
+            {
+                Get<ItemsControl>(part.Key).ItemsSource = part.Value;
+                Visible(part.Key, part.Value.Count > 0);
+            }
+            var row = Get<StackPanel>("askButtons");
+            row.Children.Clear();
+            for (int i = 0; i < q.Buttons.Length; i++)
+            {
+                var n = i;
+                var b = new Button { Content = T(q.Buttons[i]), Style = (Style)Window.FindResource(i == 0 ? "Main" : "Btn"), Height = 38, MinWidth = 96, Margin = new Thickness(12, 0, 0, 0), Padding = new Thickness(20, 0, 20, 0) };
+                b.Click += (s, e) => Answer(n);
+                row.Children.Add(b);
+            }
+            Action able = () => ((Button)row.Children[0]).IsEnabled = q.Mods.Count == 0 || q.Mods.Any(o => o.Take);
+            foreach (var o in q.Mods) o.PropertyChanged += (s, e) => able();
+            able();
+            Get<ScrollViewer>("askScroll").ScrollToTop();
+            Visible("veil", true);
+            focused = Keyboard.FocusedElement as UIElement;
+            asking = new TaskCompletionSource<int>();
+            Window.Dispatcher.BeginInvoke(new Action(() => { if (asking != null) row.Children.Cast<Button>().First(b => b.IsEnabled).Focus(); }), DispatcherPriority.Input);
+            return asking.Task;
+        }
+
+        void Answer(int n)
+        {
+            var a = asking;
+            if (a == null) return;
+            asking = null;
+            Visible("veil", false);
+            if (focused != null && focused.IsVisible) focused.Focus(); // so that the keys go on working where they did before
+            a.SetResult(n);
+        }
+    }
+}

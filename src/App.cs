@@ -1,0 +1,234 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace AbyssalLauncher
+{
+    static class App
+    {
+        // Two names of files or mods, which do not tell capitals apart.
+        public static bool Same(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
+
+        public const string SteamAppId = "3797790", TestedGame = "1.0.7", Home = "https://github.com/lantijungh/abyssal-lapidary-mods-manager";
+        public static readonly string[] Titles = { "地渊珠宝匠 Mods Manager", "Abyssal Lapidary Mods Manager" };
+        public static string Title { get { return Titles[L.English ? 1 : 0]; } }
+
+        public static string Version
+        {
+            get { var v = Assembly.GetExecutingAssembly().GetName().Version; return v.Major + "." + v.Minor + "." + v.Build; }
+        }
+
+        // Backups, log, the remembered game folder and choices. The variables are there for tests.
+        public static string DataDir { get { var d = Place("ABYSSAL_LAUNCHER_DATA", "AbyssalLapidaryLauncher"); Directory.CreateDirectory(d); return d; } }
+        public static string GameData { get { return Place("ABYSSAL_LAUNCHER_SAVED", @"GCMC\Saved"); } }
+        // The name by which a second start finds the first. Tests with a data folder of their own do not mind a manager that is open.
+        public static string Single { get { return "AbyssalLapidaryModsManager" + (Environment.GetEnvironmentVariable("ABYSSAL_LAUNCHER_DATA") ?? "").Replace('\\', '/'); } }
+        static string Place(string variable, string usual)
+        {
+            var d = Environment.GetEnvironmentVariable(variable);
+            return string.IsNullOrEmpty(d) ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), usual) : d;
+        }
+        public static string BackupDir { get { return Path.Combine(DataDir, "backup"); } }
+        public static string SavesDir { get { return Path.Combine(BackupDir, "saves"); } }
+        public static string LogFile { get { return Path.Combine(DataDir, "launcher.log"); } }
+
+        public static string Exe { get { return Assembly.GetExecutingAssembly().Location; } }
+        public static Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
+
+        // The parts of each line of a text in this exe; '#' starts a comment.
+        public static IEnumerable<string[]> Lines(string resource, int parts)
+        {
+            using (var r = new StreamReader(Resource(resource), Encoding.UTF8))
+                for (string line; (line = r.ReadLine()) != null; )
+                    if (line.Trim() != "" && !line.StartsWith("#")) yield return line.Trim().Split(new[] { ' ', '\t' }, parts, StringSplitOptions.RemoveEmptyEntries);
+        }
+
+        // The usage text comes with the exe, so it is there even when only the exe was copied. The mods built into it may add their own.
+        public static string WriteManual()
+        {
+            var name = L.English ? "manual-en.txt" : "manual.txt";
+            var p = Path.Combine(DataDir, L.English ? "Manual.txt" : "使用说明.txt");
+            using (var r = new StreamReader(Resource(name), Encoding.UTF8))
+                File.WriteAllText(p, r.ReadToEnd() + string.Concat(Payload.Mods.Select(id => Payload.Of(id, name)).Where(b => b != null).Select(b => "\r\n\r\n" + Meta.Text(b).Replace("\r\n", "\n").Replace("\n", "\r\n"))), new UTF8Encoding(true));
+            return p;
+        }
+
+        public static void Log(string line, params object[] with)
+        {
+            try { File.AppendAllText(LogFile, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss  ") + L.T(line, with) + Environment.NewLine, new UTF8Encoding(false)); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        // A folder name with the time in it that is not taken yet.
+        public static string NewFolder(string parent)
+        {
+            var name = Path.Combine(parent, DateTime.Now.ToString("yyyyMMdd-HHmmss"));
+            var free = name;
+            for (int i = 2; Directory.Exists(free); i++) free = name + "-" + i;
+            return free;
+        }
+
+        public static bool HasSaves { get { var d = Path.Combine(GameData, "SaveGames"); return Directory.Exists(d) && Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories).Any(); } }
+
+        // Copies the save files; the originals are only read. Returns the copy, or null when there are no saves. Saves that have not changed since the last copy are not copied again.
+        public static string CopySaves()
+        {
+            var from = GameData;
+            var saves = Path.Combine(from, "SaveGames");
+            if (!Directory.Exists(saves)) return null;
+            var files = Directory.GetFiles(saves, "*", SearchOption.AllDirectories).ToList();
+            if (files.Count == 0) return null;
+            files.AddRange(Directory.GetFiles(from, "DA_GuestHistory*.txt")); // the pack keeps its story here and asks to copy it with the saves
+            Func<string, List<string>> look = dir => new DirectoryInfo(dir).GetFiles("*", SearchOption.AllDirectories).Select(f => f.FullName.Substring(dir.Length + 1) + "|" + f.Length + "|" + f.LastWriteTimeUtc.Ticks).OrderBy(f => f, StringComparer.Ordinal).ToList();
+            var now = files.Select(f => new FileInfo(f)).Select(f => f.FullName.Substring(from.Length).TrimStart('\\') + "|" + f.Length + "|" + f.LastWriteTimeUtc.Ticks).OrderBy(f => f, StringComparer.Ordinal).ToList();
+            var before = Directory.Exists(SavesDir) ? new DirectoryInfo(SavesDir).GetDirectories().OrderBy(d => d.CreationTimeUtc).LastOrDefault() : null;
+            if (before != null && look(before.FullName).SequenceEqual(now)) return before.FullName;
+            var to = NewFolder(SavesDir);
+            foreach (var f in files)
+            {
+                var p = Path.Combine(to, f.Substring(from.Length).TrimStart('\\'));
+                Directory.CreateDirectory(Path.GetDirectoryName(p));
+                File.Copy(f, p);
+            }
+            Log("存档已复制到 {0}", to);
+            return to;
+        }
+
+        // What the player chose, one name=value per line: the language, the size of the window, and which mods not to install.
+        static string ChoiceFile { get { return Path.Combine(DataDir, "choices.txt"); } }
+        static List<string> Choices() { return File.Exists(ChoiceFile) ? File.ReadAllLines(ChoiceFile, Encoding.UTF8).ToList() : new List<string>(); }
+        public static string Chosen(string name)
+        {
+            var line = Choices().LastOrDefault(l => l.StartsWith(name + "=", StringComparison.OrdinalIgnoreCase));
+            return line == null ? null : line.Substring(name.Length + 1).Trim();
+        }
+        public static void Choose(string name, string value)
+        {
+            var lines = Choices().Where(l => !l.StartsWith(name + "=", StringComparison.OrdinalIgnoreCase)).ToList();
+            if (value != null) lines.Add(name + "=" + value);
+            File.WriteAllLines(ChoiceFile, lines, new UTF8Encoding(false));
+        }
+        // Should a mod built into this exe be installed at the next start? Every copy of the manager writes down what the player has uninstalled,
+        // so that no other copy brings it back.
+        public static bool Wanted(string id) { return Chosen(id) != "0"; }
+        public static void Want(string id, bool on) { if (!new[] { "Language", "Maximized", "Offered", "Paused", "SavesFirst", "Window" }.Contains(id, StringComparer.OrdinalIgnoreCase)) Choose(id, on ? "1" : "0"); }
+        // Whoever gets a new exe with mods in it wants these mods, even after uninstalling them some time ago. installed: is one of them still there?
+        public static void Welcome(bool installed)
+        {
+            if (Payload.Mods.Count == 0 || Stamps().Contains(Stamp(Exe))) return;
+            if (!installed) foreach (var id in Payload.Mods) Choose(id, null);
+            Offered(new[] { Exe });
+        }
+
+        // The zip with mods at the end of this exe, see Share.cs; null without one.
+        static readonly Lazy<byte[]> carried = new Lazy<byte[]>(() =>
+        {
+            try { using (var me = new FileStream(Exe, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) return Share.Carried(me); }
+            catch (IOException e) { Log("{0} 打不开：{1}", Exe, e.Message); return null; }
+            catch (UnauthorizedAccessException e) { Log("{0} 打不开：{1}", Exe, e.Message); return null; }
+        });
+        public static byte[] Carried { get { return carried.Value; } }
+
+        // The mods that came with this copy of the manager to be offered: packed into the exe, or in a folder "mods" beside it.
+        static readonly Lazy<List<string>> brought = new Lazy<List<string>>(() =>
+        {
+            var all = new List<string>();
+            try
+            {
+                if (Carried != null && Payload.Mods.Count == 0) all.Add(Exe);
+                var beside = Path.Combine(Path.GetDirectoryName(Exe), "mods");
+                if (Directory.Exists(beside)) all.AddRange(Directory.GetDirectories(beside).Concat(Directory.GetFiles(beside).Where(f => new[] { ".zip", ".7z", ".rar", ".pak", ".asi", ".exe" }.Contains(Path.GetExtension(f).ToLowerInvariant()))).OrderBy(f => f, StringComparer.OrdinalIgnoreCase));
+            }
+            catch (IOException e) { Log("{0} 打不开：{1}", "mods", e.Message); }
+            catch (UnauthorizedAccessException e) { Log("{0} 打不开：{1}", "mods", e.Message); }
+            return all;
+        });
+        public static List<string> Brought { get { return brought.Value; } }
+
+        // Each of them is offered once, and again when it has changed.
+        static string Stamp(string path)
+        {
+            var files = Directory.Exists(path) ? new DirectoryInfo(path).GetFiles("*", SearchOption.AllDirectories) : new[] { new FileInfo(path) };
+            return Payload.Hash(new MemoryStream(Encoding.UTF8.GetBytes(Path.GetFileName(path) + string.Join("|", files.Select(f => f.Length + "," + f.LastWriteTimeUtc.Ticks))))).Substring(0, 12);
+        }
+        static List<string> Stamps() { return (Chosen("Offered") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).ToList(); }
+        public static List<string> NotOffered() { var seen = Stamps(); return Brought.Where(p => !seen.Contains(Stamp(p))).ToList(); }
+        public static void Offered(IEnumerable<string> paths) { var all = Stamps().Union(paths.Select(Stamp)).ToList(); Choose("Offered", string.Join(",", all.Skip(all.Count - 200))); }
+
+        // What another start of the manager leaves for the window that is open already.
+        static string HandOver { get { return Path.Combine(DataDir, "open.txt"); } }
+        public static void Hand(IEnumerable<string> paths) { File.WriteAllLines(HandOver, paths, new UTF8Encoding(false)); }
+        public static List<string> Handed()
+        {
+            var paths = new List<string>();
+            if (!File.Exists(HandOver)) return paths;
+            try { paths.AddRange(File.ReadAllLines(HandOver, Encoding.UTF8)); File.Delete(HandOver); }
+            catch (IOException) { return new List<string>(); } // it is still being written; the next look finds it
+            return paths.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
+        }
+    }
+
+    // The files inside this exe: UE4SS, and the mods built into it if there are any. Paths are relative to GCMC\Binaries\Win64 and use '/'.
+    static class Payload
+    {
+        // A zip at the end of the exe with this file in it holds mods that belong to the exe: they are installed at the start without a question.
+        // The file lists the versions they may replace, one per line: file, start of its sha256. Without the file the mods are offered, see Share.cs.
+        public const string List = "built-in.txt", Win64 = "GCMC/Binaries/Win64/", Mod = "ue4ss/Mods/";
+        public static readonly Dictionary<string, byte[]> Files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        public static readonly List<string> Mods = new List<string>(); // the mods by their folder
+        static readonly Dictionary<string, string> hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        static readonly List<string[]> old = new List<string[]>();
+
+        static Payload()
+        {
+            Read(App.Resource("runtime.zip"), "");
+            if (App.Carried == null) return;
+            try { Read(new MemoryStream(App.Carried), Win64); }
+            catch (InvalidDataException e) { App.Log("{0} 打不开：{1}", App.Exe, e.Message); }
+        }
+        static void Read(Stream s, string root)
+        {
+            using (var zip = new ZipArchive(s, ZipArchiveMode.Read))
+            {
+                var list = root == "" ? null : zip.GetEntry(List);
+                if (root != "" && list == null) return;
+                if (list != null) old.AddRange(Meta.Text(Bytes(list)).Split('\n').Select(l => l.Trim().Split(' ')).Where(l => l.Length == 2 && l[0] != "#"));
+                foreach (var e in zip.Entries)
+                {
+                    var rel = e.FullName.Replace('\\', '/');
+                    if (rel.EndsWith("/") || !rel.StartsWith(root)) continue;
+                    rel = rel.Substring(root.Length);
+                    if (root != "" && Files.ContainsKey(rel)) continue; // a library that UE4SS has itself
+                    Files[rel] = Bytes(e);
+                    hashes[rel] = Hash(new MemoryStream(Files[rel]));
+                    if (root != "" && rel.StartsWith(Mod) && !rel.StartsWith(Mod + "shared/") && !Mods.Contains(rel.Split('/')[2])) Mods.Add(rel.Split('/')[2]);
+                }
+            }
+        }
+        public static bool Has(string id) { return Mods.Contains(id, StringComparer.OrdinalIgnoreCase); }
+        public static byte[] Of(string id, string file) { byte[] b; return Files.TryGetValue(Mod + id + "/" + file, out b) ? b : null; }
+        public static Meta MetaOf(string id) { return new Meta(Of(id, "mod.json")); }
+
+        public static byte[] Bytes(ZipArchiveEntry e)
+        {
+            var all = new byte[e.Length];
+            using (var s = e.Open()) for (int at = 0, n; at < all.Length; at += n) if ((n = s.Read(all, at, all.Length - at)) == 0) throw new InvalidDataException(e.FullName);
+            return all;
+        }
+        public static bool Equal(byte[] a, byte[] b)
+        {
+            if (a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
+        public static string Hash(Stream s) { using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(s)).Replace("-", "").ToLowerInvariant(); }
+        public static bool IsOurs(string rel, string hash) { return hashes[rel] == hash; }
+        public static bool IsKnownOld(string rel, string hash) { return old.Any(o => o[0].Equals(rel, StringComparison.OrdinalIgnoreCase) && hash.StartsWith(o[1])); }
+    }
+}

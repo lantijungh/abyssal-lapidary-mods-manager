@@ -1,0 +1,209 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace AbyssalLauncher
+{
+    // JSON as people write it: comments and a comma too many do no harm. Numbers, true and false come back as text.
+    class Json
+    {
+        static readonly Regex Token = new Regex(@"\G(?>(?:\s|//[^\n]*|/\*.*?\*/)*)(?:""(?<s>(?:\\.|[^""\\\r\n])*)""|(?<o>[{}\[\]:,])|(?<w>[^\s{}\[\]:,""]+)|\z)", RegexOptions.Singleline | RegexOptions.Compiled);
+        readonly string text;
+        int at, deep;
+        Match now;
+
+        Json(string text) { this.text = text; Next(); }
+        public static object Read(string text)
+        {
+            var j = new Json(text);
+            var all = j.Value();
+            if (j.Has("s") || j.Has("o") || j.Has("w")) throw j.Wrong();
+            return all;
+        }
+
+        void Next()
+        {
+            if (now != null) at = now.Index + now.Length;
+            now = Token.Match(text, at);
+            if (!now.Success) throw Wrong();
+        }
+        bool Has(string group) { return now.Groups[group].Success; }
+        bool Is(string sign) { return Has("o") && now.Groups["o"].Value == sign; }
+
+        FormatException Wrong()
+        {
+            var place = now.Success ? new[] { "s", "o", "w" }.Where(Has).Select(g => now.Groups[g].Index).DefaultIfEmpty(text.Length).First() : at + text.Skip(at).TakeWhile(char.IsWhiteSpace).Count();
+            return new FormatException(L.T("第 {0} 行写错了", text.Take(place).Count(c => c == '\n') + 1));
+        }
+
+        object Value()
+        {
+            if (++deep > 40) throw Wrong();
+            object value;
+            if (Has("s")) value = Plain(now.Groups["s"].Value);
+            else if (Has("w")) value = now.Groups["w"].Value == "null" ? null : now.Groups["w"].Value;
+            else if (Is("["))
+            {
+                var list = new List<object>();
+                for (Next(); !Is("]"); ) { list.Add(Value()); if (Is(",")) Next(); else if (!Is("]")) throw Wrong(); }
+                value = list;
+            }
+            else if (Is("{"))
+            {
+                var all = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+                for (Next(); !Is("}"); )
+                {
+                    if (!Has("s")) throw Wrong();
+                    var name = Plain(now.Groups["s"].Value);
+                    Next();
+                    if (!Is(":")) throw Wrong();
+                    Next();
+                    all[name] = Value();
+                    if (Is(",")) Next(); else if (!Is("}")) throw Wrong();
+                }
+                value = all;
+            }
+            else throw Wrong();
+            Next();
+            deep--;
+            return value;
+        }
+
+        static string Plain(string s)
+        {
+            return Regex.Replace(s, @"\\(?:u([0-9a-fA-F]{4})|(.))", m => m.Groups[1].Success ? ((char)Convert.ToInt32(m.Groups[1].Value, 16)).ToString()
+                : m.Groups[2].Value == "n" ? "\n" : m.Groups[2].Value == "t" ? "\t" : "rbfu".Contains(m.Groups[2].Value) ? "" : m.Groups[2].Value);
+        }
+
+        public static string Quote(string s) { return "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", "\\n").Replace("\t", " ") + "\""; }
+    }
+
+    // What the author says about a mod in mod.json. BaseMod reads a file with the same name; its fields mean the same here.
+    class Meta
+    {
+        public string Id = "", Version = "", Author = "", Entry = "", Wrong; // Wrong: why the file could not be read
+        string title = "", titleEn = "", about = "", aboutEn = "", home = "";
+        public List<string> Requires = new List<string>(), Conflicts = new List<string>(), Keys = new List<string>(), Settings = new List<string>();
+
+        public string Title { get { return L.English && titleEn != "" || title == "" ? titleEn : title; } }
+        public string About { get { return L.English && aboutEn != "" || about == "" ? aboutEn : about; } }
+        public string Home { get { return Regex.IsMatch(home, @"^https?://[^\s""<>]+$", RegexOptions.IgnoreCase) ? home : ""; } } // it is opened with a click, so nothing but a web page
+
+        public Meta() { }
+        public Meta(byte[] json)
+        {
+            if (json == null) return;
+            Dictionary<string, object> all;
+            try { all = Json.Read(Text(json)) as Dictionary<string, object>; }
+            catch (FormatException e) { Wrong = e.Message; return; }
+            if (all == null) { Wrong = L.T("第 {0} 行写错了", 1); return; }
+            Id = One(all, 80, "id"); Version = One(all, 24, "version").TrimStart('v', 'V'); Author = One(all, 60, "author", "authors"); Entry = One(all, 200, "entry");
+            title = One(all, 60, "title", "name"); titleEn = One(all, 60, "title_en", "name_en");
+            about = One(all, 1000, "description"); aboutEn = One(all, 1000, "description_en"); home = One(all, 500, "homepage", "url");
+            Requires = Many(all, "requires", "dependencies"); Conflicts = Many(all, "conflicts"); Keys = Many(all, "keys"); Settings = Many(all, "settings");
+        }
+
+        // What this file does not say, another one may.
+        public Meta Or(Meta other)
+        {
+            var m = (Meta)MemberwiseClone();
+            foreach (var f in typeof(Meta).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
+            {
+                var mine = f.GetValue(m);
+                if (mine == null || mine is string && (string)mine == "" || mine is List<string> && ((List<string>)mine).Count == 0) f.SetValue(m, f.GetValue(other));
+            }
+            return m;
+        }
+
+        static List<string> Many(Dictionary<string, object> all, params string[] names)
+        {
+            object v = null;
+            foreach (var n in names) if (all.TryGetValue(n, out v) && v != null) break;
+            var list = v as List<object>;
+            var pairs = v as Dictionary<string, object>; // { "BaseMod": ">= 1.2" }
+            var texts = pairs != null ? pairs.Select(p => (p.Key + " " + (p.Value as string)).Trim()) : list != null ? list.OfType<string>() : v is string ? new[] { (string)v } : new string[0];
+            return texts.Select(t => t.Trim()).Where(t => t != "").Take(50).ToList();
+        }
+        static string One(Dictionary<string, object> all, int max, params string[] names)
+        {
+            var s = string.Join(", ", Many(all, names));
+            return s.Length > max ? s.Substring(0, max) + "…" : s;
+        }
+
+        // Text files as people save them: UTF-8, UTF-16 with its mark, or the code page of a Chinese Windows.
+        public static string Text(byte[] b)
+        {
+            if (b.Length > 1 && (b[0] == 0xFF && b[1] == 0xFE || b[0] == 0xFE && b[1] == 0xFF)) return (b[0] == 0xFF ? Encoding.Unicode : Encoding.BigEndianUnicode).GetString(b, 2, b.Length - 2);
+            try { return new UTF8Encoding(false, true).GetString(b).TrimStart('\uFEFF'); }
+            catch (DecoderFallbackException) { return Encoding.GetEncoding("GB18030").GetString(b); }
+        }
+
+        // The same with what the player has typed; what is not asked for stays.
+        public Meta With(string name, string version, string author, string about, string home)
+        {
+            var m = (Meta)MemberwiseClone();
+            if (L.English && titleEn != "") m.titleEn = name; else m.title = name;
+            if (L.English && aboutEn != "") m.aboutEn = about; else m.about = about;
+            m.Version = version.TrimStart('v', 'V'); m.Author = author; m.home = home;
+            return m;
+        }
+
+        // As a mod.json; fields without a value are left out.
+        public byte[] Write()
+        {
+            var lines = new[] { Line("id", Id), Line("title", title), Line("title_en", titleEn), Line("version", Version), Line("author", Author), Line("description", about), Line("description_en", aboutEn),
+                Line("homepage", home), Line("entry", Entry), Line("requires", Requires), Line("conflicts", Conflicts), Line("keys", Keys), Line("settings", Settings) };
+            return new UTF8Encoding(false).GetBytes("{\r\n" + string.Join(",\r\n", lines.Where(l => l != null)) + "\r\n}\r\n");
+        }
+        static string Line(string name, string value) { return value == "" ? null : "  " + Json.Quote(name) + ": " + Json.Quote(value); }
+        static string Line(string name, List<string> values) { return values.Count == 0 ? null : "  " + Json.Quote(name) + ": [" + string.Join(", ", values.Select(Json.Quote)) + "]"; }
+    }
+
+    // What the manager remembers about a mod it has put in place: which parts belong together, and what their files do not tell.
+    class Note
+    {
+        static string Folder { get { return Path.Combine(App.DataDir, "mods"); } }
+        public readonly List<string> Parts = new List<string>(), Files = new List<string>(); // the main part first; the files of a part that is nothing but files
+        public readonly Dictionary<string, string> Given = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); // settings files as they came with the mod: path and hash
+        public string Title = "", Version = "";
+        public byte[] Json, Icon;
+
+        static string Place(string id) { return Path.Combine(Folder, Regex.Replace(id, "[\\\\/:*?\"<>|]", "+")); }
+
+        public static List<Note> All()
+        {
+            var all = new List<Note>();
+            if (!Directory.Exists(Folder)) return all;
+            foreach (var dir in Directory.GetDirectories(Folder).OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!File.Exists(dir + "\\note.txt")) continue;
+                var n = new Note();
+                foreach (var line in File.ReadAllLines(dir + "\\note.txt", Encoding.UTF8))
+                {
+                    var is_ = line.IndexOf('=');
+                    if (is_ < 1) continue;
+                    var value = line.Substring(is_ + 1);
+                    switch (line.Substring(0, is_)) { case "part": n.Parts.Add(value); break; case "file": n.Files.Add(value); break; case "given": n.Given[value.Substring(0, value.LastIndexOf('|'))] = value.Substring(value.LastIndexOf('|') + 1); break; case "title": n.Title = value; break; case "version": n.Version = value; break; }
+                }
+                n.Json = Maybe(dir + "\\mod.json"); n.Icon = Maybe(dir + "\\icon.png");
+                if (n.Parts.Count > 0) all.Add(n);
+            }
+            return all;
+        }
+        static byte[] Maybe(string file) { return File.Exists(file) ? File.ReadAllBytes(file) : null; }
+
+        public void Save()
+        {
+            var dir = Place(Parts[0]);
+            Directory.CreateDirectory(dir);
+            var lines = new[] { "title=" + Title, "version=" + Version }.Concat(Parts.Select(p => "part=" + p)).Concat(Files.Select(f => "file=" + f)).Concat(Given.Select(g => "given=" + g.Key + "|" + g.Value));
+            File.WriteAllLines(dir + "\\note.txt", lines, new UTF8Encoding(false));
+            foreach (var f in new[] { new { Name = "\\mod.json", Data = Json }, new { Name = "\\icon.png", Data = Icon } })
+                if (f.Data != null) File.WriteAllBytes(dir + f.Name, f.Data); else File.Delete(dir + f.Name);
+        }
+        public void Delete() { var dir = Place(Parts[0]); if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+}

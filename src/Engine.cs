@@ -1,0 +1,471 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace AbyssalLauncher
+{
+    enum RuntimeState { Missing, Broken, Ready, Older, Newer, Unknown }
+    enum ModState { Missing, Broken, Current, Outdated, Different }
+
+    // Reads and changes the mod files of one game folder: here the files as such, UE4SS and its mods; every other kind of mod is in Mods.cs.
+    // Paths are relative to GCMC\Binaries\Win64 and use '/', so ../../Content leads to the paks. Never looks at save files.
+    partial class Engine
+    {
+        public const string Dll = "ue4ss/UE4SS.dll";
+        const string ModsRel = "ue4ss/Mods/", List = ModsRel + "mods.txt", Loader = "dwmapi.dll";
+        static readonly string[] Core = { Loader, Dll, "ue4ss/UE4SS-settings.ini", List };
+        // The player's own lists: written when missing, never replaced.
+        static readonly string[] UserLists = { List, ModsRel + "BPModLoaderMod/load_order.txt" };
+        // UE4SS.dll and dwmapi.dll of build 560411f1, which the installer of DailyAuction brings: shortly before v4.0.0, and mods run on it as well.
+        static readonly string[] AlsoGood = { "5b50eff7680de1e33487d0a8dd2f0c7f4b42d4ee2da3946b52c6c2233a93de5e", "ee1d0722c8f9be01a56ac6cb9d87f11b2ce7f404971ff1b4685144b4ace3df94" };
+        // Where a second UE4SS may lie that is not used: the old layout beside the game exe, or one unpacked into itself.
+        static readonly string[] Spare = { "", "ue4ss/ue4ss/" };
+        // What UE4SS itself puts under Mods.
+        public static readonly string[] BuiltIn = { "shared", "ActorDumperMod", "BPML_GenericFunctions", "BPModLoaderMod", "CheatManagerEnablerMod", "ConsoleCommandsMod", "ConsoleEnablerMod",
+            "EventViewerMod", "jsbLuaProfilerMod", "Keybinds", "KismetDebuggerMod", "LineTraceMod", "SplitScreenMod" };
+        public static bool IsBuiltIn(string name) { return BuiltIn.Contains(name, StringComparer.OrdinalIgnoreCase); }
+        static readonly Lazy<Pe> Ours = new Lazy<Pe>(() => Pe.Read(Payload.Files[Dll]));
+
+        public readonly string Root, Win64;
+        string backup;
+        readonly HashSet<string> fresh = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // files that this action has made, so there is nothing to keep
+
+        public Engine(string root) { Root = root; Win64 = Path.Combine(root, @"GCMC\Binaries\Win64"); }
+
+        string Full(string rel) { return Path.GetFullPath(Path.Combine(Win64, rel.Replace('/', '\\'))); }
+        bool Has(string rel) { return File.Exists(Full(rel)); }
+        static FileStream Shared(string path) { return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); }
+        static byte[] Bytes(string path) { using (var f = Shared(path)) using (var ms = new MemoryStream()) { f.CopyTo(ms); return ms.ToArray(); } }
+
+        // What was found out about files, until one of them changes.
+        readonly Dictionary<string, KeyValuePair<string, object>> kept = new Dictionary<string, KeyValuePair<string, object>>();
+        T Once<T>(string what, IEnumerable<FileInfo> files, Func<T> find)
+        {
+            var stamp = string.Join("|", files.Select(f => f.FullName + "," + f.Length + "," + f.LastWriteTimeUtc.Ticks));
+            KeyValuePair<string, object> known;
+            lock (kept) if (kept.TryGetValue(what, out known) && known.Key == stamp) return (T)known.Value;
+            var now = find();
+            lock (kept) kept[what] = new KeyValuePair<string, object>(stamp, now);
+            return now;
+        }
+        T Once<T>(string what, string rel, Func<byte[], T> find) { return Once(what + "|" + rel, new[] { new FileInfo(Full(rel)) }, () => find(Bytes(Full(rel)))); }
+        string HashAt(string rel) { return Once("hash", rel, b => Payload.Hash(new MemoryStream(b))); }
+        bool Same(string rel) { return Has(rel) && Payload.IsOurs(rel, HashAt(rel)); }
+
+        static bool In(string folder, string rel) { return rel.StartsWith(ModsRel + folder, StringComparison.OrdinalIgnoreCase); }
+        static IEnumerable<string> RuntimeFiles() { return Payload.Files.Keys.Where(f => !Payload.Mods.Any(m => In(m + "/", f))); }
+        // The player's settings in the folder of a mod, never overwritten.
+        static List<string> OwnFiles(string id) { return Known.Of("settings").Where(l => App.Same(l[1], id)).Select(l => ModsRel + id + "/" + l[2]).ToList(); }
+        // The same for a mod built into this exe: also what its mod.json names, and settings files with a usual name.
+        static List<string> OwnBuiltIn(string id) { return OwnFiles(id).Concat(Payload.MetaOf(id).Settings.Concat(UsualSettings.Where(f => !f.EndsWith(".lua"))).Select(f => ModsRel + id + "/" + f.Replace('\\', '/'))).ToList(); }
+        static List<string> ModFiles(string id)
+        {
+            var own = OwnBuiltIn(id);
+            return Payload.Files.Keys.Where(f => In(id + "/", f) && !In(id + "/enabled.txt", f) && !own.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList();
+        }
+        static bool IsCode(string rel) { return Regex.IsMatch(rel, "[.](lua|dll)$", RegexOptions.IgnoreCase); }
+
+        // ---- UE4SS ----
+
+        static bool Believable(DateTime linked) { return linked.Year >= 2022 && linked < DateTime.UtcNow.AddDays(2); }
+
+        // Every dll of UE4SS has its name in it.
+        static bool IsUe4ss(byte[] dll)
+        {
+            for (var at = Array.IndexOf(dll, (byte)'U'); at >= 0 && at + 5 <= dll.Length; at = Array.IndexOf(dll, (byte)'U', at + 1))
+                if (dll[at + 1] == 'E' && dll[at + 2] == '4' && dll[at + 3] == 'S' && dll[at + 4] == 'S') return true;
+            return false;
+        }
+        // The dll that loads UE4SS takes the place of one of Windows, as other tools do too.
+        public bool StrangeLoader() { return Has(Loader) && !Once("ue4ss", Loader, IsUe4ss); }
+
+        // When a part of UE4SS was linked; null for a dll that is something else or does not tell.
+        static DateTime? Built(byte[] dll)
+        {
+            var pe = Pe.Read(dll);
+            return pe == null || !IsUe4ss(dll) || !Believable(pe.Linked) ? (DateTime?)null : pe.Linked;
+        }
+
+        // How a part of UE4SS compares with ours.
+        RuntimeState Age(string rel)
+        {
+            if (Same(rel) || AlsoGood.Contains(HashAt(rel))) return RuntimeState.Ready;
+            var built = Once("built", rel, Built);
+            return built == null ? RuntimeState.Unknown : built < Ours.Value.Linked ? RuntimeState.Older : RuntimeState.Newer;
+        }
+
+        public RuntimeState Runtime()
+        {
+            var n = Core.Count(Has);
+            var old = !Has(Dll) && Has("UE4SS.dll");
+            if (n == 0 && !old) return RuntimeState.Missing;
+            var ages = new[] { Loader, Dll }.Where(Has).Select(Age).ToList();
+            if (ages.Contains(RuntimeState.Unknown)) return RuntimeState.Unknown;
+            if (ages.Contains(RuntimeState.Older) || old) return RuntimeState.Older; // no build for this game uses the old layout
+            return n < Core.Length ? RuntimeState.Broken : ages.Contains(RuntimeState.Newer) ? RuntimeState.Newer : RuntimeState.Ready;
+        }
+
+        // The UE4SS that the mods run on, or will run on: a release, or the build between releases by its number.
+        public string RuntimeName()
+        {
+            var f = Has(Dll) ? Dll : "UE4SS.dll";
+            if (!Has(f) || f == Dll && Same(f)) return "v4.0.0";
+            var name = FileVersionInfo.GetVersionInfo(Full(f)).ProductVersion ?? "";
+            return Regex.IsMatch(name, "^[0-9a-f]{7,40}$") ? "#" + name.Substring(0, Math.Min(8, name.Length)) : name.Trim() == "" ? L.T("版本不明") : name.Trim();
+        }
+        public DateTime? RuntimeBuilt()
+        {
+            var f = Has(Dll) ? Dll : "UE4SS.dll";
+            return Has(f) ? Once("built", f, Built) : Ours.Value.Linked;
+        }
+
+        bool IsSpare(string at) { return Has(at + "UE4SS.dll") || Has(at + "Mods/mods.txt") || ModFolders(at + "Mods").Any(); }
+        public bool HasSpare() { return Spare.Any(IsSpare); }
+
+        // The functions a dll wants from UE4SS and how many of them are missing there.
+        static List<string> Wants(byte[] dll)
+        {
+            var pe = Pe.Read(dll);
+            List<string> names;
+            return pe != null && pe.Needs.TryGetValue("UE4SS.dll", out names) ? names : new List<string>();
+        }
+        HashSet<string> Offers() { return !Has(Dll) ? Ours.Value.Offers : Once("offers", Dll, b => { var pe = Pe.Read(b); return pe == null ? null : pe.Offers; }); }
+        string DllOf(string id) { return new[] { "main", Stem(id) }.Select(n => ModsRel + id + "/dlls/" + n + ".dll").FirstOrDefault(Has); }
+        int Lacks(string id, HashSet<string> offers)
+        {
+            var dll = DllOf(id);
+            return dll == null || offers == null ? 0 : Once("wants", dll, Wants).Count(n => !offers.Contains(n));
+        }
+        public int Lacks(string id) { return Lacks(id, Offers()); }
+
+        // C++ mods that run on the UE4SS in the game folder, but would not run on ours.
+        public List<string> NeedPresent() { return OtherMods().Where(m => Enabled(m) && Lacks(m) == 0 && Lacks(m, Ours.Value.Offers) > 0).ToList(); }
+
+        // Does a package bring a newer UE4SS than the mods run on now, and does one of its C++ mods need that?
+        public bool BringsNewer(Package p)
+        {
+            byte[] dll;
+            var built = p.Ue4ss.TryGetValue(Dll, out dll) ? Built(dll) : null;
+            return built != null && built > Ours.Value.Linked && (Runtime() != RuntimeState.Newer || built > (Once("built", Dll, Built) ?? DateTime.MinValue));
+        }
+        public bool NeedsIts(Package p)
+        {
+            var offers = Offers();
+            return offers != null && p.Parts.Any(m => KindOf(m.Id) == Kind.Ue4ss && m.Files.Any(f => Regex.IsMatch(f.Key, "^dlls/[^/]+[.]dll$", RegexOptions.IgnoreCase) && Wants(f.Value).Any(n => !offers.Contains(n))));
+        }
+
+        // ---- mods ----
+
+        // The version a mod gives: in its mod.json, in main.lua, behind its name in the first line, or in config.lua. "" when it gives none.
+        static string VersionIn(string id, Func<string, byte[]> file)
+        {
+            var said = new Meta(file("mod.json")).Version;
+            if (said != "") return said;
+            Func<string, string> head = f => { var b = file("Scripts/" + f); return b == null ? "" : Encoding.UTF8.GetString(b, 0, Math.Min(b.Length, 8192)); };
+            var m = Regex.Match(head("main.lua"), "^\\s*(?:local +)?(?:MOD_?)?VERSION *= *[\"']v?([^\"'\\r\\n]{1,20})[\"']", RegexOptions.Multiline | RegexOptions.IgnoreCase);
+            if (!m.Success) m = Regex.Match(head("main.lua"), "\\A[\\s\\-]*" + Regex.Escape(id) + " +v?(\\d+(?:[.]\\d+)+)", RegexOptions.IgnoreCase);
+            if (!m.Success) m = Regex.Match(head("config.lua"), "\\bversion *= *[\"']v?([^\"'\\r\\n]{1,20})[\"']", RegexOptions.IgnoreCase);
+            return m.Success ? m.Groups[1].Value : "";
+        }
+        public string VersionOf(string id)
+        {
+            var files = new[] { "Scripts\\main.lua", "Scripts\\config.lua", "mod.json" }.Select(f => new FileInfo(FolderOf(id) + "\\" + f)).Where(f => f.Exists).ToList();
+            return Once("version|" + id, files, () => VersionIn(id, f => Has(ModsRel + id + "/" + f) ? Bytes(Full(ModsRel + id + "/" + f)) : null));
+        }
+        public static string BundledVersion(string id) { return VersionIn(id, f => Payload.Of(id, f)); }
+        public static string VersionOf(string id, Dictionary<string, byte[]> files) { return VersionIn(id, f => { byte[] b; return files.TryGetValue(f, out b) ? b : null; }); }
+        public static bool IsOlder(string a, string than) { Version x, y; return Version.TryParse(a, out x) && Version.TryParse(than, out y) && x < y; }
+
+        // How an installed mod compares with the one built into this exe.
+        public ModState Mod(string id)
+        {
+            var files = ModFiles(id);
+            if (!files.Any(f => Has(f) && IsCode(f))) return ModState.Missing;
+            var main = files.FirstOrDefault(f => In(id + "/Scripts/main.lua", f)) ?? files.First(IsCode); // tells the versions apart
+            if (!Has(main)) return ModState.Broken;
+            if (IsOlder(VersionOf(id), BundledVersion(id))) return ModState.Outdated;
+            if (!Same(main)) return Payload.IsKnownOld(main, HashAt(main)) ? ModState.Outdated : ModState.Different;
+            var lost = files.Where(f => !Has(f)).ToList();
+            if (lost.Any(IsCode)) return ModState.Broken;
+            var changed = files.Where(f => Has(f) && !Same(f)).ToList();
+            return changed.Any(f => !Payload.IsKnownOld(f, HashAt(f))) ? ModState.Different : changed.Count + lost.Count > 0 ? ModState.Outdated : ModState.Current;
+        }
+
+        IEnumerable<DirectoryInfo> ModFolders(string rel)
+        {
+            var dir = new DirectoryInfo(Full(rel));
+            return !dir.Exists ? new DirectoryInfo[0] : dir.GetDirectories().Where(d => !IsBuiltIn(d.Name) && (Directory.Exists(Path.Combine(d.FullName, "Scripts")) || Directory.Exists(Path.Combine(d.FullName, "dlls"))));
+        }
+        // Mods in the folder that are not built into this exe.
+        public List<string> OtherMods() { return ModFolders(ModsRel).Select(d => d.Name).Where(n => !Payload.Has(n)).ToList(); }
+        public string FolderOf(string id) { return Full(ModsRel + id); }
+
+        // UE4SS knows a mod by its folder up to the last dot, and drops the spaces from the lines of mods.txt.
+        static string Stem(string id) { var dot = id.LastIndexOf('.'); return dot > 0 ? id.Substring(0, dot) : id; }
+        static bool FitsList(string id) { return Stem(id).IndexOfAny(new[] { ' ', ';' }) < 0; }
+        static string Flag(string id) { return ModsRel + id + "/enabled.txt"; }
+        static readonly byte[] FlagText = Encoding.ASCII.GetBytes("UE4SS loads this mod because this file exists.\n");
+        // Switched by its line in mods.txt alone, the way its own installer does it.
+        static bool ListOnly(string id) { return Known.Of("list").Any(l => App.Same(l[1], id)); }
+        ModList ReadList() { return new ModList(Has(List) ? Bytes(Full(List)) : new byte[0]); }
+        void SaveList(ModList list) { if (list.Changed) Write(List, list.Bytes); }
+
+        public bool Enabled(string id) { return Has(Flag(id)) || ReadList().On(Stem(id)); }
+
+        // The player's installed mods in the order UE4SS starts them: C++ before Lua, then the lines of mods.txt, then by name what only has an enabled.txt.
+        public List<string> InOrder()
+        {
+            var list = ReadList();
+            return Payload.Mods.Where(id => Mod(id) != ModState.Missing).Concat(OtherMods()).OrderBy(id => IsCpp(id) ? 0 : 1)
+                .ThenBy(id => { var at = list.At(Stem(id)); return at < 0 || !FitsList(id) || Has(Flag(id)) && !list.On(Stem(id)) ? int.MaxValue : at; }).ThenBy(id => id, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        public bool IsCpp(string id) { return !Directory.Exists(FolderOf(id) + "\\Scripts"); }
+
+        // How they start when nobody has changed anything: by name, but what only has a line in mods.txt before the others.
+        public List<string> UsualOrder()
+        {
+            return InOrder().OrderBy(id => IsCpp(id) ? 0 : 1).ThenBy(id => FitsList(id) ? 0 : 1).ThenBy(id => ListOnly(id) ? 0 : 1).ThenBy(id => id, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        // ---- for the check ----
+
+        public Script ScriptOf(string id)
+        {
+            var dir = new DirectoryInfo(KindOf(id) == Kind.BaseMod ? PathOf(id) : FolderOf(id) + "\\Scripts");
+            var files = dir.Exists ? dir.GetFiles("*.lua", SearchOption.AllDirectories).Where(f => f.Length < 4000000).ToArray() : new FileInfo[0];
+            return Once("script|" + id, files, () => new Script(files.Select(f => Encoding.UTF8.GetString(Bytes(f.FullName)))));
+        }
+        public bool CanStart(string id) { return Has(ModsRel + id + "/Scripts/main.lua") || DllOf(id) != null; }
+        public bool SameScript(string a, string b)
+        {
+            a = ModsRel + a + "/Scripts/main.lua"; b = ModsRel + b + "/Scripts/main.lua";
+            return Has(a) && Has(b) && new FileInfo(Full(a)).Length > 0 && HashAt(a) == HashAt(b);
+        }
+
+        // Can require(name) of this mod find something? Looks where UE4SS and Lua look, and gives a strange name the benefit of the doubt.
+        public bool HasModule(string id, string name)
+        {
+            if ("string table math io os debug coroutine package utf8".Split(' ').Contains(name) || name.IndexOfAny(Path.GetInvalidPathChars()) >= 0) return true;
+            var n = name.Replace('.', '/');
+            return new[] { id + "/Scripts/" + n, id + "/Scripts/" + n + "/init", id + "/" + n, "shared/" + n, "shared/" + n + "/" + n, n, "../../" + n }.Any(f => Has(ModsRel + f + ".lua"))
+                || new[] { id + "/Scripts/" + n, id + "/" + n, id + "/" + n + "/" + n }.Any(f => Has(ModsRel + f + ".dll"));
+        }
+        // The same for the UE4SS mods of a package, before they are installed: what they need and will not find. only: just one of them
+        public List<string> Missing(Package p, NewMod only = null)
+        {
+            return (only == null ? p.Parts : only.Parts).Where(x => KindOf(x.Id) == Kind.Ue4ss).SelectMany(part =>
+            {
+                var files = part.Files;
+                var needs = new Script(files.Where(f => f.Key.EndsWith(".lua", StringComparison.OrdinalIgnoreCase)).Select(f => Encoding.UTF8.GetString(f.Value))).Needs;
+                return needs.Where(n => { var f = n.Replace('.', '/'); return !new[] { "Scripts/" + f, "Scripts/" + f + "/init", f }.Any(x => files.ContainsKey(x + ".lua") || files.ContainsKey(x + ".dll"))
+                    && !new[] { f, f + "/" + f }.Any(x => p.Shared.ContainsKey(x + ".lua") || Payload.Files.ContainsKey(ModsRel + "shared/" + x + ".lua")) && !HasModule(part.Id, n); });
+            }).Distinct().ToList();
+        }
+
+        // This mod sets the consumables in the save to 999, and keeps the real numbers in a file as long as they are.
+        public const string Stacks = "DailyAuction";
+        public bool StacksLocked() { var f = ModsRel + Stacks + "/infinite_stacks.txt"; return Has(f) && new FileInfo(Full(f)).Length > 2; }
+
+        // ---- changes ----
+
+        // Each action of the player gets its own backup folder.
+        public void NewBackup() { backup = null; fresh.Clear(); }
+
+        // Copies a file there as it was before the action. The backup is laid out like the game folder. name: what the file is called there, if not the same.
+        void Keep(string rel, string name = null)
+        {
+            if (backup == null)
+            {
+                backup = App.NewFolder(App.BackupDir);
+                App.Log("备份到 {0}", backup);
+            }
+            var p = Path.GetFullPath(Path.Combine(backup, @"GCMC\Binaries\Win64", (name ?? rel).Replace('/', '\\')));
+            if (File.Exists(p)) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(p));
+            File.Copy(Full(rel), p);
+        }
+
+        void Write(string rel, byte[] data)
+        {
+            var path = Full(rel);
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            if (!File.Exists(path)) fresh.Add(path); else if (!fresh.Contains(path)) Keep(rel);
+            var tmp = path + ".launcher-new";
+            File.WriteAllBytes(tmp, data);
+            try
+            {
+                if (!File.Exists(path)) File.Move(tmp, path);
+                else
+                    try { File.Replace(tmp, path, null); }
+                    catch (IOException) { File.Copy(tmp, path, true); File.Delete(tmp); } // not every drive can swap files
+            }
+            catch { File.Delete(tmp); throw; }
+            App.Log("写入 {0}", rel);
+        }
+
+        void MoveToBackup(string rel, string name = null)
+        {
+            if (!Has(rel)) return;
+            Keep(rel, name);
+            File.Delete(Full(rel));
+            App.Log("移到备份 {0}", rel);
+        }
+        void MoveAllToBackup(string dir)
+        {
+            if (!Directory.Exists(Full(dir))) return;
+            foreach (var f in Under(dir).ToList()) MoveToBackup(dir.TrimEnd('/') + "/" + f);
+            RemoveEmpty(Full(dir));
+        }
+
+        void InstallRuntime(bool replace)
+        {
+            foreach (var f in RuntimeFiles().ToList())
+                if (!Has(f) || replace && !Same(f) && !UserLists.Contains(f, StringComparer.OrdinalIgnoreCase)) Write(f, Payload.Files[f]);
+        }
+
+        // Brings UE4SS in place: adds what is missing, replaces an older build by ours and clears a second copy away.
+        // swap: true replaces every build but ours, false keeps the one that is there, null decides by its age and by what the C++ mods need.
+        public List<string> Prepare(bool? swap)
+        {
+            var done = new List<string>();
+            var st = Runtime();
+            if (st == RuntimeState.Older && swap == null) swap = NeedPresent().Count == 0;
+            if ((st == RuntimeState.Older || st == RuntimeState.Newer || st == RuntimeState.Unknown) && swap == true) { InstallRuntime(true); done.Add(L.T(st == RuntimeState.Older ? "已把 UE4SS 更新到 v4.0.0" : "已换成 UE4SS v4.0.0")); }
+            else if (st == RuntimeState.Older || st == RuntimeState.Unknown) return done; // it stays as it is, wherever it lies
+            else if (st == RuntimeState.Missing || st == RuntimeState.Broken) { InstallRuntime(false); done.Add(L.T(st == RuntimeState.Missing ? "已安装 UE4SS" : "已补全 UE4SS")); }
+            else foreach (var f in RuntimeFiles().Where(f => In("shared/", f) && !Has(f)).ToList()) Write(f, Payload.Files[f]); // libraries that mods count on
+            if (!HasSpare()) return done;
+            var found = Tidy();
+            done.Add(found.Count == 0 ? L.T("已清理重复的 UE4SS") : L.T("已清理重复的 UE4SS，里面的 {0} 已移到正确的位置", L.List(found)));
+            return done;
+        }
+
+        // Takes the player's mods out of a second UE4SS and moves the rest of it to the backup.
+        List<string> Tidy()
+        {
+            var found = new List<string>();
+            foreach (var at in Spare.Where(IsSpare).ToList())
+            {
+                var list = new ModList(Has(at + "Mods/mods.txt") ? Bytes(Full(at + "Mods/mods.txt")) : new byte[0]);
+                foreach (var d in ModFolders(at + "Mods").Where(d => !Directory.Exists(FolderOf(d.Name))).ToList())
+                {
+                    var name = d.Name;
+                    Directory.Move(d.FullName, FolderOf(name));
+                    App.Log("移动 {0}", at + "Mods/" + name);
+                    if (list.On(Stem(name))) SetEnabled(name, true);
+                    found.Add(name);
+                }
+                if (at != "") { MoveAllToBackup(at); MoveToBackup("ue4ss/" + Loader); continue; }
+                foreach (var f in new[] { "UE4SS.dll", "UE4SS-settings.ini", "UE4SS.log" }) MoveToBackup(f);
+                MoveAllToBackup("Mods");
+            }
+            return found;
+        }
+
+        public void InstallMod(string id)
+        {
+            var own = OwnBuiltIn(id);
+            foreach (var f in own.Where(Has)) Keep(f); // another version may rewrite them
+            foreach (var f in ModFiles(id)) if (!Same(f)) Write(f, Payload.Files[f]);
+            foreach (var f in own) if (!Has(f) && Payload.Files.ContainsKey(f)) Write(f, Payload.Files[f]);
+            foreach (var n in Note.All().Where(n => n.Parts.Count == 1 && App.Same(n.Parts[0], id))) n.Delete(); // it tells about the version that was imported before
+        }
+
+        public void SetEnabled(string id, bool on)
+        {
+            if (Enabled(id) == on) return;
+            var list = ReadList();
+            list.Set(Stem(id), on, on && ListOnly(id));
+            SaveList(list);
+            if (on && !Enabled(id)) Write(Flag(id), FlagText);
+            if (!on) MoveToBackup(Flag(id));
+            App.Log(on ? "启用 {0}" : "停用 {0}", id);
+        }
+
+        // Makes UE4SS start the mods in this order. A name that cannot stand in mods.txt stays behind the others.
+        public void SetOrder(IEnumerable<string> ids)
+        {
+            var list = ReadList();
+            list.Order(ids.Where(FitsList).Select(id => new KeyValuePair<string, bool>(Stem(id), Enabled(id))));
+            SaveList(list);
+            App.Log("加载顺序：{0}", L.List(InOrder()));
+        }
+
+        // Brings UE4SS and the wanted mods in place. swap: see Prepare. force also replaces versions of the mods this manager does not know.
+        public List<string> Apply(ICollection<string> wanted, bool? swap, bool force)
+        {
+            var others = Mods().Where(m => !m.BuiltIn && NeedsUe4ss(m) && IsOn(m)).ToList();
+            var done = wanted.Count > 0 || HasSpare() || others.Count > 0 ? Prepare(swap) : new List<string>(); // nothing to load, nothing to install
+            if (others.Any(m => m.Parts.Any(IsLogic))) LetPaksRun();
+            var did = new List<string[]>(); // what with which mod
+            foreach (var id in Payload.Mods.Where(wanted.Contains))
+            {
+                var st = Mod(id);
+                if (st == ModState.Missing || st == ModState.Broken || st == ModState.Outdated || st == ModState.Different && force)
+                {
+                    InstallMod(id);
+                    did.Add(new[] { st == ModState.Missing ? "已安装{0}" : st == ModState.Outdated ? "已更新{0}" : "已修复{0}", NameOf(id) });
+                }
+                if (Enabled(id)) continue;
+                SetEnabled(id, true);
+                if (st != ModState.Missing) did.Add(new[] { "已启用{0}", NameOf(id) });
+            }
+            done.AddRange(did.GroupBy(d => d[0]).Select(g => L.T(g.Key, L.List(g.Select(d => d[1])))));
+            foreach (var d in done) App.Log(d);
+            return done;
+        }
+
+        // The files go to the backup folder; nothing is deleted for good.
+        public void Remove(string id)
+        {
+            var dir = FolderOf(id);
+            if (Directory.Exists(dir) && (File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0) Directory.Delete(dir); // a link: the files behind it are not ours
+            else MoveAllToBackup(ModsRel + id);
+            var list = ReadList();
+            list.Remove(Stem(id));
+            SaveList(list);
+            // what earlier releases of these two put beside them
+            var pair = new[] { "StorageArranger", "FacetPlanner" };
+            if (pair.Contains(id) && !pair.Any(p => Directory.Exists(FolderOf(p)))) foreach (var f in new[] { "LICENSE.txt", "README.md" }) MoveToBackup(ModsRel + "SmartSort-FacetPlanner-" + f);
+            App.Log("移除 {0}", id);
+        }
+
+        // The mods built into this exe; all other mods and UE4SS only if wanted.
+        public void Uninstall(bool alsoOthers, bool alsoRuntime)
+        {
+            foreach (var id in Payload.Mods) Remove(id);
+            if (alsoOthers) foreach (var m in Mods()) Remove(m);
+            if (!alsoRuntime) return;
+            var others = OtherMods().Count > 0; // they need their lists when UE4SS comes back
+            foreach (var f in RuntimeFiles().Concat(new[] { "UE4SS.dll", "ue4ss/UE4SS.log" }).ToList())
+                if (!others || !UserLists.Contains(f, StringComparer.OrdinalIgnoreCase)) MoveToBackup(f);
+            RemoveEmpty(Full("ue4ss"));
+        }
+
+        static void RemoveEmpty(string dir)
+        {
+            if (!Directory.Exists(dir)) return;
+            foreach (var d in Directory.GetDirectories(dir)) if ((File.GetAttributes(d) & FileAttributes.ReparsePoint) == 0) RemoveEmpty(d);
+            if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
+        }
+
+        // ---- after the start ----
+
+        // The enabled mods that tell in UE4SS.log when they run.
+        public List<string> Reporting() { return Known.Of("ready").Select(l => l[1]).Where(id => CanStart(id) && Enabled(id)).ToList(); }
+        // Which of them have done so, in a log written after the given time.
+        public List<string> ReadyMods(DateTime sinceUtc)
+        {
+            var log = Full("ue4ss/UE4SS.log");
+            if (!File.Exists(log) || File.GetLastWriteTimeUtc(log) < sinceUtc) return new List<string>();
+            string text;
+            try { text = Encoding.UTF8.GetString(Bytes(log)); }
+            catch (IOException) { return new List<string>(); }
+            return Known.Of("ready").Where(l => text.Contains("[" + l[1] + "] " + l[3])).Select(l => l[1]).ToList();
+        }
+    }
+}

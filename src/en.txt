@@ -1,0 +1,1092 @@
+# The English texts of the manager. The first line of each pair is the Chinese text as it stands in the sources, the second one its translation.
+# {0}, {1} and so on are filled in: keep every one of them. ↵ is a new line. Empty lines and lines that begin with # do not count.
+# Save the file as UTF-8. check-texts.ps1 tells which texts are missing or not used any more.
+
+# ---- some mods, see known.txt ----
+
+综合模组
+All-in-One Mod
+
+每日拍卖、无限耐久和消耗品、矿石与遗物设置、原创剧情
+Daily auction, endless items, story (in Chinese)
+
+智能整理
+Smart Auto-Sort
+
+仓库自动整理、撤销重做、购买时自动腾位
+Sorts your storage, makes room for new ore
+
+刻面估价
+Facet Planner
+
+刻面台按售价排列矿石和切法
+Ranks ores and cuts by price
+
+# ---- mods of other authors ----
+
+体验优化
+QoL Tweaks
+
+随时睡觉、辐光石碑和催化石碑预览、刻面词条预览
+Sleep at any time, previews for the steles and for facet affixes
+
+3D 宝石车床
+3D Gem Lathe
+
+在刻面台按 F6 打开 3D 车床
+Press F6 at the Gem Faceting Table to open a 3D lathe
+
+首饰属性无上限
+Unlimited Jewelry Stats
+
+工具无限耐久
+Endless Tool Durability
+
+在刻面台打开 3D 车床
+Open the 3D lathe at the table
+
+辐光石碑预览
+Preview for the Radiance Stele
+
+催化石碑预测
+Forecast for the Catalysis Stele
+
+# ---- the window ----
+
+地渊珠宝匠
+Abyssal Lapidary
+
+{0} × {1} 制作
+by {0} × {1}
+
+{0}　原安装器与界面设计
+{0}: original installer and design
+
+{0}　管理器
+{0}: manager
+
+游戏里的按键
+Keys in the game
+
+整理仓库，再按一次换升降序
+Sort the storage, again to reverse
+
+显示或隐藏刻面估价
+Show or hide Facet Planner
+
+图鉴，点宝石双锤图标设置综合模组
+Settings of the All-in-One Mod
+
+模组管理
+Manage mods
+
+打开
+Open
+
+更改…
+Change…
+
+游戏
+Game
+
+UE4SS 运行库
+UE4SS
+
+模组
+Mods
+
+检查启用的模组有没有冲突、缺少前置
+Shows whether the enabled mods get in each other's way or need something
+
+恢复默认顺序
+Default order
+
+按文件夹名排列
+By the names of their folders
+
+导入模组…
+Import mods…
+
+加载顺序。上下拖动可以调整
+Load order. Drag up or down to change it
+
+启用或停用
+Enable or disable
+
+更多
+More
+
+{0}：更多
+{0}: more
+
+安装、更新或修复打开的模组，不启动游戏
+Installs, updates or repairs the enabled mods without starting the game
+
+一键启动
+Play
+
+只安装
+Install only
+
+不启动游戏
+don't play yet
+
+创建桌面快捷方式
+Desktop shortcut
+
+使用说明
+Manual
+
+打开备份
+Backups
+
+查看日志
+Log
+
+项目主页：新版本和反馈
+Project page: new versions and feedback
+
+全部卸载…
+Uninstall all…
+
+关闭
+Close
+
+最小化
+Minimize
+
+你只管导入模组，UE4SS、前置、重复和冲突由管理器来检查。
+Just import your mods. The manager checks UE4SS, requirements, duplicates and conflicts.
+
+启用模组后，它们的按键会列在这里。
+Once mods are enabled, their keys are listed here.
+
+自带
+Included
+
+文件
+file
+
+全部停用
+Disable all
+
+恢复停用的 {0} 个
+Re-enable {0}
+
+一次关掉所有模组，再点一下恢复
+Switches all mods off at once. Click again to get them back
+
+搜索模组
+Search mods
+
+清除（Esc）
+Clear (Esc)
+
+清除搜索
+Clear the search
+
+没有找到“{0}”
+Nothing found for “{0}”
+
+打开游戏文件夹
+Open the game folder
+
+选择别的游戏文件夹
+Choose another game folder
+
+可以一次选多个，也可以把压缩包或文件夹拖进窗口，或者复制文件后按 Ctrl+V
+Pick one or more, drop archives or folders on the window, or copy files and press Ctrl+V
+
+把模组拖到这里，或点一下选择文件（zip、7z、rar、pak、asi）
+Drop mods here, or click to pick files (zip, 7z, rar, pak, asi)
+
+把下载的模组拖到这里
+Drop your downloaded mods here
+
+或点一下选择文件。zip、7z、rar、pak、asi 和文件夹都可以
+or click to pick files. zip, 7z, rar, pak, asi and folders all work
+
+不用另外下载 UE4SS，管理器会自己装好
+No need to download UE4SS: the manager installs it for you
+
+松开鼠标就导入
+Let go to import
+
+压缩包、文件夹、pak 和 asi 都可以，管理器会自己放到正确的位置
+Archives, folders, pak and asi files. The manager puts them in the right place
+
+备份存档
+Back up saves
+
+把存档复制一份，不改动存档
+Copies your saves and does not change them
+
+最大化
+Maximize
+
+启用{0}
+Enable {0}
+
+# ---- the details of a mod ----
+
+关闭（Esc）
+Close (Esc)
+
+关闭详情
+Close the details
+
+按键
+Keys
+
+前置
+Needs
+
+在游戏文件夹里的位置
+In the game folder
+
+设置文件
+Settings
+
+主页
+Website
+
+把这个模组做成别人双击就能装的安装包
+Makes a package of this mod that others install with a double-click
+
+# ---- the menu of a mod ----
+
+上移
+Move up
+
+下移
+Move down
+
+打开文件夹
+Open folder
+
+重新安装自带的版本
+Reinstall the bundled version
+
+现在安装
+Install now
+
+打开设置文件
+Open settings file
+
+打开主页
+Open website
+
+打包分享…
+Share…
+
+# ---- sharing a mod ----
+
+打包分享{0}
+Share {0}
+
+会打包它现在的文件，包括你改过的设置。请只分享自己做的，或者作者允许转发的模组。
+This packs its files as they are now, with your own settings. Please only share mods that you made or whose author allows it.
+
+名称
+Name
+
+版本
+Version
+
+作者
+Author
+
+介绍
+Description
+
+主页（可以不填）
+Website (optional)
+
+做成一个 exe：里面带着管理器和 UE4SS，玩家双击就能装好
+Make one exe with the manager and UE4SS in it, which players just double-click
+
+打包…
+Pack…
+
+保存到
+Save as
+
+{0} 安装包.exe
+{0} Installer.exe
+
+正在打包…
+Packing…
+
+已打包到 {0}
+Saved as {0}
+
+# ---- the state of the game and of UE4SS ----
+
+已找到
+Found
+
+未找到
+Not found
+
+{0} · 正在运行
+{0} · running
+
+{0} · 未测试的版本
+{0} · not tested
+
+管理器是按游戏 v{0} 做的。游戏更新后，有的模组要等作者更新。出现异常时，先把模组关掉再启动。
+The manager was made for game v{0}. After a game update some mods need an update by their authors. If something goes wrong, switch the mods off and start again.
+
+未安装 · 启动时装好
+Missing · added at start
+
+管理器自带 UE4SS v4.0.0，不用自己下载。
+The manager brings UE4SS v4.0.0. There is nothing to download.
+
+文件不全 · 启动时补好
+Incomplete · fixed at start
+
+旧版本 · 启动时更新
+Old · updated at start
+
+现在的版本：{0}。会换成 v4.0.0，旧文件先备份。
+Now: {0}. It will be replaced by v4.0.0. The old files are backed up first.
+
+其他版本 · 启动前会问
+Unknown · asks at start
+
+现在的版本：{0}
+Now: {0}
+
+有重复的 · 启动时清理
+Two copies · fixed at start
+
+游戏文件夹里有两份 UE4SS，多余的那份不会生效。清理时移到备份，里面的模组会移到正确的位置。
+There are two copies of UE4SS in the game folder, and one of them has no effect. It will be moved to the backup, and the mods in it to the right place.
+
+比 v4.0.0 新 · 保留
+Newer than v4.0.0 · kept
+
+现在的版本：{0}。它比管理器带的 v4.0.0 新，所以保留。
+Now: {0}. It is newer than the v4.0.0 that the manager brings, so it stays.
+
+{0} · 已就绪
+{0} · ready
+
+{0}（{1}）
+{0} ({1})
+
+版本不明
+unknown version
+
+已启用 {0} 个，共 {1} 个
+{0} of {1} enabled
+
+还没有安装模组
+No mods installed yet
+
+没有启用模组
+No mods enabled
+
+# ---- the state of a mod ----
+
+自己安装的模组 · 按键 {0}
+Added by you · keys: {0}
+
+自己安装的模组
+Added by you
+
+还没有安装，启动时会装好
+Installed at the next start
+
+未安装
+Not installed
+
+已停用
+Disabled
+
+可以更新到 v{0}，启动时会更新
+v{0} is ready, updated at the next start
+
+有新版本，启动时会更新
+A newer version is ready, updated at the next start
+
+文件不全，启动时会修复
+Incomplete, repaired at the next start
+
+已启用 · {0}
+Enabled · {0}
+
+已启用
+Enabled
+
+已启用 · 和自带的版本不同，保留不动
+Enabled · not the bundled version, kept as it is
+
+已启用 · 比自带的版本新
+Enabled · newer than the bundled version
+
+已启用 · 最新版
+Enabled · up to date
+
+# ---- below the big button ----
+
+游戏正在运行
+The game is running
+
+先选择游戏文件夹
+Choose the game folder first
+
+退出游戏后才能更改模组
+Exit the game to change mods
+
+安装{0}
+install {0}
+
+更新{0}
+update {0}
+
+修复{0}
+repair {0}
+
+清理重复的 UE4SS
+remove the second UE4SS
+
+先{0}，再进游戏
+Will first {0}
+
+模组已就绪，点一下就进游戏
+Everything is ready
+
+没有启用模组，直接进游戏
+No mods enabled, just starts the game
+
+# ---- messages ----
+
+正在检查文件…
+Checking the files…
+
+没有自动找到游戏。请点“更改…”选择游戏文件夹里的 GCMC.exe，或把游戏文件夹拖进来。
+The game was not found. Please click “Change…” and pick GCMC.exe in the game folder, or drop the game folder here.
+
+正在处理文件，请等它完成。
+Still working on files. Please wait until that is done.
+
+操作没有完成
+That did not work
+
+读取游戏目录失败
+Could not read the game folder
+
+{0}：{1}
+{0}: {1}
+
+{0}：{1}。
+{0}: {1}.
+
+{0}：{1}。请确认游戏已退出、目录可以写入，再试一次。
+{0}: {1}. Please make sure that the game is closed and that its folder can be written to, then try again.
+
+游戏正在运行。请先退出游戏，再更改模组。
+The game is running. Please exit it before you change mods.
+
+正在检查并安装模组…
+Checking and installing the mods…
+
+模组都已就绪，没有需要改动的文件。
+All mods are ready. Nothing had to be changed.
+
+正在启动游戏…
+Starting the game…
+
+游戏已退出，可以更改模组了。
+The game has closed. You can change mods now.
+
+还没有看到游戏启动。请看看 Steam 是否有更新或弹窗。
+The game has not started yet. Please see whether Steam is updating it or asking something.
+
+游戏已退出，没有等到模组的加载记录。
+The game closed before the mods reported that they run.
+
+游戏已启动，{0}已加载。祝玩得开心！
+The game is running with {0}. Have fun!
+
+游戏在运行，但没有看到这些模组的加载记录：{0}。可以查看 ue4ss\UE4SS.log。
+The game is running, but these mods have not reported that they run: {0}. See ue4ss\UE4SS.log.
+
+游戏已启动，正在等模组加载…
+The game has started. Waiting for the mods to load…
+
+已选上{0}。点“一键启动”或“只安装”就会装好。
+{0} is selected. “Play” or “Install only” will install it.
+
+不会安装{0}。
+{0} will not be installed.
+
+正在更改…
+Changing…
+
+已调整加载顺序，下次启动游戏时生效
+Changed the load order for the next start of the game
+
+UE4SS 总是先加载 C++ 模组，最后加载文件夹名里有空格的模组。其余的已按你的顺序排好。
+UE4SS always loads C++ mods first and mods with a space in their folder name last. The others are in your order now.
+
+这里不是《地渊珠宝匠》的游戏文件夹：{0}
+This is not the game folder of Abyssal Lapidary: {0}
+
+已选择游戏文件夹。
+Game folder chosen.
+
+选择游戏文件夹里的 GCMC.exe（在 steamapps\common\Abyssal Lapidary）
+Pick GCMC.exe in the game folder (steamapps\common\Abyssal Lapidary)
+
+管理器现在在临时文件夹里。请先把它放到一个固定的文件夹，再创建快捷方式。
+The manager is in a temporary folder now. Please put it where it can stay, then create the shortcut.
+
+地渊珠宝匠（模组版）
+Abyssal Lapidary (modded)
+
+检查模组并启动游戏
+Checks the mods and starts the game
+
+已在桌面创建“{0}”，双击它直接进游戏。移动管理器后需要重新创建。
+“{0}” is on your desktop and starts the game with the mods. Create it again if you move the manager.
+
+出了问题：{0}↵↵详细信息在 {1}
+Something went wrong: {0}↵↵Details are in {1}
+
+正在备份存档…
+Backing up your saves…
+
+没有找到存档。
+No saves were found.
+
+游戏已启动。祝玩得开心！
+The game is running. Have fun!
+
+请先选择游戏文件夹，再导入模组。这里不是《地渊珠宝匠》的游戏文件夹：{0}
+Please choose the game folder before you import mods. This is not the game folder of Abyssal Lapidary: {0}
+
+剪贴板里没有文件。先在文件夹里选中模组，按 Ctrl+C 复制。
+There are no files on the clipboard. Select the mod in its folder and press Ctrl+C first.
+
+# ---- what was done ----
+
+已安装{0}
+Installed {0}
+
+已更新{0}
+Updated {0}
+
+已修复{0}
+Repaired {0}
+
+已启用{0}
+Enabled {0}
+
+已停用{0}
+Disabled {0}
+
+已卸载{0}
+Uninstalled {0}
+
+已导入并启用{0}
+Imported and enabled {0}
+
+已安装 UE4SS
+Installed UE4SS
+
+已补全 UE4SS
+Repaired UE4SS
+
+已把 UE4SS 更新到 v4.0.0
+Updated UE4SS to v4.0.0
+
+已换成 UE4SS v4.0.0
+Switched to UE4SS v4.0.0
+
+已换成包里的 UE4SS
+Switched to the UE4SS from the package
+
+已清理重复的 UE4SS
+Removed the second copy of UE4SS
+
+已清理重复的 UE4SS，里面的 {0} 已移到正确的位置
+Removed the second copy of UE4SS and moved {0} from it to the right place
+
+没有找到存档，所以没有备份存档
+Found no saves to back up
+
+已备份存档
+Backed up your saves
+
+原文件在备份里
+The files are in the backup
+
+已卸载模组和 UE4SS
+Uninstalled the mods and UE4SS
+
+已卸载模组
+Uninstalled the mods
+
+已停用全部模组
+Disabled all mods
+
+想再打开它们，点“恢复”
+Click “Re-enable” to get them back
+
+已恢复{0}
+Enabled {0} again
+
+已卸载 UE4SS
+Uninstalled UE4SS
+
+已停用{0}，它是同一个模组的另一种版本
+Disabled {0}, which is the same mod in another form
+
+# ---- questions ----
+
+取消
+Cancel
+
+卸载
+Uninstall
+
+停用
+Disable
+
+换掉的文件会先备份。
+Replaced files are backed up first.
+
+它会改变玩法。默认开启无限耐久、无限消耗品等功能，消耗品的数量会锁定为 999。
+It changes how the game plays. Endless durability, endless consumables and more are on by default, and consumables are locked at 999.
+
+进游戏后按 C 打开图鉴，点顶栏的宝石双锤图标，可以逐项开关。
+In the game, press C and click the gem with two hammers at the top to switch each feature on or off. Its texts are in Chinese only.
+
+部分剧情可能暂时大幅减少千年币，请在游戏次日继续接待客人。
+Parts of its story can cost you a lot of money for a while. Keep receiving guests on the next day.
+
+先备份一份存档（只复制，不改动存档）
+Back up my saves first (only copies them)
+
+换成 UE4SS v4.0.0？
+Switch to UE4SS v4.0.0?
+
+{0} 是为现在的 UE4SS（{1}）做的，换成 v4.0.0 后加载不了，要找支持 v4.0.0 的版本。↵别的模组在旧版本上可能无法加载。
+{0} was made for the UE4SS that is there now ({1}) and cannot load on v4.0.0. You would need a version of it for v4.0.0.↵Other mods may not load on the old UE4SS.
+
+游戏文件夹里的 dwmapi.dll 不是 UE4SS 的，可能属于别的工具。UE4SS 也要用这个文件名，换掉以后那个工具就不能用了；不换，模组就不会加载。
+The dwmapi.dll in the game folder is not from UE4SS and may belong to another tool. UE4SS needs the same file name. If you switch, that tool stops working. If you don't, no mods are loaded.
+
+认不出游戏里的 UE4SS（{0}），模组在它上面可能无法加载。管理器带的是 v4.0.0。
+The manager does not know the UE4SS in the game folder ({0}), and mods may not load on it. The manager brings v4.0.0.
+
+你自己装的 {0} 可能需要现在这个版本。
+{0}, which you added, may need the one that is there now.
+
+换成 v4.0.0
+Switch to v4.0.0
+
+保留现在的
+Keep the current one
+
+消耗品还锁定在 999
+Consumables are still locked at 999
+
+综合模组的“无限消耗品”还开着。想恢复原来的数量，请先进游戏，按 C 打开图鉴，点宝石双锤图标，关掉“无限消耗品”并保存进度，再回来{0}。↵现在{0}的话，存档里的消耗品会停在 999。
+Endless consumables (“无限消耗品”) are still on in the All-in-One Mod. To get your real numbers back, go into the game first, press C, click the gem with two hammers, switch “无限消耗品” off and save. Then come back to {0} the mod.↵If you {0} it now, the consumables in your save stay at 999.
+
+先不卸载
+Not now
+
+先不停用
+Not now
+
+仍然卸载
+Uninstall anyway
+
+仍然停用
+Disable anyway
+
+换成自带的版本？
+Switch to the bundled version?
+
+{0}和管理器自带的版本不同，可能更新，也可能被改过。换掉的文件会先备份。
+Your {0} is not the version that comes with the manager. It may be newer, or someone has changed it. Replaced files are backed up first.
+
+换成自带的
+Switch
+
+正在安装…
+Installing…
+
+卸载{0}？
+Uninstall {0}?
+
+文件会移到备份文件夹，存档不受影响。
+The files are moved to the backup folder. Your saves are not touched.
+
+正在卸载…
+Uninstalling…
+
+全部卸载？
+Uninstall all?
+
+将卸载{0}。
+This uninstalls {0}.
+
+同时移除 UE4SS，让游戏回到没装模组的样子
+Also remove UE4SS, so that the game is as it was without mods
+
+# ---- importing ----
+
+正在读取 {0}…
+Reading {0}…
+
+{0} 打不开：{1}
+{0} could not be opened: {1}
+
+{0} 不是压缩包，也不是文件夹
+{0} is neither an archive nor a folder
+
+{0} 解压不了。请先用 7-Zip 之类的软件解压，再把文件夹拖进来
+{0} could not be unpacked. Please unpack it with a tool such as 7-Zip and drop the folder here
+
+{0} 里只有 UE4SS，不用导入，管理器会自己装好 UE4SS
+{0} has only UE4SS in it, which the manager installs by itself
+
+里面有不能使用的文件名：{0}
+a file name in it cannot be used: {0}
+
+换成这个 UE4SS？
+Switch to this UE4SS?
+
+它比游戏里的 UE4SS（{0}）新。没有模组需要的话，不用换。
+It is newer than the one in the game folder ({0}). There is no need to switch unless a mod asks for it.
+
+换成新的
+Switch
+
+正在更换 UE4SS…
+Switching UE4SS…
+
+还缺少前置 {0}，没有它，{1} 可能无法运行。之后请把它也导入。
+Not there yet: {0}. {1} may not run without it. Please import that too.
+
+里面自带的 UE4SS 不用装，管理器会装好 v4.0.0。
+The UE4SS in the package is not needed. The manager installs v4.0.0.
+
+里面自带的 UE4SS 不用装，游戏里已经有了。
+The UE4SS in the package is not needed. The game already has one.
+
+模组能在你的电脑上运行代码，请只导入信任的来源。
+Mods run code on your computer. Only import them from sources you trust.
+
+导入{0}？
+Import {0}?
+
+换成里面自带的 UE4SS（比现在的新，这个模组需要它）
+Switch to the UE4SS in the package (newer, and this mod needs it)
+
+换成里面自带的 UE4SS（比现在的新）
+Switch to the UE4SS in the package (newer)
+
+导入
+Import
+
+正在导入…
+Importing…
+
+注意：{0}。
+Note: {0}.
+
+注意：{0}，等 {1} 个问题。
+Note: this causes {1} problems, such as {0}.
+
+没有导入：{0}。
+Not imported: {0}.
+
+选择模组文件，可以一次选多个
+Pick one or more mod files
+
+{0} 等 {1} 个
+{0} and more ({1} in total)
+
+（{0}）
+ ({0})
+
+导入 {0} 个模组？
+Import {0} mods?
+
+{0}不用导入，管理器自带的更新。
+There is no need to import {0}. The manager brings a newer version.
+
+没有列出{0}，管理器自带的更新。
+Not listed: {0}. The manager brings a newer version.
+
+不知道该放在哪里、所以不会安装的文件：{0}。
+Not installed, because the manager does not know where they belong: {0}.
+
+作者写的说明读不出来（{0}），不影响安装。
+The description by its author could not be read ({0}). The mod can still be installed.
+
+不会导入：{0}。
+Not imported: {0}.
+
+没有覆盖游戏或别的程序的文件：{0}。
+Left as they are, because they belong to the game or to another program: {0}.
+
+第 {0} 行写错了
+mistake in line {0}
+
+管理器自带更新的版本
+the manager brings a newer version
+
+和已装的相同
+Same as the installed one
+
+替换已装的版本
+Replaces the installed one
+
+从 v{0} 退回更旧的 v{1}
+Goes back from v{0} to the older v{1}
+
+从 v{0} 换成 v{1}
+Goes from v{0} to v{1}
+
+同一个模组的另一种版本，只能选一个
+The same mod in another form. Only one of them can be used
+
+{0} 里没有认得出的模组。管理器能装 UE4SS、BaseMod、pak 和 asi 模组
+There is no mod in {0} that the manager knows. It can install UE4SS, BaseMod, pak and asi mods
+
+{0} 是安装程序，读不出里面的模组。管理器不会运行它，请找这个模组的压缩包版本
+{0} is an installer, and the mod in it cannot be read. The manager does not run it. Please look for an archive of the mod
+
+{0} 是这个管理器，不用导入
+{0} is this manager, so there is nothing to import
+
+# ---- the check ----
+
+没有检查成功
+Could not check
+
+1 个问题，点这里处理
+1 problem, click to fix
+
+{0} 个问题，点这里处理
+{0} problems, click to fix
+
+没有冲突 · 1 条提示
+No conflicts · 1 hint
+
+没有冲突 · {0} 条提示
+No conflicts · {0} hints
+
+没有冲突
+No conflicts
+
+有 1 个问题
+1 problem
+
+有 {0} 个问题
+{0} problems
+
+没有发现冲突
+No conflicts found
+
+有文件正在被别的程序使用。请过一会儿再打开管理器。
+Another program is using one of the files. Please open the manager again in a moment.
+
+停用{0}
+Disable {0}
+
+{0} 缺少前置：{1}
+{0} needs {1}
+
+没有找到它需要的 Lua 库，可能无法运行。请看看它的下载页面要求什么，把那个压缩包也导入。
+A Lua library it needs was not found, so it may not run. Please see what its download page asks for, and import that archive too.
+
+缺少前置 {0}
+needs {0}
+
+{0} 和现在的 UE4SS 不匹配
+{0} does not fit this UE4SS
+
+它的 dll 需要的 {0} 个函数在现在的 UE4SS（{1}）里没有，加载不了。请找支持这个版本的 {2}。
+Its dll cannot load: it needs functions that this UE4SS ({1}) does not have ({0} missing). Please look for a version of {2} made for it.
+
+和现在的 UE4SS 不匹配
+does not fit this UE4SS
+
+{0} 的文件不全
+{0} is incomplete
+
+文件夹里没有 Scripts\main.lua 或 dlls\main.dll，UE4SS 无法加载它。请重新导入。
+Its folder has no Scripts\main.lua or dlls\main.dll, so UE4SS cannot load it. Please import it again.
+
+文件不全
+incomplete
+
+{0} 和 {1} 是同一个模组
+{0} and {1} are the same mod
+
+装了两份，两份都会运行。请停用其中一份。
+It is installed twice, and both copies run. Please disable one of them.
+
+和 {0} 是同一个模组
+the same mod as {0}
+
+{0} 和 {1} 不能一起用
+{0} and {1} do not go together
+
+两个模组会改动同样的内容，建议只开一个。
+Both change the same things. Please enable only one of them.
+
+和 {0} 不能一起用
+does not go together with {0}
+
+{0}：{1} 都在用
+{0}: used by {1}
+
+按下去，它们会同时有反应。可以停用其中一个；如果某个模组能换按键，换一个键也行。
+Each of them reacts to it. Disable one, or give it another key if it lets you.
+
+和 {0} 都用 {1}
+shares {1} with {0}
+
+综合模组在这个键上只往日志写几行诊断信息，不影响使用。
+Not a problem: the All-in-One Mod only writes a few lines to the log on this key.
+
+{0} 和 {1} 改动同一处游戏功能
+{0} and {1} change the same part of the game
+
+{0}。通常可以一起用。如果其中一个不起作用，换一下它们的加载顺序再试。
+{0}. They usually work together. If one of them has no effect, swap their load order and try again.
+
+{0} 等 {1} 处
+{0} and more ({1} in total)
+
+UE4SS 自带的 {0}
+UE4SS's own {0}
+
+小键盘 {0}
+Num {0}
+
+鼠标左键
+Left mouse button
+
+鼠标右键
+Right mouse button
+
+鼠标中键
+Middle mouse button
+
+鼠标侧键 1
+Mouse button 4
+
+鼠标侧键 2
+Mouse button 5
+
+空格
+Space
+
+左方向键
+Left arrow
+
+上方向键
+Up arrow
+
+右方向键
+Right arrow
+
+下方向键
+Down arrow
+
+检查了 {0} 个启用的模组：按键、改动的游戏功能和文件、重复安装、缺少的前置，以及和 UE4SS 是否匹配。
+Enabled mods checked: {0}. Looked at their keys, the game functions and files they change, double installs, missing requirements and whether they fit this UE4SS.
+
+{0} 的代码在 dll 里，查不到它用哪些按键。
+The code of {0} is in a dll, so its keys cannot be read.
+
+少了 {0}。请重新导入这个模组。
+Missing: {0}. Please import the mod again.
+
+加载 asi 的 dll
+an asi loader
+
+asi 插件要靠 version.dll 这样的加载器才能运行，它一般和插件放在同一个压缩包里。请把整个压缩包导入。
+An asi plugin only runs with a loader such as version.dll, which usually comes in the same archive. Please import the whole archive.
+
+{0} 需要 {1}，它现在是停用的
+{0} needs {1}, which is disabled
+
+没有它，{0} 可能无法运行。
+{0} may not run without it.
+
+BaseMod 是另一位作者做的模组框架，要先装好它，这个模组才会运行。请下载 BaseMod，把它的压缩包也导入。
+BaseMod is a framework by another author, and this mod only runs with it. Please download BaseMod and import its archive too.
+
+它的作者写明需要这个模组。请把那个压缩包也导入。
+Its author says that it needs this mod. Please import that archive too.
+
+这是同一个模组的两种版本，一起开会互相干扰。请停用其中一个。
+This is the same mod in two forms, which get in each other's way. Please disable one of them.
+
+{0} 和 {1} 替换了同样的游戏文件
+{0} and {1} replace the same game files
+
+和 {0} 替换了同样的文件
+replaces the same files as {0}
+
+{0}。只有一个模组的文件会生效，建议只开一个。
+{0}. Only the files of one of them take effect, so please enable only one.
+
+# ---- the log ----
+
+日志开始
+Log started
+
+备份到 {0}
+Backup in {0}
+
+写入 {0}
+Wrote {0}
+
+移到备份 {0}
+Moved to the backup: {0}
+
+移动 {0}
+Moved {0}
+
+启用 {0}
+Enabled {0}
+
+停用 {0}
+Disabled {0}
+
+移除 {0}
+Removed {0}
+
+加载顺序：{0}
+Load order: {0}
+
+存档已复制到 {0}
+Copied the saves to {0}
+
+通过 Steam 启动游戏
+Starting the game through Steam
+
+启动 GCMC.exe
+Starting GCMC.exe
+
+检查冲突没有完成：{0}
+The check for conflicts did not finish: {0}
+
+命令行失败：{0}
+Command line failed: {0}
+
+出错：{0}
+Error: {0}

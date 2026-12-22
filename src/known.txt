@@ -1,0 +1,98 @@
+# What the check for conflicts has to know because the files of a mod do not tell it.
+# The parts of mods are named as in Mods.cs.
+# name <part> - <name>   for a part whose files do not tell the name of the mod
+# author, about          the same for who made it and what it does
+# with <part> <part>     belong to one mod although their names do not show it
+# same <part> <part>     the same mod in two forms
+# key <mod> <key>        a key that it uses in its dll, from its own instructions
+# use <mod> <key> <what it does>   the keys that are worth showing on the left side of the window; without such lines it shows all keys of a mod
+# quiet <mod> <key> <why nobody notices when it shares this key with another mod>
+# apart <mod> <mod>      not to be used together
+# ready <mod> - <text>   what it writes to UE4SS.log behind [<mod>] once it runs
+# warn <mod> - <text>    shown when the player imports it for the first time; the saves are then backed up unless the player says no
+# settings <mod> <file>  the player's settings in the folder of the mod, never overwritten
+# list <mod>             switched by its line in mods.txt alone, and started before the others
+# vk <number in Windows> <name in UE4SS> <shown as>
+name StorageArranger - 智能整理
+about StorageArranger - 仓库自动整理、撤销重做、购买时自动腾位
+author StorageArranger - Lanti
+ready StorageArranger - ready
+name FacetPlanner - 刻面估价
+about FacetPlanner - 刻面台按售价排列矿石和切法
+author FacetPlanner - Lanti
+ready FacetPlanner - ready
+name DailyAuction - 综合模组
+about DailyAuction - 每日拍卖、无限耐久和消耗品、矿石与遗物设置、原创剧情
+author DailyAuction - 冬眠
+ready DailyAuction - 就绪
+warn DailyAuction - 它会改变玩法。默认开启无限耐久、无限消耗品等功能，消耗品的数量会锁定为 999。
+warn DailyAuction - 进游戏后按 C 打开图鉴，点顶栏的宝石双锤图标，可以逐项开关。
+warn DailyAuction - 部分剧情可能暂时大幅减少千年币，请在游戏次日继续接待客人。
+settings DailyAuction features.ini
+settings DailyAuction infinite_stacks.txt
+list DailyAuction
+name plugins/AbyssalQoL - 体验优化
+about plugins/AbyssalQoL - 随时睡觉、辐光石碑和催化石碑预览、刻面词条预览
+author plugins/AbyssalQoL - 方糖
+name plugins/AbyssalLathe - 3D 宝石车床
+about plugins/AbyssalLathe - 在刻面台按 F6 打开 3D 车床
+author plugins/AbyssalLathe - 方糖
+name FiveGemRing - 首饰属性无上限
+name NoWear - 工具无限耐久
+with BaseMods/FangtangLathe Paks/~mods/AbyssalLatheMod_P
+same plugins/AbyssalQoL BaseMods/FangtangCatalysis
+same plugins/AbyssalLathe BaseMods/FangtangLathe
+use StorageArranger F7 整理仓库，再按一次换升降序
+use FacetPlanner F8 显示或隐藏刻面估价
+use DailyAuction C 图鉴，点宝石双锤图标设置综合模组
+use plugins/AbyssalLathe F6 在刻面台打开 3D 车床
+use plugins/AbyssalQoL F8 辐光石碑预览
+use plugins/AbyssalQoL F9 催化石碑预测
+key plugins/AbyssalQoL F8
+key plugins/AbyssalQoL F9
+key plugins/AbyssalLathe F6
+key ToolGuard F8
+key ToolGuard F6
+quiet DailyAuction F7 综合模组在这个键上只往日志写几行诊断信息，不影响使用。
+apart DailyAuction InoriModCollection
+vk 1 LEFT_MOUSE_BUTTON 鼠标左键
+vk 2 RIGHT_MOUSE_BUTTON 鼠标右键
+vk 4 MIDDLE_MOUSE_BUTTON 鼠标中键
+vk 5 XBUTTON_ONE 鼠标侧键 1
+vk 6 XBUTTON_TWO 鼠标侧键 2
+vk 8 BACKSPACE Backspace
+vk 9 TAB Tab
+vk D RETURN Enter
+vk 13 PAUSE Pause
+vk 14 CAPS_LOCK CapsLock
+vk 1B ESCAPE Esc
+vk 20 SPACE 空格
+vk 21 PAGE_UP PageUp
+vk 22 PAGE_DOWN PageDown
+vk 23 END End
+vk 24 HOME Home
+vk 25 LEFT_ARROW 左方向键
+vk 26 UP_ARROW 上方向键
+vk 27 RIGHT_ARROW 右方向键
+vk 28 DOWN_ARROW 下方向键
+vk 2C PRINT_SCREEN PrintScreen
+vk 2D INS Insert
+vk 2E DEL Delete
+vk 6A MULTIPLY 小键盘 *
+vk 6B ADD 小键盘 +
+vk 6D SUBTRACT 小键盘 -
+vk 6E DECIMAL 小键盘 .
+vk 6F DIVIDE 小键盘 /
+vk 90 NUM_LOCK NumLock
+vk 91 SCROLL_LOCK ScrollLock
+vk BA OEM_ONE ;
+vk BB OEM_PLUS =
+vk BC OEM_COMMA ,
+vk BD OEM_MINUS -
+vk BE OEM_PERIOD .
+vk BF OEM_TWO /
+vk C0 OEM_THREE `
+vk DB OEM_FOUR [
+vk DC OEM_FIVE \
+vk DD OEM_SIX ]
+vk DE OEM_SEVEN '

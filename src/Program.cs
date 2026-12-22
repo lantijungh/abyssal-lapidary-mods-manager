@@ -1,0 +1,228 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+using System.Runtime.Versioning;
+using System.Text;
+using System.Threading;
+using System.Windows;
+
+[assembly: AssemblyTitle("地渊珠宝匠 Mods Manager (Abyssal Lapidary)")]
+[assembly: AssemblyProduct("地渊珠宝匠 Mods Manager (Abyssal Lapidary)")]
+[assembly: AssemblyCompany(AbyssalLauncher.Signature.Partner + " × " + AbyssalLauncher.Signature.Author)]
+[assembly: AssemblyCopyright("© 2026 " + AbyssalLauncher.Signature.Partner + ", " + AbyssalLauncher.Signature.Author)]
+[assembly: AssemblyDescription("Installs, updates and manages mods for Abyssal Lapidary and starts the game")]
+[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyFileVersion("2.1.0.0")]
+[assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
+
+namespace AbyssalLauncher
+{
+    static class Program
+    {
+        [DllImport("kernel32.dll")] static extern bool AttachConsole(int pid);
+        [DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int n);
+
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int how);
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowExW(IntPtr parent, IntPtr after, string kind, string title);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr window, StringBuilder name, int max);
+
+        const string Help =
+@"  (no arguments)                    open the window
+  <archive or folder> ...           open the window and offer these mods
+  /play                             install or update the mods, start the game, close
+  /detect                           print the game folder
+  /status    [game folder]          print the state of UE4SS and the mods, in load order
+  /check     [game folder]          look for mods that get in each other's way
+  /install   [game folder] [/force]
+                                    install or update UE4SS and the mods built into this exe; /force also replaces
+                                    versions it does not know
+  /import    <archive or folder> [game folder]
+                                    add the mods in it: zip, 7z, rar, exe that can be read as an archive, pak, asi
+  /uninstall [game folder] [/with-ue4ss] [/all]
+                                    remove the mods built into this exe; /all removes every mod and UE4SS
+  /pack      <zip or folder> <new exe> [/one-click]
+                                    for authors: make a copy of this manager that offers your mods when it is opened;
+                                    with /one-click they are built in and get installed when the player starts the game
+  /version   /help
+Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
+
+        [STAThread]
+        static int Main(string[] args)
+        {
+            var cmd = args.Length == 0 ? "" : args[0].ToLowerInvariant();
+            if (cmd == "" || cmd == "/play" || !cmd.StartsWith("/")) return Window(cmd == "/play", cmd.StartsWith("/") ? new List<string>() : args.Where(a => System.IO.File.Exists(a) || System.IO.Directory.Exists(a)).Select(System.IO.Path.GetFullPath).ToList());
+            if (GetStdHandle(-11) == IntPtr.Zero) AttachConsole(-1);
+            try { return Command(cmd, args.Skip(1).ToArray()); }
+            catch (Exception e) { App.Log("命令行失败：{0}", e); Console.WriteLine("failed: " + e.Message); return 1; }
+        }
+
+        // open: what was dropped on the exe
+        static int Window(bool play, List<string> open)
+        {
+            bool first;
+            using (var one = new Mutex(true, App.Single, out first))
+            {
+                if (!first)
+                {
+                    if (open.Count == 0) open = App.NotOffered();
+                    if (open.Count == 0 && Needed()) open.Add(App.Exe);
+                    if (open.Count > 0) App.Hand(open);
+                    ShowOther();
+                    return 0;
+                }
+                try
+                {
+                    var app = new Application();
+                    app.DispatcherUnhandledException += (s, e) => { e.Handled = true; Sorry(e.Exception); };
+                    app.Run(new Manager(play, open).Window);
+                    return 0;
+                }
+                catch (Exception e) { Sorry(e); return 1; }
+            }
+        }
+
+        // Does the game still lack the mods built into this exe?
+        static bool Needed()
+        {
+            var root = Payload.Mods.Count == 0 ? null : Game.Find();
+            if (root == null) return false;
+            var e = new Engine(root);
+            var states = Payload.Mods.ToDictionary(id => id, e.Mod);
+            App.Welcome(states.Values.Any(s => s != ModState.Missing));
+            return states.Any(s => App.Wanted(s.Key) && s.Value != ModState.Current && s.Value != ModState.Different);
+        }
+
+        // Brings the window that is already open to the front. Explorer can show a folder with the same name, so it has to be a window of WPF.
+        static void ShowOther()
+        {
+            foreach (var title in App.Titles)
+                for (var w = FindWindowExW(IntPtr.Zero, IntPtr.Zero, null, title); w != IntPtr.Zero; w = FindWindowExW(IntPtr.Zero, w, null, title))
+                {
+                    var kind = new StringBuilder(256);
+                    GetClassNameW(w, kind, kind.Capacity);
+                    if (!kind.ToString().StartsWith("HwndWrapper[")) continue;
+                    ShowWindow(w, 9); SetForegroundWindow(w);
+                    return;
+                }
+        }
+
+        static void Sorry(Exception e)
+        {
+            App.Log("出错：{0}", e);
+            MessageBox.Show(L.T("出了问题：{0}\n\n详细信息在 {1}", e.Message, App.LogFile), App.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        static int Command(string cmd, string[] rest)
+        {
+            if (cmd == "/version") { Console.WriteLine(App.Version + "  " + Signature.Partner + " x " + Signature.Author); return 0; }
+            var given = rest.Where(a => !a.StartsWith("/")).ToList();
+            if (cmd == "/pack" && given.Count == 2) return Pack(given[0], given[1], rest.Any(a => App.Same(a, "/one-click")));
+            var flags = rest.Where(a => a.StartsWith("/")).Select(a => a.ToLowerInvariant()).ToList();
+            var import = cmd == "/import" ? given.FirstOrDefault() : null;
+            if (import != null) given.RemoveAt(0);
+            if (!new[] { "/detect", "/status", "/check", "/install", "/uninstall" }.Contains(cmd) && import == null) { Console.WriteLine(Help); return cmd == "/help" ? 0 : 1; }
+            var root = given.Count > 0 ? Game.Normalize(given[0]) : Game.Find();
+            if (root == null) { Console.WriteLine("game folder not found"); return 2; }
+            if (cmd == "/detect") { Console.WriteLine(root); return 0; }
+            var e = new Engine(root);
+            if (cmd != "/status" && cmd != "/check")
+            {
+                if (Game.IsRunning(root)) { Console.WriteLine("the game is running"); return 3; }
+                var force = flags.Contains("/force");
+                if (cmd == "/uninstall") e.Uninstall(flags.Contains("/all"), flags.Contains("/all") || flags.Contains("/with-ue4ss"));
+                else if (import == null)
+                    // C++ mods made for the UE4SS that is there decide against replacing it, unless it is asked for
+                    e.Apply(Payload.Mods, force ? true : (bool?)null, force);
+                else
+                {
+                    var p = new Package(import);
+                    if (p.Mods.Count == 0) { Console.WriteLine(L.T(p.Why, System.IO.Path.GetFileName(import.TrimEnd('\\')))); return 1; }
+                    var picks = e.Picks(p);
+                    foreach (var k in picks.Where(k => !k.Take)) Console.WriteLine("not taken: " + k.Mod.Name + " " + k.Mod.Given + " (" + k.Note + ")");
+                    var skipped = new List<string>();
+                    if (picks.Any(k => k.Take)) foreach (var done in e.Import(p.Only(picks.Where(k => k.Take).Select(k => k.Mod)), false, skipped)) Console.WriteLine(done);
+                    foreach (var f in p.Left.Concat(skipped)) Console.WriteLine("left out: " + f);
+                    foreach (var w in p.Wrong) Console.WriteLine("mistake: " + w);
+                }
+            }
+            if (cmd == "/check") foreach (var f in Check.Run(e)) Console.WriteLine((f.Serious ? "! " : "- ") + f.Title + "\n  " + f.Text);
+            else
+            {
+                Console.WriteLine("UE4SS " + e.Runtime() + (e.HasSpare() ? ", and a second copy" : ""));
+                var mods = e.Mods();
+                foreach (var m in mods)
+                    Console.WriteLine((m.BuiltIn ? m.Id + " " + e.Mod(m.Id) : "other " + string.Join(" + ", m.Parts) + (m.Name == m.Id ? "" : " \"" + m.Name + "\"") + (e.VersionOf(m) == "" ? "" : " v" + e.VersionOf(m))) + (e.IsOn(m) ? " on" : " off"));
+                foreach (var id in Payload.Mods.Where(id => !mods.Any(m => App.Same(m.Id, id)))) Console.WriteLine(id + " Missing off");
+            }
+            return 0;
+        }
+
+        static int Pack(string from, string to, bool builtIn)
+        {
+            if (!to.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) { Console.WriteLine("the name of the new file has to end with .exe"); return 1; }
+            var p = new Package(from);
+            if (p.Mods.Count == 0) { Console.WriteLine(L.T(p.Why, System.IO.Path.GetFileName(from.TrimEnd('\\')))); return 1; }
+            var zip = Package.Rezip(from);
+            if (builtIn)
+            {
+                var not = p.Mods.FirstOrDefault(m => m.Parts.Count > 1 || Engine.KindOf(m.Id) != Kind.Ue4ss);
+                if (not != null) { Console.WriteLine("only UE4SS mods can be built in, but not " + not.Name); return 1; }
+                using (var z = new System.IO.Compression.ZipArchive(new System.IO.MemoryStream(zip)))
+                {
+                    var list = z.GetEntry(Payload.List);
+                    zip = Engine.ZipBuiltIn(p, list == null ? new byte[0] : Payload.Bytes(list));
+                }
+            }
+            Share.Save(System.IO.Path.GetFullPath(to), zip);
+            foreach (var m in p.Mods) Console.WriteLine("mod: " + m.Name + (m.Given == "" ? "" : " v" + m.Given) + (m.Meta.Author == "" ? "" : " by " + m.Meta.Author) + "  -> " + string.Join(", ", m.Parts.Select(x => Engine.Shown(x.Id))));
+            foreach (var f in p.Left) Console.WriteLine("no place for: " + f);
+            foreach (var w in p.Wrong) Console.WriteLine("mistake: " + w);
+            Console.WriteLine("made " + to);
+            return 0;
+        }
+    }
+
+    // A .lnk through the shell's Unicode interface; WScript.Shell cannot store Chinese paths on every system.
+    static class Shortcut
+    {
+        [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class ShellLink { }
+
+        [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")]
+        interface IShellLinkW
+        {
+            void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder file, int max, IntPtr data, uint flags);
+            void GetIDList(out IntPtr idl);
+            void SetIDList(IntPtr idl);
+            void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder text, int max);
+            void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string text);
+            void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder dir, int max);
+            void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string dir);
+            void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder args, int max);
+            void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string args);
+            void GetHotkey(out short key);
+            void SetHotkey(short key);
+            void GetShowCmd(out int cmd);
+            void SetShowCmd(int cmd);
+            void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder path, int max, out int index);
+            void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string path, int index);
+            void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string path, uint reserved);
+            void Resolve(IntPtr window, uint flags);
+            void SetPath([MarshalAs(UnmanagedType.LPWStr)] string file);
+        }
+
+        public static void Create(string link, string target, string args, string about)
+        {
+            var o = new ShellLink();
+            var l = (IShellLinkW)o;
+            l.SetPath(target); l.SetArguments(args); l.SetDescription(about);
+            l.SetWorkingDirectory(System.IO.Path.GetDirectoryName(target));
+            l.SetIconLocation(target, 0);
+            ((IPersistFile)o).Save(link, true);
+            Marshal.ReleaseComObject(o);
+        }
+    }
+}

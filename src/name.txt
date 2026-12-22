@@ -1,0 +1,3 @@
+AbyssalLapidaryModsManager.exe
+使用说明.txt
+Manual.txt

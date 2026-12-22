@@ -1,0 +1,212 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace AbyssalLauncher
+{
+    // The facts in known.txt.
+    static class Known
+    {
+        static readonly List<string[]> lines = App.Lines("known.txt", 4).ToList();
+        static readonly Dictionary<string, int> codes = new Dictionary<string, int>();
+        static readonly Dictionary<int, string> shown = new Dictionary<int, string>();
+
+        static Known()
+        {
+            for (var c = 'A'; c <= 'Z'; c++) Add(c, c.ToString(), c.ToString());
+            for (int i = 1; i <= 24; i++) Add(0x6F + i, "F" + i, "F" + i);
+            var digits = "ZERO ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE".Split(' ');
+            for (int i = 0; i < 10; i++) { Add(0x30 + i, digits[i], i.ToString()); Add(0x60 + i, "NUM_" + digits[i], "小键盘 " + i); }
+            foreach (var l in Of("vk")) Add(Convert.ToInt32(l[1], 16), l[2], l[3]);
+        }
+        static void Add(int code, string name, string show) { codes[name] = code; shown[code] = show; }
+
+        public static IEnumerable<string[]> Of(string kind) { return lines.Where(l => l[0] == kind); }
+
+        // What the file says about a part of a mod, "" when it says nothing.
+        public static string Said(string kind, string part) { var l = Of(kind).FirstOrDefault(x => x[1].Equals(part, StringComparison.OrdinalIgnoreCase)); return l == null ? "" : l[3]; }
+
+        // How a key is shown that a script calls by its UE4SS name or by its number in Windows; null when it is none.
+        public static string Key(string name)
+        {
+            int code;
+            string show;
+            return name != null && (codes.TryGetValue(name, out code) || int.TryParse(name, out code)) && shown.TryGetValue(code, out show) ? show : null;
+        }
+
+        // The same for a key as people write it in a mod.json: ctrl+f6, NUM_5, Space.
+        public static string Written(string key)
+        {
+            var parts = Regex.Split(key.Trim(), @"\s*\+\s*(?=.)");
+            var held = parts.Take(parts.Length - 1).Select(p => p.ToLowerInvariant()).ToList();
+            var last = parts.Last();
+            var name = codes.Keys.FirstOrDefault(k => k.Equals(last.Replace(' ', '_'), StringComparison.OrdinalIgnoreCase));
+            var show = last.Length == 1 && last[0] < 128 && !char.IsDigit(last[0]) || name != null ? Key(name) ?? last : shown.Values.FirstOrDefault(s => s.Equals(last, StringComparison.OrdinalIgnoreCase)) ?? last;
+            return (held.Any(h => h.StartsWith("ctrl") || h.StartsWith("control")) ? "Ctrl+" : "") + (held.Contains("shift") ? "Shift+" : "") + (held.Contains("alt") ? "Alt+" : "") + show;
+        }
+    }
+
+    class Finding
+    {
+        public bool Serious = true; // false: only a hint, nothing has to be done
+        public string Title, Text;
+        public List<string> Mods = new List<string>(), Enable = new List<string>(); // the player can switch these off, or on
+        public Dictionary<string, string> Notes = new Dictionary<string, string>(); // what the card of a mod says about it
+    }
+
+    // Looks for mods that get in each other's way or cannot run.
+    static class Check
+    {
+        public static List<Finding> Run(Engine e)
+        {
+            var found = new List<Finding>();
+            var every = e.Mods();
+            var mods = every.Where(e.IsOn).ToList();
+            var all = mods.Concat(Engine.BuiltIn.Where(e.Enabled).Select(id => new Mod { Parts = { id } })).ToList();
+
+            // cannot run
+            foreach (var m in mods)
+            {
+                foreach (var part in m.Parts.Where(p => Engine.KindOf(p) == Kind.Ue4ss))
+                {
+                    var missing = L.List(e.ScriptOf(part).Needs.Where(n => !e.HasModule(part, n)));
+                    if (missing != "") One(found, m, L.T("{0} 缺少前置：{1}", Name(m), missing), L.T("没有找到它需要的 Lua 库，可能无法运行。请看看它的下载页面要求什么，把那个压缩包也导入。"), L.T("缺少前置 {0}", missing));
+                    var lacks = e.Lacks(part);
+                    if (lacks > 0) One(found, m, L.T("{0} 和现在的 UE4SS 不匹配", Name(m)), L.T("它的 dll 需要的 {0} 个函数在现在的 UE4SS（{1}）里没有，加载不了。请找支持这个版本的 {2}。", lacks, e.RuntimeName(), Name(m)), L.T("和现在的 UE4SS 不匹配"));
+                    if (!e.CanStart(part)) One(found, m, L.T("{0} 的文件不全", Name(m)), L.T("文件夹里没有 Scripts\\main.lua 或 dlls\\main.dll，UE4SS 无法加载它。请重新导入。"), L.T("文件不全"));
+                }
+                var gone = e.Gone(m);
+                if (gone.Count > 0) One(found, m, L.T("{0} 的文件不全", Name(m)), L.T("少了 {0}。请重新导入这个模组。", L.List(gone.Select(Engine.Shown))), L.T("文件不全"));
+                if (m.Has(Kind.Plugin) && !e.HasPluginLoader()) One(found, m, L.T("{0} 缺少前置：{1}", Name(m), L.T("加载 asi 的 dll")), L.T("asi 插件要靠 version.dll 这样的加载器才能运行，它一般和插件放在同一个压缩包里。请把整个压缩包导入。"), L.T("缺少前置 {0}", L.T("加载 asi 的 dll")));
+                foreach (var need in Needs(m))
+                {
+                    if (need.Equals("UE4SS", StringComparison.OrdinalIgnoreCase) || need == "BaseMod" && e.HasBaseMod()) continue;
+                    var other = every.FirstOrDefault(o => o.Id != m.Id && Called(need, o.Meta, o.Parts));
+                    if (other != null && e.IsOn(other)) continue;
+                    One(found, m, L.T(other == null ? "{0} 缺少前置：{1}" : "{0} 需要 {1}，它现在是停用的", Name(m), other == null ? need : Name(other)),
+                        other != null ? L.T("没有它，{0} 可能无法运行。", Name(m)) : need == "BaseMod" ? L.T("BaseMod 是另一位作者做的模组框架，要先装好它，这个模组才会运行。请下载 BaseMod，把它的压缩包也导入。") : L.T("它的作者写明需要这个模组。请把那个压缩包也导入。"), L.T("缺少前置 {0}", other == null ? need : Name(other)));
+                    if (other != null) found.Last().Enable.Add(other.Id);
+                }
+            }
+
+            // the same mod twice, and mods that are known not to get along
+            foreach (var pair in Pairs(mods))
+                if (Engine.SameName(pair[0].Id, pair[1].Id) || Lua(pair[0]).Any(p => Lua(pair[1]).Any(o => e.SameScript(p, o)))) Two(found, pair, "{0} 和 {1} 是同一个模组", "装了两份，两份都会运行。请停用其中一份。", "和 {0} 是同一个模组");
+                else if (SameMod(pair[0].Parts, pair[0].Meta, pair[1].Parts, pair[1].Meta)) Two(found, pair, "{0} 和 {1} 是同一个模组", "这是同一个模组的两种版本，一起开会互相干扰。请停用其中一个。", "和 {0} 是同一个模组");
+                else if (Apart(pair[0].Parts, pair[0].Meta, pair[1].Parts, pair[1].Meta))
+                    Two(found, pair, "{0} 和 {1} 不能一起用", "两个模组会改动同样的内容，建议只开一个。", "和 {0} 不能一起用");
+            var said = found.Where(f => f.Mods.Count == 2).Select(f => string.Join("|", f.Mods)).ToList();
+
+            // paks with the same files in them
+            foreach (var pair in Pairs(mods))
+            {
+                if (said.Contains(Key(pair))) continue;
+                var both = Paks(e, pair[0]).Except(pair[1].Parts).SelectMany(e.PakNames).Intersect(Paks(e, pair[1]).Except(pair[0].Parts).SelectMany(e.PakNames)).Select(Last).ToList();
+                if (both.Count == 0) continue;
+                Two(found, pair, "{0} 和 {1} 替换了同样的游戏文件", "", "和 {0} 替换了同样的文件");
+                found.Last().Text = L.T("{0}。只有一个模组的文件会生效，建议只开一个。", Some(both));
+                said.Add(Key(pair));
+            }
+
+            // the same key: grouped, so that two mods that share several keys give one finding
+            var keys = all.ToDictionary(m => m.Id, m => KeysOf(e, m));
+            foreach (var g in keys.SelectMany(k => k.Value).Distinct().Select(k => new { Key = k, Users = all.Where(m => keys[m.Id].Contains(k)).ToList() })
+                .Where(k => k.Users.Count > 1).GroupBy(k => Key(k.Users) + (Quiet(k.Key, k.Users) == null ? "" : k.Key)))
+            {
+                var users = g.First().Users;
+                if (said.Contains(Key(users)) || users.All(m => Engine.IsBuiltIn(m.Id))) continue; // said already, or not ours to judge
+                var which = Shown(g.Select(k => k.Key));
+                var quiet = Quiet(g.First().Key, users);
+                var f = new Finding { Title = L.T("{0}：{1} 都在用", which, L.List(users.Select(Name))), Serious = quiet == null, Mods = users.Select(m => m.Id).ToList(),
+                    Text = L.T(quiet ?? "按下去，它们会同时有反应。可以停用其中一个；如果某个模组能换按键，换一个键也行。") };
+                if (quiet == null) foreach (var m in users) f.Notes[m.Id] = L.T("和 {0} 都用 {1}", L.List(users.Where(u => u != m).Select(Name)), which);
+                found.Add(f);
+            }
+
+            // the same function of the game; the engine's own ones are hooked by many mods without harm
+            foreach (var pair in Pairs(all))
+            {
+                if (said.Contains(Key(pair))) continue;
+                var both = Hooks(e, pair[0]).Intersect(Hooks(e, pair[1])).Where(h => !Regex.IsMatch(h, "^/Script/(Engine|UMG|CoreUObject|SlateCore)[.]")).Select(Last).ToList();
+                if (both.Count == 0) continue;
+                found.Add(new Finding { Serious = false, Mods = pair.Select(m => m.Id).ToList(), Title = L.T("{0} 和 {1} 改动同一处游戏功能", Name(pair[0]), Name(pair[1])),
+                    Text = L.T("{0}。通常可以一起用。如果其中一个不起作用，换一下它们的加载顺序再试。", Some(both)) });
+            }
+            return found.OrderBy(f => f.Serious ? 0 : 1).ToList();
+        }
+
+        // ---- what a mod needs, uses and is called ----
+
+        // What its mod.json asks for, without the version, and the framework it is made for.
+        public static IEnumerable<string> Needs(Mod m) { return Needs(m.Meta, m.Has(Kind.BaseMod)); }
+        public static IEnumerable<string> Needs(Meta meta, bool forBaseMod)
+        {
+            var asked = meta.Requires.Select(r => Regex.Replace(r, @"\s*([<>=~^@].*|v?\d+(\.\d+)*[+x]?)$", "").Trim()).Where(r => r != "").Select(r => r.Equals("BaseMod", StringComparison.OrdinalIgnoreCase) ? "BaseMod" : r);
+            return (forBaseMod ? new[] { "BaseMod" } : new string[0]).Union(asked, StringComparer.OrdinalIgnoreCase);
+        }
+        // Does a name in a mod.json mean this mod? It can be its id, its title, or the name of one of its folders or files.
+        public static bool Called(string name, Meta meta, IEnumerable<string> parts)
+        {
+            var its = parts.Where(p => Engine.KindOf(p) != Kind.Loader).ToList();
+            return new[] { meta.Id, meta.Title }.Concat(its).Concat(its.Select(Engine.Bare)).Concat(its.Take(1).Select(p => Engine.NameOf(p, meta, ""))).Any(n => n != "" && n.Equals(name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        // Two forms of one mod, and two that their authors or known.txt say not to use together. a, b: the names of their parts
+        public static bool SameMod(IEnumerable<string> a, Meta metaA, IEnumerable<string> b, Meta metaB) { return metaA.Id != "" && metaA.Id.Equals(metaB.Id, StringComparison.OrdinalIgnoreCase) || Known.Of("same").Any(l => Both(l, a, b)); }
+        public static bool Apart(IEnumerable<string> a, Meta metaA, IEnumerable<string> b, Meta metaB) { return Known.Of("apart").Any(l => Both(l, a, b)) || metaA.Conflicts.Any(c => Called(c, metaB, b)) || metaB.Conflicts.Any(c => Called(c, metaA, a)); }
+        static bool Both(string[] line, IEnumerable<string> a, IEnumerable<string> b) { return a.Contains(line[1]) && b.Contains(line[2]) || a.Contains(line[2]) && b.Contains(line[1]); }
+
+        static IEnumerable<string> Lua(Mod m) { return m.Parts.Where(p => Engine.KindOf(p) == Kind.Ue4ss || Engine.KindOf(p) == Kind.BaseMod); }
+        static IEnumerable<string> Hooks(Engine e, Mod m) { return Lua(m).SelectMany(p => e.ScriptOf(p).Hooks).Distinct(); }
+        static IEnumerable<string> Paks(Engine e, Mod m) { return m.Parts.Where(p => Engine.KindOf(p) == Kind.Pak); }
+
+        // The keys a mod uses, as far as its scripts, its mod.json and known.txt tell.
+        public static HashSet<string> KeysOf(Engine e, Mod m)
+        {
+            return new HashSet<string>(Lua(m).SelectMany(p => e.ScriptOf(p).Keys).Concat(Known.Of("key").Where(l => m.Parts.Contains(l[1])).Select(l => l[2])).Concat(m.Meta.Keys.Select(Known.Written)));
+        }
+        // Can it use keys that nobody knows about? Code in a dll does not tell.
+        public static bool Hides(Engine e, Mod m) { return m.Meta.Keys.Count == 0 && m.Parts.Any(p => (Engine.KindOf(p) == Kind.Plugin || Engine.KindOf(p) == Kind.Ue4ss && e.IsCpp(p)) && Known.Of("key").All(k => k[1] != p) && Known.Of("nokey").All(k => k[1] != p)); }
+
+        // Keys in the language of the manager: "F8、Ctrl+小键盘 5".
+        public static string Shown(IEnumerable<string> keys) { return L.List(Ordered(keys).Select(Shown)); }
+        public static IEnumerable<string> Ordered(IEnumerable<string> keys) { return keys.OrderBy(k => k.Length).ThenBy(k => k, StringComparer.Ordinal); }
+        public static string Shown(string key)
+        {
+            var at = key.LastIndexOf('+', Math.Max(0, key.Length - 2)) + 1;
+            return key.Substring(0, at) + (key.IndexOf("小键盘 ", StringComparison.Ordinal) == at ? L.T("小键盘 {0}", key.Substring(at + 4)) : L.T(key.Substring(at)));
+        }
+
+        public static string Name(Mod m) { return Engine.IsBuiltIn(m.Id) ? L.T("UE4SS 自带的 {0}", m.Id) : m.Name; }
+
+        // ---- helpers ----
+
+        static string Key(IEnumerable<Mod> mods) { return string.Join("|", mods.Select(m => m.Id)); }
+        // The name of a function or file without its path. The events of buttons have long names of their own.
+        static string Last(string path)
+        {
+            var name = path.Substring(path.LastIndexOfAny(path.Contains(":") ? new[] { ':' } : new[] { '/' }) + 1);
+            return Regex.Replace(name, @"^BndEvt__(.+?)_K2Node_ComponentBoundEvent_\d+_(.+?)__DelegateSignature$", "$1 $2");
+        }
+        static string Some(List<string> names) { var which = L.List(names.Take(3)); return names.Count > 3 ? L.T("{0} 等 {1} 处", which, names.Count) : which; }
+
+        static string Quiet(string key, List<Mod> users)
+        {
+            var l = users.Count != 2 ? null : Known.Of("quiet").FirstOrDefault(q => q[2] == key && users.Any(u => u.Id == q[1]));
+            return l == null ? null : l[3];
+        }
+
+        static IEnumerable<Mod[]> Pairs(List<Mod> mods) { return mods.SelectMany((a, i) => mods.Skip(i + 1).Select(b => new[] { a, b })); }
+
+        static void One(List<Finding> found, Mod m, string title, string text, string note)
+        {
+            found.Add(new Finding { Title = title, Text = text, Mods = { m.Id }, Notes = { { m.Id, note } } });
+        }
+        static void Two(List<Finding> found, Mod[] pair, string title, string text, string note)
+        {
+            string a = Name(pair[0]), b = Name(pair[1]);
+            found.Add(new Finding { Title = L.T(title, a, b), Text = text == "" ? "" : L.T(text), Mods = pair.Select(m => m.Id).ToList(), Notes = { { pair[0].Id, L.T(note, b) }, { pair[1].Id, L.T(note, a) } } });
+        }
+    }
+}

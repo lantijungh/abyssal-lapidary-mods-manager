@@ -1,0 +1,205 @@
+Abyssal Lapidary Mods Manager   v{VERSION}
+by {PARTNER} × {AUTHOR}
+中文说明：使用说明.txt
+
+One exe that installs, updates and manages mods for Abyssal Lapidary and starts the game.
+Drop a downloaded mod on the window to install it. The manager puts the files in the right place and takes care of the
+UE4SS version, missing requirements and conflicts.
+UE4SS v4.0.0, which most mods need, is inside. There is nothing else to download. No mods come with the manager itself.
+
+1. GETTING STARTED
+
+1. Exit the game completely and put this exe into a folder where it can stay. You may rename it.
+2. Open it. It finds the game folder by itself. If it does not, click "Change…" and pick GCMC.exe in the game folder,
+   or drop the game folder on the window. It is usually steamapps\common\Abyssal Lapidary in your Steam library.
+3. Drop the mods you have downloaded on the window and click "Import". UE4SS is installed along with them if it is
+   missing. Mods that are in the game folder already show up in the list by themselves.
+4. Click "Play".
+
+"Desktop shortcut" puts "Abyssal Lapidary (modded)" on your desktop. It goes straight into the game, and the manager
+closes itself once the mods have loaded. Create the shortcut again if you move or rename the manager.
+
+The window uses the language of the game. The button at the top right switches between English and Chinese.
+
+
+2. ADDING MODS
+
+Drop archives or folders on the window, several at once if you like. You can also click "Import mods…", or copy the
+files and press Ctrl+V. The manager lists the mods it has found. Untick what you do not want, then click "Import".
+It installs these kinds:
+
+  UE4SS mods (Lua and C++)    into Binaries\Win64\ue4ss\Mods
+  BaseMod mods                into Binaries\Win64\ue4ss\BaseMod\BaseMods
+  pak mods                    into Content\Paks\~mods, blueprint mods into Content\Paks\LogicMods
+  asi plugins                 into Binaries\Win64\plugins, the dll that loads them into Binaries\Win64
+
+All of these are in the GCMC folder of the game.
+
+- Folders inside folders, an installer or a whole UE4SS in the archive do not matter. If an installer can be read, the
+  manager takes the mod out of it. It never runs one.
+- If a mod has several parts, such as an asi and a pak, they are installed, switched and uninstalled together.
+- If there are two forms of the same mod, you can pick only one.
+- UE4SS is installed if it is missing, updated to v4.0.0 if it is older, and kept if it is newer.
+  The manager asks first if it does not know the version, or if one of your C++ mods only runs on the old one.
+- If there are two copies of UE4SS in the game folder, the one without effect goes to the backup, and the mods in it
+  are moved to the right place.
+- If a mod brings a newer UE4SS, you can choose whether to switch. The box is ticked for you when it is a C++ mod
+  that cannot run without it.
+- If a mod needs something else, the manager tells you what is missing. Import that archive too.
+  BaseMod is a framework by another author. It does not come with the manager, so import it in the same way.
+- Importing a mod again updates it. The old files are backed up first, and settings files that you have changed normally
+  stay.
+
+Zip files normally work. 7z and rar depend on your version of Windows. If one cannot be opened, unpack it yourself and
+drop the folder on the window. Mods run code on your computer. Only import them from sources you trust.
+
+
+3. MANAGING MODS
+
+The switch         Enables or disables a mod at once and keeps its files
+Click a mod        Shows its description, version, author, keys, requirements and files on the left
+The "…" button     Open its folder, settings file or website, move it up or down, share it, uninstall it.
+                   A right click on the mod does the same.
+Search mods        Finds mods by name, author or description
+Disable all        Switches all mods off at once. Click again to get them back
+Back up saves      Copies your saves and does not change them
+Uninstall all…     Removes all mods. Tick "Also remove UE4SS" to get back to the game without mods.
+
+Mods cannot be changed while the game is running.
+
+With the keyboard:
+  Ctrl+O pick files    Ctrl+V import copied files    Ctrl+F search    F5 check again    Esc close or go back
+  Once a mod is selected: Up and Down go to another one    Space switches it    Ctrl+Up and Ctrl+Down move it
+  Delete uninstalls it
+
+
+4. LOAD ORDER
+
+UE4SS mods load from top to bottom, and the numbers on the left show the order. Drag a mod up or down to change it, or
+use "Move up" and "Move down" in its "…" menu. The new order counts from the next start of the game.
+You rarely need this. If two mods change the same part of the game and one of them has no effect, swap them and try again.
+"Default order" goes back to how it was, by the names of their folders.
+UE4SS always loads C++ mods first and mods with a space in their folder name last. That cannot be changed.
+BaseMod, pak and asi mods have no place in this order and are at the end of the list.
+
+
+5. CONFLICTS
+
+At the top the manager shows whether the enabled mods get in each other's way. Click it to see the details and to
+disable one of them right there. It looks for:
+
+- mods that use the same key
+- a mod that is installed twice, and mods that do not go together
+- pak mods that replace the same files of the game
+- missing requirements, incomplete files, and C++ mods that do not fit the UE4SS that is there
+- mods that change the same part of the game. This is only a hint, because they usually work together
+
+The manager only reads the files of the mods and does not run them. It cannot read the keys in a dll or asi unless the
+author has listed them, or keys that a mod only chooses while it runs. So there can be a problem even when it says
+"No conflicts".
+
+
+6. WHAT THE STATES MEAN
+
+Mod "Enabled"                     Nothing to do
+UE4SS "Old" or "Two copies"       Taken care of at the next start. The old files are backed up first
+UE4SS "Newer than v4.0.0"         Kept
+UE4SS "Unknown"                   The manager asks at the start whether to switch to v4.0.0
+Game "not tested"                 The manager was made for game version 1.0.7. After a game update some mods need an
+                                  update by their authors. If something goes wrong, disable them and start again
+
+
+7. ONE-CLICK VERSIONS
+
+Some mods come as a one-click version: the same manager with the mod built in. Open it and click "Play". Missing files
+are installed first, then the game starts. In such an exe the mod is marked "Included", and there is one more button,
+"Install only", which does not start the game.
+
+- A newer exe updates the mod in it by itself. Your settings stay.
+- "Installed at the next start", "v… is ready" and "Incomplete" are taken care of by "Play" or "Install only".
+- "Not the bundled version, kept as it is" means that it may be newer, or that someone has changed it, so it is not
+  replaced by itself. To get the one from the exe, use "Reinstall the bundled version" in its "…" menu.
+- You can use several one-click versions and the plain manager on the same computer. They all show the same mods and
+  settings, and none removes the mod of another.
+- The same exe does not bring back a mod that you have uninstalled. Switch it on to install it again.
+
+8. FILES AND BACKUPS
+
+- Files that are replaced or removed are backed up in  %LOCALAPPDATA%\AbyssalLapidaryLauncher\backup
+  Every action has a folder of its own there, laid out like the game folder.
+  To get old files back, exit the game and copy the GCMC folder of that backup into the game folder.
+- Your saves are only copied and never changed. Before you import a mod, you can tick "Back up my saves first". The
+  copies are in "saves" in the same folder.
+- Disabled UE4SS mods stay where they are. Disabled BaseMod mods are moved to BaseMods.off next to their folder, and
+  disabled pak and asi files get .off at the end of their name. Do not delete these unless you no longer want the mod.
+- The manager does not overwrite files of the game itself. If a file of another program is in the way, it asks first,
+  or leaves that file alone and tells you.
+- The log is  %LOCALAPPDATA%\AbyssalLapidaryLauncher\launcher.log
+- The manager does not go online. Only "GitHub" and the website of a mod open your browser.
+
+
+9. SHARING A MOD
+
+Click "…" on the mod, choose "Share…" and fill in its name, version, author and description.
+
+- With "Make one exe" ticked you get an exe that has the manager, UE4SS and this mod in it. The other player opens it
+  and clicks "Import".
+- Without it you get a zip, to be imported with the manager or unpacked into the game folder.
+
+The mod is packed as it is now, with your own settings. Please only share mods that you made or whose author allows it.
+You can also make a folder "mods" beside the manager, put the archives of several mods into it and pass on the two
+together. The manager offers these mods when it is opened.
+
+Authors can put a mod.json into their archive that tells the name, version, requirements and keys of the mod. See
+"For mod authors" on the project page.
+
+
+10. IF SOMETHING GOES WRONG
+
+A file cannot be written        Make sure the game is closed and that you may write to the game folder.
+The game does not start         See whether Steam is updating the game or asking something.
+The mods do not report          Open GCMC\Binaries\Win64\ue4ss\UE4SS.log and look for the names of their folders.
+An imported mod has no effect   See whether the line at the top names a missing requirement, then read the notes of
+                                its author. It may only work with one version of the game.
+Trouble after a game update     Click "Disable all" and start again. If that does not help, click "Uninstall all…"
+                                and tick "Also remove UE4SS".
+Windows: unknown publisher      The manager has no digital signature, so Windows may say this. Please download it
+                                from the project page or the page of the author only.
+
+Project page and feedback: https://github.com/lantijungh/abyssal-lapidary-mods-manager
+
+
+11. CHANGES
+
+v2.1.0   A mod manager and nothing else: no mods are inside any more. Mods that are installed already stay and can be
+         managed as before. Smart Auto-Sort and Facet Planner have one-click versions of their own.
+         The file is now called AbyssalLapidaryModsManager.exe. If you use the desktop shortcut, create it again.
+         Without any mods, the whole list is a place to drop files. Authors can make one-click versions of their mods.
+v2.0.0   A new window, the name Mods Manager, English and Chinese.
+         UE4SS, BaseMod, pak and asi mods by others can be imported. The manager takes care of the UE4SS version,
+         second copies of UE4SS and missing requirements.
+         Every mod can be switched, updated and uninstalled on its own. The manager can change the load order, check
+         for conflicts and back up saves.
+         A mod can be packed into one exe for other players.
+v1.x     A launcher for Smart Auto-Sort and Facet Planner.
+
+
+12. COMMAND LINE (OPTIONAL)
+
+<archive or folder> …                           open the window and offer these mods
+/play                                           install or update, start the game, then close
+/detect                                         print the game folder that was found
+/status    [game folder]                        print the state, mods in load order
+/check     [game folder]                        look for conflicts
+/install   [game folder] [/force]               install UE4SS and the built-in mods; /force also replaces versions the
+                                                manager does not know
+/import    <archive or folder> [game folder]    add mods
+/uninstall [game folder] [/with-ue4ss] [/all]   remove the built-in mods; /all removes every mod and UE4SS
+/pack      <zip or folder> <new exe> [/one-click]
+                                                make one exe of the manager and your mods, with /one-click a one-click
+                                                version
+
+
+{PARTNER}: the original installer, and the design and crystal artwork used here, with consent
+{AUTHOR}: Mods Manager
+UE4SS: the UE4SS-RE project, MIT license, see ue4ss\LICENSE

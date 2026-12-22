@@ -1,0 +1,147 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.Win32;
+
+namespace AbyssalLauncher
+{
+    // Finds the game, starts it and tells whether it runs.
+    static class Game
+    {
+        const string Exe = @"GCMC\Binaries\Win64\GCMC-Win64-Shipping.exe";
+
+        // Accepts the game folder, anything inside it, or GCMC.exe itself.
+        public static string Normalize(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return null;
+            try
+            {
+                path = Path.GetFullPath(path.Trim().Trim('"'));
+                if (File.Exists(path)) path = Path.GetDirectoryName(path);
+                for (var d = new DirectoryInfo(path); d != null; d = d.Parent)
+                    if (File.Exists(Path.Combine(d.FullName, Exe))) return d.FullName.TrimEnd('\\');
+            }
+            catch (ArgumentException) { }
+            catch (NotSupportedException) { }
+            catch (IOException) { }
+            return null;
+        }
+
+        static string SavedFile { get { return Path.Combine(App.DataDir, "game.txt"); } }
+        public static void Remember(string root)
+        {
+            try { File.WriteAllText(SavedFile, root, new UTF8Encoding(false)); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        public static string Find()
+        {
+            if (File.Exists(SavedFile))
+            {
+                var saved = Normalize(File.ReadAllText(SavedFile, Encoding.UTF8));
+                if (saved != null) return saved;
+            }
+            foreach (var lib in Libraries())
+            {
+                var apps = Path.Combine(lib, "steamapps");
+                var dir = "Abyssal Lapidary";
+                var manifest = Path.Combine(apps, "appmanifest_" + App.SteamAppId + ".acf");
+                if (File.Exists(manifest))
+                {
+                    var m = Regex.Match(File.ReadAllText(manifest, Encoding.UTF8), "\"installdir\"\\s+\"([^\"]+)\"");
+                    if (m.Success) dir = m.Groups[1].Value;
+                }
+                var root = Path.Combine(apps, "common", dir);
+                if (File.Exists(Path.Combine(root, Exe))) return root;
+            }
+            return null;
+        }
+
+        static IEnumerable<string> Libraries()
+        {
+            var steam = new List<string>();
+            foreach (var kv in new[] {
+                new[] { @"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath" },
+                new[] { @"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath" } })
+            {
+                var v = Registry.GetValue(kv[0], kv[1], null) as string;
+                if (!string.IsNullOrEmpty(v)) steam.Add(v.Replace('/', '\\'));
+            }
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var s in steam)
+            {
+                if (seen.Add(s)) yield return s;
+                var vdf = Path.Combine(s, @"steamapps\libraryfolders.vdf");
+                if (!File.Exists(vdf)) continue;
+                foreach (Match m in Regex.Matches(File.ReadAllText(vdf, Encoding.UTF8), "\"path\"\\s+\"([^\"]+)\""))
+                {
+                    var p = m.Groups[1].Value.Replace(@"\\", @"\");
+                    if (seen.Add(p)) yield return p;
+                }
+            }
+        }
+
+        public static string Version(string root)
+        {
+            try
+            {
+                var m = Regex.Match(File.ReadAllText(Path.Combine(root, @"GCMC\Announcements\catalog.json"), Encoding.UTF8), "\"gameVersions\"\\s*:\\s*\\[\\s*\"([0-9.]+)\"");
+                return m.Success ? m.Groups[1].Value : "";
+            }
+            catch (IOException) { return ""; }
+            catch (UnauthorizedAccessException) { return ""; }
+        }
+
+        [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageNameW(IntPtr process, uint flags, StringBuilder name, ref int size);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+
+        // Does the game of this folder run? Another copy does not count; one that cannot be told apart does.
+        public static bool IsRunning(string root)
+        {
+            var running = false;
+            foreach (var rel in new[] { Exe, "GCMC.exe" })
+                foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(rel)))
+                    using (p) running |= MayBe(p.Id, new FileInfo(Path.Combine(root, rel)));
+            return running;
+        }
+
+        static bool MayBe(int pid, FileInfo ours)
+        {
+            var name = new StringBuilder(1024);
+            var size = name.Capacity;
+            var h = OpenProcess(0x1000, false, pid); // PROCESS_QUERY_LIMITED_INFORMATION
+            if (h == IntPtr.Zero) return true;
+            var known = QueryFullProcessImageNameW(h, 0, name, ref size);
+            CloseHandle(h);
+            if (!known) return true;
+            var theirs = new FileInfo(name.ToString()); // compared by content, so that a link to the folder makes no difference
+            return !theirs.Exists || ours.Exists && theirs.Length == ours.Length && theirs.LastWriteTimeUtc == ours.LastWriteTimeUtc;
+        }
+
+        // The language that was chosen in the game, such as zh or en; null when it has never run.
+        public static string Language()
+        {
+            try
+            {
+                var m = Regex.Match(File.ReadAllText(Path.Combine(App.GameData, @"Config\Windows\GameUserSettings.ini")), @"^\s*Culture\s*=\s*([A-Za-z][\w-]*)", RegexOptions.Multiline);
+                return m.Success ? m.Groups[1].Value : null;
+            }
+            catch (IOException) { return null; }
+            catch (UnauthorizedAccessException) { return null; }
+        }
+
+        // Through Steam when the folder is in a Steam library, otherwise directly.
+        public static void Start(string root)
+        {
+            var steam = root.IndexOf(@"\steamapps\common\", StringComparison.OrdinalIgnoreCase) >= 0;
+            Process.Start(new ProcessStartInfo(steam ? "steam://rungameid/" + App.SteamAppId : Path.Combine(root, "GCMC.exe")) { UseShellExecute = true, WorkingDirectory = root });
+            App.Log(steam ? "通过 Steam 启动游戏" : "启动 GCMC.exe");
+        }
+    }
+}
