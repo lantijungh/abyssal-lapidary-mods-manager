@@ -11,8 +11,15 @@
 # ready <mod> - <text>   what it writes to UE4SS.log behind [<mod>] once it runs
 # warn <mod> - <text>    shown when the player imports it for the first time; the saves are then backed up unless the player says no
 # settings <mod> <file>  the player's settings in the folder of the mod, never overwritten
+# page <mod> <site> <address>   where players can rate it and say something about it: workshop or github. The first one is the manager itself
 # list <mod>             switched by its line in mods.txt alone, and started before the others
 # vk <number in Windows> <name in UE4SS> <shown as>
+page Manager workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3860996238
+page Manager github https://github.com/lantijungh/abyssal-lapidary-mods-manager
+page StorageArranger workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286
+page StorageArranger github https://github.com/lantijungh/abyssal-lapidary-mods
+page FacetPlanner workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316
+page FacetPlanner github https://github.com/lantijungh/abyssal-lapidary-mods
 name StorageArranger - 智能整理
 about StorageArranger - 仓库自动整理、撤销重做、购买时自动腾位
 author StorageArranger - Lanti

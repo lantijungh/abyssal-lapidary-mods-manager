@@ -42,7 +42,8 @@ All of these are in the GCMC folder of the game.
 - UE4SS is installed if it is missing, updated to v4.0.0 if it is older, and kept if it is newer.
   The manager asks first if it does not know the version, or if one of your C++ mods only runs on the old one.
 - If there are two copies of UE4SS in the game folder, the one without effect goes to the backup, and the mods in it
-  are moved to the right place.
+  are moved to the right place. If both have the same mod, the one in use stays and the other one is in the backup.
+  The manager tells you which mods these are.
 - If a mod brings a newer UE4SS, you can choose whether to switch. The box is ticked for you when it is a C++ mod
   that cannot run without it.
 - If a mod needs something else, the manager tells you what is missing. Import that archive too.
@@ -122,12 +123,19 @@ are installed first, then the game starts. In such an exe the mod is marked "Inc
 - You can use several one-click versions and the plain manager on the same computer. They all show the same mods and
   settings, and none removes the mod of another.
 - The same exe does not bring back a mod that you have uninstalled. Switch it on to install it again.
+  When you open another one-click version for the first time, its mods are switched on again, and the line at the bottom
+  tells you so. Switch them off if you do not want them.
 
 8. FILES AND BACKUPS
 
 - Files that are replaced or removed are backed up in  %LOCALAPPDATA%\AbyssalLapidaryLauncher\backup
   Every action has a folder of its own there, laid out like the game folder.
   To get old files back, exit the game and copy the GCMC folder of that backup into the game folder.
+  A backup only has the files that this action replaced or removed, under the names they had. Files that were added
+  later do not go away. Files with .off at the end, and mods in BaseMods.off, were disabled at that time. Before you
+  bring them back, uninstall the present version in the manager.
+- If several blueprint mods lie in one folder and share a config.lua, it stays when you uninstall one of them. The last
+  one takes it along.
 - Your saves are only copied and never changed. Before you import a mod, you can tick "Back up my saves first". The
   copies are in "saves" in the same folder.
 - Disabled UE4SS mods stay where they are. Disabled BaseMod mods are moved to BaseMods.off next to their folder, and
@@ -135,7 +143,8 @@ are installed first, then the game starts. In such an exe the mod is marked "Inc
 - The manager does not overwrite files of the game itself. If a file of another program is in the way, it asks first,
   or leaves that file alone and tells you.
 - The log is  %LOCALAPPDATA%\AbyssalLapidaryLauncher\launcher.log
-- The manager does not go online. Only "GitHub" and the website of a mod open your browser.
+- The manager does not go online and sends nothing. Only the buttons in "Feedback" and the website of a mod open your
+  browser.
 
 
 9. SHARING A MOD
@@ -166,11 +175,22 @@ Trouble after a game update     Click "Disable all" and start again. If that doe
 Windows: unknown publisher      The manager has no digital signature, so Windows may say this. Please download it
                                 from the project page or the page of the author only.
 
-Project page and feedback: https://github.com/lantijungh/abyssal-lapidary-mods-manager
+If that does not help, or if you have an idea, click "Feedback" at the bottom of the window. You can comment on the
+Steam Workshop or report it on GitHub. "Copy version info" gives you a text to paste there, which makes it easier to
+find the cause. If you like the manager, you can also rate it there.
+
+Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 
 11. CHANGES
 
+v2.2.0   New: "Feedback". Report a problem, rate the manager on the Steam Workshop or GitHub, copy the version info.
+         Fixed: if there was both an enabled and a disabled copy of a pak, asi or BaseMod mod, updating or uninstalling
+         it could lose one of them. Now both go to the backup. The files in a backup keep their names, so a mod that
+         you bring back is enabled or disabled as it was.
+         Fixed: uninstalling a blueprint mod took away a config.lua that other mods in the same folder used too.
+         Fixed: uninstalling an asi plugin took away the files of another one whose name began in the same way.
+         Mods that were uninstalled on the command line do not come back by themselves any more.
 v2.1.0   A mod manager and nothing else: no mods are inside any more. Mods that are installed already stay and can be
          managed as before. Smart Auto-Sort and Facet Planner have one-click versions of their own.
          The file is now called AbyssalLapidaryModsManager.exe. If you use the desktop shortcut, create it again.
@@ -194,7 +214,10 @@ v1.x     A launcher for Smart Auto-Sort and Facet Planner.
 /install   [game folder] [/force]               install UE4SS and the built-in mods; /force also replaces versions the
                                                 manager does not know
 /import    <archive or folder> [game folder]    add mods
-/uninstall [game folder] [/with-ue4ss] [/all]   remove the built-in mods; /all removes every mod and UE4SS
+/uninstall [game folder] [/with-ue4ss] [/all] [/force]
+                                                remove the built-in mods; /all removes every mod and UE4SS. It stops
+                                                with a warning while the endless consumables of the All-in-One Mod
+                                                are on, unless you add /force
 /pack      <zip or folder> <new exe> [/one-click]
                                                 make one exe of the manager and your mods, with /one-click a one-click
                                                 version

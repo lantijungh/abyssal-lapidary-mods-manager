@@ -153,14 +153,22 @@ namespace AbyssalLauncher
         {
             var kind = KindOf(part);
             if (kind == Kind.Ue4ss || kind == Kind.BaseMod)
-                return new[] { Home(part), BaseModsOff + Bare(part) + "/" }.Take(kind == Kind.BaseMod ? 2 : 1).SelectMany(h => Under(h).Select(f => Home(part) + f)).ToList();
+                return new[] { Home(part), BaseModsOff + Bare(part) + "/" }.Take(kind == Kind.BaseMod ? 2 : 1).SelectMany(h => FilesUnder(h).Select(f => Home(part) + f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var names = kind == Kind.Pak ? PakFiles.Select(e => Home(part) + Bare(part) + e).ToList()
-                : kind == Kind.Plugin && Directory.Exists(Full(Plugins)) ? Directory.GetFiles(Full(Plugins), Bare(part) + ".*").Select(f => Plugins + Path.GetFileName(f)).Select(f => f.EndsWith(Off) ? f.Substring(0, f.Length - Off.Length) : f).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+                : kind == Kind.Plugin && Directory.Exists(Full(Plugins)) ? Directory.GetFiles(Full(Plugins), Bare(part) + ".*").Select(Path.GetFileName).Where(f => !OfLonger(Bare(part), f)).Select(f => Plugins + f).Select(f => f.EndsWith(Off) ? f.Substring(0, f.Length - Off.Length) : f).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
                 : Switches(part, note).Union(kind == Kind.Files && note != null ? note.Files : new List<string>()).ToList();
             if (part.StartsWith("Paks/LogicMods/", StringComparison.OrdinalIgnoreCase)) names.Add(Home(part) + "config.lua");
             return names.Where(f => Has(f) || Has(f + Off)).ToList();
         }
-        IEnumerable<string> Under(string rel)
+        // Does a file of Foo.Bar only look like one of the plugin Foo?
+        bool OfLonger(string plugin, string file) { return Named(Plugins, SearchOption.TopDirectoryOnly, ".asi").Any(n => n.StartsWith(plugin + ".", StringComparison.OrdinalIgnoreCase) && file.StartsWith(n + ".", StringComparison.OrdinalIgnoreCase)); }
+        // The config.lua in a folder of blueprint mods, when a pak of another mod lies there too: nobody can tell whose it is.
+        bool IsCommon(string part, string file) { return IsLogic(part) && Same(file, Home(part) + "config.lua") && Named(Home(part), SearchOption.TopDirectoryOnly, ".pak").Any(n => !Same(n, Bare(part))); }
+        public List<string> CommonFiles(Mod m)
+        {
+            return m.Parts.Where(IsLogic).Where(p => Named(Home(p), SearchOption.TopDirectoryOnly, ".pak").Any(n => !m.Parts.Any(o => Same(Home(o) + Bare(o), Home(p) + n)))).SelectMany(p => FilesOf(p, m.Note).Where(f => IsCommon(p, f))).Select(InGame).Distinct().ToList();
+        }
+        IEnumerable<string> FilesUnder(string rel)
         {
             var dir = Full(rel).TrimEnd('\\');
             return Directory.Exists(dir) ? Directory.GetFiles(dir, "*", SearchOption.AllDirectories).Select(f => f.Substring(dir.Length + 1).Replace('\\', '/')) : new string[0];
@@ -231,7 +239,7 @@ namespace AbyssalLauncher
         static bool IsLogic(string part) { return part.StartsWith("Paks/LogicMods/", StringComparison.OrdinalIgnoreCase); }
         // Parts that the note about the mod names, but that are gone.
         public List<string> Gone(Mod m) { return m.Note == null ? new List<string>() : m.Note.Parts.Where(p => !m.Parts.Contains(p, StringComparer.OrdinalIgnoreCase)).ToList(); }
-        public bool HasBaseMod() { return Folders("ue4ss/Mods").Any(n => n.StartsWith("BaseMod", StringComparison.OrdinalIgnoreCase)) || Under(Base).Any(f => !f.StartsWith("BaseMods/", StringComparison.OrdinalIgnoreCase) && !f.StartsWith("BaseMods.off/", StringComparison.OrdinalIgnoreCase)); }
+        public bool HasBaseMod() { return Folders("ue4ss/Mods").Any(n => n.StartsWith("BaseMod", StringComparison.OrdinalIgnoreCase)) || FilesUnder(Base).Any(f => !f.StartsWith("BaseMods/", StringComparison.OrdinalIgnoreCase) && !f.StartsWith("BaseMods.off/", StringComparison.OrdinalIgnoreCase)); }
         public bool HasPluginLoader() { return PluginLoader() != null; }
 
         // The files in a pak, see Pak.cs.
@@ -323,9 +331,8 @@ namespace AbyssalLauncher
             {
                 string from = (on ? BaseModsOff : BaseMods) + Bare(part), to = (on ? BaseMods : BaseModsOff) + Bare(part);
                 if (!Directory.Exists(Full(from))) return;
-                MoveAllToBackup(to); // an older copy
-                Directory.CreateDirectory(Path.GetDirectoryName(Full(to)));
-                Directory.Move(Full(from), Full(to));
+                if (on && Directory.Exists(Full(to))) MoveAllToBackup(from); // it is on, and there is another copy that is off
+                else { MoveAllToBackup(to); Move(from, to); }
                 RemoveEmpty(Full(BaseModsOff));
                 return;
             }
@@ -334,7 +341,7 @@ namespace AbyssalLauncher
                 string from = on ? f + Off : f, to = on ? f : f + Off;
                 if (!Has(from) || on && Has(to)) continue;
                 MoveToBackup(to);
-                File.Move(Full(from), Full(to));
+                Move(from, to);
             }
         }
 
@@ -350,16 +357,24 @@ namespace AbyssalLauncher
         public void Remove(Mod m)
         {
             var all = Mods();
-            foreach (var part in m.Parts.Where(p => !Shared(p, m, all, false)).ToList()) Remove(part, m.Note);
+            foreach (var part in m.Parts.Where(p => !Shared(p, m, all, false)).ToList())
+            {
+                if (KindOf(part) == Kind.Ue4ss) App.Want(part, false); // another copy of the manager may have it built in and would install it again
+                Remove(part, m.Note);
+            }
             if (m.Note != null) m.Note.Delete();
             App.Log("移除 {0}", m.Name);
         }
         void Remove(string part, Note note)
         {
             if (KindOf(part) == Kind.Ue4ss) { Remove(part); return; }
-            foreach (var f in FilesOf(part, note)) { MoveToBackup(f); MoveToBackup(f + Off, f); }
-            if (KindOf(part) == Kind.BaseMod) foreach (var b in new[] { BaseMods, BaseModsOff }) { MoveAllToBackup(b + Bare(part)); RemoveEmpty(Full(b)); RemoveEmpty(Full(Base)); }
-            else foreach (var dir in FoldersOf(part, note)) RemoveEmpty(Full(dir));
+            if (KindOf(part) == Kind.BaseMod)
+            {
+                foreach (var b in new[] { BaseMods, BaseModsOff }) { MoveAllToBackup(b + Bare(part)); RemoveEmpty(Full(b)); RemoveEmpty(Full(Base)); }
+                return;
+            }
+            foreach (var f in FilesOf(part, note).Where(f => !IsCommon(part, f))) { MoveToBackup(f); MoveToBackup(f + Off); }
+            foreach (var dir in FoldersOf(part, note)) RemoveEmpty(Full(dir));
         }
         // Folders that may be empty once the files of a part are gone.
         static IEnumerable<string> FoldersOf(string part, Note note)
@@ -448,6 +463,9 @@ namespace AbyssalLauncher
                 var all = Mods();
                 var old = Replaces(m, all);
                 var note = new Note { Title = m.Title, Version = m.Version, Json = m.Json, Icon = m.Icon };
+                // one that is off goes to the backup as a whole, as its files get other names now
+                if (old != null) foreach (var part in old.Parts.Where(o => KindOf(o) != Kind.Ue4ss && !IsOn(o, old.Note)))
+                    foreach (var f in FilesOf(part, old.Note)) Keep(Now(f));
                 foreach (var part in m.Parts)
                 {
                     var id = PutPart(part, m.Meta, old == null ? null : old.Note, note, skipped ?? new List<string>());
@@ -456,7 +474,7 @@ namespace AbyssalLauncher
                 if (old != null)
                 {
                     foreach (var gone in old.Parts.Where(o => KindOf(o) != Kind.Loader && !note.Parts.Contains(o, StringComparer.OrdinalIgnoreCase) && !Shared(o, old, all, false))) Remove(gone, old.Note);
-                    foreach (var f in old.Note == null ? new List<string>() : old.Note.Files.Where(f => !note.Files.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList()) { MoveToBackup(f); MoveToBackup(f + Off, f); }
+                    foreach (var f in old.Note == null ? new List<string>() : old.Note.Files.Where(f => !note.Files.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList()) { MoveToBackup(f); MoveToBackup(f + Off); }
                     if (old.Note != null) old.Note.Delete();
                 }
                 foreach (var o in all.Where(o => o != old && o.Note != null && o.Parts.All(x => KindOf(x) == Kind.Loader || note.Parts.Contains(x, StringComparer.OrdinalIgnoreCase)))) o.Note.Delete(); // it is a part of this mod now
@@ -489,12 +507,12 @@ namespace AbyssalLauncher
             own.AddRange(meta.Settings.Select(f => home + f.Replace('\\', '/')));
             var usual = UsualSettings.Where(f => !f.EndsWith(".lua")).Concat(new[] { Bare(id) + ".ini" }).Select(f => home + f).ToList(); // a .lua is code too
             if (kind == Kind.Ue4ss || kind == Kind.BaseMod) // code that the new version does not have any more
-                foreach (var f in Under(home).Where(f => f.StartsWith("dlls/", StringComparison.OrdinalIgnoreCase) && f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || f.StartsWith("Scripts/", StringComparison.OrdinalIgnoreCase) && f.EndsWith(".lua", StringComparison.OrdinalIgnoreCase)).ToList())
+                foreach (var f in FilesUnder(home).Where(f => f.StartsWith("dlls/", StringComparison.OrdinalIgnoreCase) && f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || f.StartsWith("Scripts/", StringComparison.OrdinalIgnoreCase) && f.EndsWith(".lua", StringComparison.OrdinalIgnoreCase)).ToList())
                     if (!part.Files.ContainsKey(f)) MoveToBackup(home + f);
             foreach (var f in part.Files)
             {
                 var rel = home + f.Key;
-                if (kind == Kind.Pak || kind == Kind.Plugin || kind == Kind.Files) MoveToBackup(rel + Off, rel); // from the version that was off
+                if (kind == Kind.Pak || kind == Kind.Plugin || kind == Kind.Files) MoveToBackup(rel + Off); // from the version that was off
                 if (kind == Kind.Files)
                 {
                     if (Has(rel) && !Holds(rel, f.Value) && !(old != null && old.Files.Contains(rel, StringComparer.OrdinalIgnoreCase))) { skipped.Add(Path.GetFileName(rel)); continue; } // a file of the game or of another program
@@ -518,7 +536,7 @@ namespace AbyssalLauncher
             var now = PluginLoader();
             if (now == null && (Has(p.LoaderName) || Has(p.LoaderName + Off))) { skipped.Add(p.LoaderName); return; } // belongs to another program
             if (now != null && !(Same(now, p.LoaderName) && IsNewer(p.Loader, Bytes(Full(Has(now) ? now : now + Off))))) { Switch("loader/" + now, null, true); return; }
-            MoveToBackup(p.LoaderName + Off, p.LoaderName);
+            MoveToBackup(p.LoaderName + Off);
             if (!Holds(p.LoaderName, p.Loader)) Write(p.LoaderName, p.Loader);
         }
     }

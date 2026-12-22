@@ -564,7 +564,7 @@
         <Button x:Name="saves" Content="备份存档" ToolTip="把存档复制一份，不改动存档"/>
         <Button x:Name="backups" Content="打开备份"/>
         <Button x:Name="log" Content="查看日志"/>
-        <Button x:Name="home" Content="GitHub" ToolTip="项目主页：新版本和反馈"/>
+        <Button x:Name="feedback" Content="反馈和评价" ToolTip="说说遇到的问题、给个评价，或者看看有没有新版本"/>
         <Button x:Name="removeAll" DockPanel.Dock="Right" Content="全部卸载…" Margin="0"/>
       </DockPanel>
     </Grid>
@@ -588,6 +588,54 @@
           <Button x:Name="checkClose" DockPanel.Dock="Bottom" Style="{StaticResource Btn}" Content="关闭" MinWidth="96" HorizontalAlignment="Right" Margin="0,12,0,0"/>
           <TextBlock x:Name="checkNote" DockPanel.Dock="Bottom" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" LineHeight="19"/>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,-16,12"><ItemsControl x:Name="findings" ItemTemplate="{StaticResource Finding}" Margin="0,0,16,0" Focusable="False"/></ScrollViewer>
+        </DockPanel>
+      </l:Cut>
+    </Grid>
+
+    <!-- feedback, and where the manager and its mods can be rated -->
+    <Grid x:Name="pages" Grid.ColumnSpan="2" Background="#C4070D10" Visibility="Collapsed">
+      <l:Cut Width="644" Margin="0,44" Fill="#1B2C30" Stroke="#75583B" Size="18" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <DockPanel Margin="32,28,32,24">
+          <TextBlock DockPanel.Dock="Top" Text="反馈和评价" FontSize="18" FontWeight="Bold"/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <Button x:Name="pagesClose" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="关闭" MinWidth="96" Margin="20,0,0,0"/>
+            <TextBlock Text="这些按钮只是打开网页。管理器自己不联网，也不会上传任何东西。" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" LineHeight="18" VerticalAlignment="Center"/>
+          </DockPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,-16,0">
+            <StackPanel Margin="0,0,16,0">
+              <Grid Margin="0,0,0,10">
+                <l:Cut Fill="#22363A" Stroke="#3A5356" Size="12"/>
+                <StackPanel Margin="18,14,18,16">
+                  <TextBlock Text="遇到问题，或者有建议" FontWeight="Bold"/>
+                  <TextBlock Text="写下你做了什么、看到了什么。贴上版本信息，更容易找到原因。" Foreground="{StaticResource Dim}" FontSize="12.5" TextWrapping="Wrap" LineHeight="20" Margin="0,4,0,0"/>
+                  <WrapPanel Margin="0,4,0,0">
+                    <Button x:Name="sayOnSteam" Style="{StaticResource Small}" Content="在创意工坊留言" ToolTip="用 Steam 账号就行"/>
+                    <Button x:Name="sayOnGitHub" Style="{StaticResource Small}" Content="在 GitHub 上反馈" ToolTip="需要 GitHub 账号，可以附上截图和日志"/>
+                    <Button x:Name="copyVersions" Style="{StaticResource Small}" Content="复制版本信息"/>
+                  </WrapPanel>
+                  <TextBlock Text="版本信息里只有管理器、Windows、游戏、UE4SS 和模组的版本，还有冲突检查的结果，没有文件路径和个人信息。" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" LineHeight="18" Margin="0,10,0,0"/>
+                </StackPanel>
+              </Grid>
+              <Grid Margin="0,0,0,10">
+                <l:Cut Fill="#22363A" Stroke="#3A5356" Size="12"/>
+                <StackPanel Margin="18,14,18,16">
+                  <TextBlock Text="觉得好用，就给个评价" FontWeight="Bold"/>
+                  <ItemsControl x:Name="rated" Focusable="False" Margin="0,4,0,0">
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <DockPanel>
+                        <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Pages}" Focusable="False">
+                          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate><DataTemplate><Button Style="{StaticResource Small}" Content="{Binding Text}" ToolTip="{Binding Tip}" Margin="8,6,0,2"/></DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource Dim}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,6,0,2"/>
+                      </DockPanel>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Text="别的模组请找它们的作者：在列表里点开模组，再点“主页”。" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" LineHeight="18" Margin="0,10,0,0"/>
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </ScrollViewer>
         </DockPanel>
       </l:Cut>
     </Grid>

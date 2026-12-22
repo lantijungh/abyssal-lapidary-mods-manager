@@ -118,12 +118,18 @@ namespace AbyssalLauncher
         // so that no other copy brings it back.
         public static bool Wanted(string id) { return Chosen(id) != "0"; }
         public static void Want(string id, bool on) { if (!new[] { "Language", "Maximized", "Offered", "Paused", "SavesFirst", "Window" }.Contains(id, StringComparer.OrdinalIgnoreCase)) Choose(id, on ? "1" : "0"); }
-        // Whoever gets a new exe with mods in it wants these mods, even after uninstalling them some time ago. installed: is one of them still there?
-        public static void Welcome(bool installed)
+        // An exe with mods in it that the player has not opened yet.
+        public static bool IsNew { get { return Payload.Mods.Count > 0 && !Stamps().Contains(Stamp(Exe)); } }
+        // Whoever opens a new exe with mods in it wants these mods, even after uninstalling them some time ago. installed: is one of them still there?
+        // Returns those that had been uninstalled, for the player to be told.
+        public static List<string> Welcome(bool installed)
         {
-            if (Payload.Mods.Count == 0 || Stamps().Contains(Stamp(Exe))) return;
-            if (!installed) foreach (var id in Payload.Mods) Choose(id, null);
+            var back = new List<string>();
+            if (!IsNew) return back;
+            if (!installed) back.AddRange(Payload.Mods.Where(id => !Wanted(id)));
+            foreach (var id in back) Choose(id, null);
             Offered(new[] { Exe });
+            return back;
         }
 
         // The zip with mods at the end of this exe, see Share.cs; null without one.

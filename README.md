@@ -14,6 +14,7 @@ One exe that installs, updates and manages mods for [Abyssal Lapidary](https://s
 - **Conflicts.** See which mods use the same key, replace the same files, are installed twice or do not go together.
 - **Load order.** Drag the mods into the order you want.
 - **Backups.** Files that are replaced or removed go to a backup folder. Your saves are never changed.
+- **Feedback.** The button at the bottom of the window leads to the places where you can report a problem or rate the manager.
 - **For authors:** pack your mod into one exe that players just open. See [for mod authors](docs/for-mod-authors.md).
 
 It is a manager and nothing else: no mods are inside. If you are looking for a mod to begin with, [Smart Auto-Sort and Facet Planner](https://github.com/lantijungh/abyssal-lapidary-mods) by Lanti have one-click versions with this manager in them.
@@ -48,7 +49,7 @@ Outside of it:
 - `%LOCALAPPDATA%\AbyssalLapidaryLauncher`: backups, copies of your saves, the log, your choices, and notes on the mods you have added.
 - A shortcut on your desktop if you create one.
 
-It does not overwrite files of the game, does not go online and never runs an installer that comes with a mod. **Uninstall all…** removes every mod, and UE4SS as well if you leave the box ticked.
+It does not overwrite files of the game, does not go online, sends nothing and never runs an installer that comes with a mod. **Uninstall all…** removes every mod, and UE4SS as well if you leave the box ticked.
 
 ## Known limits
 
@@ -56,6 +57,10 @@ It does not overwrite files of the game, does not go online and never runs an in
 - Importing, switching and uninstalling were tried with seven mods by other authors, of all the kinds above. BaseMod itself has not been tried. It does not come with the manager, so import it like a mod. Whether a mod works in your version of the game is up to the mod.
 - Zip files normally work. 7z and rar depend on your version of Windows. If one cannot be opened, unpack it yourself and drop the folder on the window.
 - The manager reads the files of the mods to find conflicts and does not run them. It cannot read the keys in a dll or asi unless the author has listed them, or keys that a mod only chooses while it runs.
+
+## Feedback
+
+Tell us what did not work or what you miss: [report it here on GitHub](https://github.com/lantijungh/abyssal-lapidary-mods-manager/issues/new?template=feedback.yml) or [comment on the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996238). **Feedback** in the window has the same links and can copy the versions of your game and mods for you to paste. If you like the manager, a rating on the Workshop or a star here helps others to find it.
 
 ## Building it yourself
 
@@ -91,6 +96,7 @@ This is a fan project and has no connection to the developers of the game.
 - **检查冲突**，看看哪些模组用了同一个按键、替换了同样的文件、装了两份，或者不能一起用。
 - **加载顺序**，上下拖动就能调整。
 - **自动备份**，替换或移除的文件都放进备份文件夹，不改动存档。
+- **反馈和评价：** 窗口下面的按钮会带你去反馈问题、给评价的地方。
 - **给模组作者：** 可以把你的模组做成一个 exe，玩家双击就能装。见[给模组作者](docs/for-mod-authors.md#给模组作者)。
 
 这里只有管理器，不带任何模组。想先找个模组用，可以看看 Lanti 的[智能整理和刻面估价](https://github.com/lantijungh/abyssal-lapidary-mods)，它们有附带这个管理器的一键启动版。
@@ -125,7 +131,7 @@ This is a fan project and has no connection to the developers of the game.
 - `%LOCALAPPDATA%\AbyssalLapidaryLauncher`：备份、存档的副本、日志、你的选择，以及你导入的模组的资料。
 - 你创建快捷方式时，桌面上会多一个快捷方式。
 
-它不会覆盖游戏本身的文件，不联网，也不会运行模组自带的安装程序。「**全部卸载…**」会移除所有模组，保留勾选时连 UE4SS 一起移除。
+它不会覆盖游戏本身的文件，不联网，不上传任何东西，也不会运行模组自带的安装程序。「**全部卸载…**」会移除所有模组，保留勾选时连 UE4SS 一起移除。
 
 ## 已知的限制
 
@@ -133,6 +139,10 @@ This is a fan project and has no connection to the developers of the game.
 - 用七个别人做的模组试过导入、开关和卸载，上面几种都有。BaseMod 本身没有试过。管理器没有带 BaseMod，需要时像模组一样导入。模组支持哪个版本的游戏，要看模组本身。
 - zip 一般都能打开。7z 和 rar 要看 Windows 的版本，打不开时请先解压，再把文件夹拖进窗口。
 - 检查冲突靠读取模组的文件，不会运行它们。dll 和 asi 里的按键读不出来，除非作者写明；运行时才决定的按键也看不到。
+
+## 反馈和评价
+
+哪里不好用，或者想要什么功能，都可以说：[在 GitHub 上反馈](https://github.com/lantijungh/abyssal-lapidary-mods-manager/issues/new?template=feedback.yml)，或者[在 Steam 创意工坊留言](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996238)。窗口里的「**反馈和评价**」有同样的链接，还能复制游戏和模组的版本，方便你贴上。觉得好用，就在创意工坊点个赞，或者在这里点个星标，让更多人看到。
 
 ## 自己编译
 

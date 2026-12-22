@@ -24,7 +24,7 @@ If players already use the manager, your normal zip is enough for them. They can
 
 ### One-click version
 
-For UE4SS mods you can go one step further and build them in. Players open the exe and click **Play**, and there is no question about importing:
+For UE4SS mods you can go one step further and build them in. Players open the exe and click **Play**, and there is no question about importing. This works for mods that are a UE4SS mod and nothing else. A Lua mod with a pak, or a pak, asi or BaseMod mod, cannot be built in like this. For those, use the exe described above.
 
 ```
 AbyssalLapidaryModsManager.exe /pack MyMod.zip "MyMod.exe" /one-click
@@ -33,7 +33,7 @@ AbyssalLapidaryModsManager.exe /pack MyMod.zip "MyMod.exe" /one-click
 - Put a `mod.json` with a `version` into the folder of the mod. A newer exe then updates older versions by itself and leaves newer ones alone. The `settings` of the player stay.
 - Files that differ although the version is the same, or that have no version, are not replaced without asking.
 - The folder of the mod may have a `manual.txt` and a `manual-en.txt`. They are added to the manual of the exe.
-- Players can use several one-click versions side by side. None of them removes the mod of another.
+- Players can use several one-click versions side by side. None of them removes the mod of another. If they have uninstalled your mod before, a new exe switches it on again and tells them.
 
 [Smart Auto-Sort and Facet Planner](https://github.com/lantijungh/abyssal-lapidary-mods) are made in this way.
 
@@ -164,7 +164,7 @@ UE4SS starts C++ mods first, then the mods in `mods.txt` from top to bottom, the
 
 ### 一键启动版
 
-UE4SS 模组还可以直接做进 exe。玩家打开它，点「**一键启动**」就行，不会再问要不要导入：
+UE4SS 模组还可以直接做进 exe。玩家打开它，点「**一键启动**」就行，不会再问要不要导入。只有单纯的 UE4SS 模组能这样做。Lua 加 pak 的组合，以及 pak、asi 和 BaseMod 模组不行，请用上面那种导入式的 exe。
 
 ```
 AbyssalLapidaryModsManager.exe /pack 我的模组.zip "我的模组.exe" /one-click
@@ -173,7 +173,7 @@ AbyssalLapidaryModsManager.exe /pack 我的模组.zip "我的模组.exe" /one-cl
 - 在模组的文件夹里放一个写了 `version` 的 `mod.json`。新的 exe 会自动更新旧版本，更新的版本不会动，玩家的 `settings` 保留。
 - 版本号相同但内容不同的文件，或者没有版本号的文件，不会自动覆盖。
 - 模组的文件夹里可以放 `manual.txt` 和 `manual-en.txt`，它们会加到 exe 的使用说明后面。
-- 玩家可以同时用几个一键启动版，它们不会删掉对方的模组。
+- 玩家可以同时用几个一键启动版，它们不会删掉对方的模组。如果玩家以前卸载过你的模组，新的 exe 会重新勾上它，并提醒玩家。
 
 [智能整理和刻面估价](https://github.com/lantijungh/abyssal-lapidary-mods)就是这样做的。
 

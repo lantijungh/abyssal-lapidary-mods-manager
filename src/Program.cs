@@ -14,8 +14,8 @@ using System.Windows;
 [assembly: AssemblyCompany(AbyssalLauncher.Signature.Partner + " × " + AbyssalLauncher.Signature.Author)]
 [assembly: AssemblyCopyright("© 2026 " + AbyssalLauncher.Signature.Partner + ", " + AbyssalLauncher.Signature.Author)]
 [assembly: AssemblyDescription("Installs, updates and manages mods for Abyssal Lapidary and starts the game")]
-[assembly: AssemblyVersion("2.1.0.0")]
-[assembly: AssemblyFileVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyFileVersion("2.2.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 namespace AbyssalLauncher
@@ -42,8 +42,9 @@ namespace AbyssalLauncher
                                     versions it does not know
   /import    <archive or folder> [game folder]
                                     add the mods in it: zip, 7z, rar, exe that can be read as an archive, pak, asi
-  /uninstall [game folder] [/with-ue4ss] [/all]
-                                    remove the mods built into this exe; /all removes every mod and UE4SS
+  /uninstall [game folder] [/with-ue4ss] [/all] [/force]
+                                    remove the mods built into this exe; /all removes every mod and UE4SS;
+                                    /force also while the All-in-One Mod holds the consumables at 999
   /pack      <zip or folder> <new exe> [/one-click]
                                     for authors: make a copy of this manager that offers your mods when it is opened;
                                     with /one-click they are built in and get installed when the player starts the game
@@ -91,9 +92,7 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
             var root = Payload.Mods.Count == 0 ? null : Game.Find();
             if (root == null) return false;
             var e = new Engine(root);
-            var states = Payload.Mods.ToDictionary(id => id, e.Mod);
-            App.Welcome(states.Values.Any(s => s != ModState.Missing));
-            return states.Any(s => App.Wanted(s.Key) && s.Value != ModState.Current && s.Value != ModState.Different);
+            return Payload.Mods.Where(id => App.IsNew || App.Wanted(id)).Select(e.Mod).Any(s => s != ModState.Current && s != ModState.Different);
         }
 
         // Brings the window that is already open to the front. Explorer can show a folder with the same name, so it has to be a window of WPF.
@@ -133,7 +132,14 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
             {
                 if (Game.IsRunning(root)) { Console.WriteLine("the game is running"); return 3; }
                 var force = flags.Contains("/force");
-                if (cmd == "/uninstall") e.Uninstall(flags.Contains("/all"), flags.Contains("/all") || flags.Contains("/with-ue4ss"));
+                var all = flags.Contains("/all");
+                if (cmd == "/uninstall" && !force && e.StacksLocked() && (all || Payload.Has(Engine.Stacks)))
+                {
+                    Console.WriteLine(Engine.StacksWarning(true));
+                    Console.WriteLine("nothing was removed; add /force to do it anyway");
+                    return 1;
+                }
+                if (cmd == "/uninstall") e.Uninstall(all, all || flags.Contains("/with-ue4ss"));
                 else if (import == null)
                     // C++ mods made for the UE4SS that is there decide against replacing it, unless it is asked for
                     e.Apply(Payload.Mods, force ? true : (bool?)null, force);

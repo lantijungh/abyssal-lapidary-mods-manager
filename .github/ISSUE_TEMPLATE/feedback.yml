@@ -1,0 +1,20 @@
+name: Feedback · 反馈
+description: A problem or an idea · 遇到的问题或建议
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese, both are fine. This page is public, so please leave out private information.
+        中文或英文都可以。这里是公开的，请不要写个人信息。
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, or what would you like? · 发生了什么，或者想要什么？
+      description: What you did, what you saw, and what you expected. Screenshots can be dropped here. · 你做了什么、看到了什么、本来应该怎样。截图可以直接拖进来。
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Version info · 版本信息
+      description: In the manager click "Feedback", then "Copy version info", and paste it here. · 在管理器里点「反馈和评价」，再点「复制版本信息」，贴在这里。

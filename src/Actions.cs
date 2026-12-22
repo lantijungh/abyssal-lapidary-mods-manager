@@ -56,7 +56,7 @@ namespace AbyssalLauncher
             var ctrl = with == ModifierKeys.Control;
             if (key == Key.Escape)
             {
-                if (asking != null) Answer(-1); else if (IsOpen("checks")) Panel(false); else if (search.Text != "") search.Text = ""; else if (selected != null) Select(null); else return false;
+                if (asking != null) Answer(-1); else if (IsOpen("checks")) Panel(false); else if (IsOpen("pages")) Pages(false); else if (search.Text != "") search.Text = ""; else if (selected != null) Select(null); else return false;
                 return true;
             }
             if (asking != null) return false;
@@ -227,8 +227,7 @@ namespace AbyssalLauncher
         async Task<bool> LeaveStacks(string id, bool remove)
         {
             if (id != Engine.Stacks || !engine.StacksLocked()) return true;
-            return await Ask(T("消耗品还锁定在 999"), T("综合模组的“无限消耗品”还开着。想恢复原来的数量，请先进游戏，按 C 打开图鉴，点宝石双锤图标，关掉“无限消耗品”并保存进度，再回来{0}。\n现在{0}的话，存档里的消耗品会停在 999。",
-                T(remove ? "卸载" : "停用").ToLowerInvariant()), remove ? "先不卸载" : "先不停用", remove ? "仍然卸载" : "仍然停用") == 1;
+            return await Ask(T("消耗品还锁定在 999"), Engine.StacksWarning(remove), remove ? "先不卸载" : "先不停用", remove ? "仍然卸载" : "仍然停用") == 1;
         }
 
         // at: the button under which the menu opens; null for the mouse
@@ -282,11 +281,8 @@ namespace AbyssalLauncher
             var name = NameOf(id);
             if (await Ask(T("卸载{0}？", name), T("文件会移到备份文件夹，存档不受影响。"), "卸载", "取消") != 0) return;
             var eng = engine;
-            await Work("正在卸载…", () => { var m = eng.Find(id); if (m != null) { Unwant(m); eng.Remove(m); } return Done(T("已卸载{0}", name), T("原文件在备份里")); }, "");
+            await Work("正在卸载…", () => { var m = eng.Find(id); if (m != null) eng.Remove(m); return Done(T("已卸载{0}", name), T("原文件在备份里")); }, "");
         }
-
-        // Another copy of the manager may have this mod built in and would install it again.
-        static void Unwant(Mod m) { foreach (var p in m.Parts.Where(p => Engine.KindOf(p) == Kind.Ue4ss)) App.Want(p, false); }
 
         // Back to the game without mods.
         async Task RemoveAll()
@@ -300,7 +296,7 @@ namespace AbyssalLauncher
             if (await Ask(q) != 0) return;
             var eng = engine;
             var runtime = q.Ticked(0);
-            await Work("正在卸载…", () => { foreach (var m in eng.Mods()) Unwant(m); foreach (var id in Payload.Mods) App.Want(id, false); eng.Uninstall(true, runtime); return Done(T(!runtime ? "已卸载模组" : all.Count > 0 ? "已卸载模组和 UE4SS" : "已卸载 UE4SS"), T("原文件在备份里")); }, "");
+            await Work("正在卸载…", () => { eng.Uninstall(true, runtime); return Done(T(!runtime ? "已卸载模组" : all.Count > 0 ? "已卸载模组和 UE4SS" : "已卸载 UE4SS"), T("原文件在备份里")); }, "");
         }
 
         // ---- load order ----
@@ -432,7 +428,7 @@ namespace AbyssalLauncher
         async void Dropped(string[] paths)
         {
             if (busy || asking != null) return;
-            Panel(false);
+            Panel(false); Pages(false);
             var first = Path.GetFullPath(paths[0]).TrimEnd('\\');
             var root = Game.Normalize(first);
             if (root != null && (Same(first, root) || Same(Path.GetDirectoryName(first), root))) await Use(root); // the game folder, or GCMC.exe in it
@@ -581,7 +577,7 @@ namespace AbyssalLauncher
 
         // Where the player wants the new file. A field, as are the next ones, so that a test can answer.
         Func<string, string> savePath;
-        Action<string> madeFile;
+        Action<string> madeFile, openPage, copyText;
         string AskPath(string name)
         {
             var d = new Microsoft.Win32.SaveFileDialog { Title = T("保存到"), FileName = name, Filter = (name.EndsWith(".exe") ? "Exe (*.exe)|*.exe" : "Zip (*.zip)|*.zip"), InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) };
@@ -598,6 +594,8 @@ namespace AbyssalLauncher
                 new Field { Label = T("介绍"), Value = About(m.Id, m.Meta), Tall = true }, new Field { Label = T("主页（可以不填）"), Value = m.Meta.Home } };
             var q = new Question { Title = T("打包分享{0}", m.Name), Buttons = new[] { "打包…", "取消" }, Form = fields.ToList(), Ticks = { new Tick { Text = T("做成一个 exe：里面带着管理器和 UE4SS，玩家双击就能装好"), On = true } } };
             q.Text.Add(T("会打包它现在的文件，包括你改过的设置。请只分享自己做的，或者作者允许转发的模组。"));
+            var common = eng.CommonFiles(m);
+            if (common.Count > 0) q.Text.Add(T("{0} 也会打包，但同一个文件夹里还有别的模组，它不一定属于这个模组。", L.List(common)));
             if (await Ask(q) != 0) return;
             var said = fields.Select(f => (f.Value ?? "").Trim()).ToList();
             if (said[0] == "") said[0] = m.Name;

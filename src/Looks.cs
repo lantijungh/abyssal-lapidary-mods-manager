@@ -161,6 +161,10 @@ namespace AbyssalLauncher
             }
         }
     }
+    // A page on the web, and one of the lines with them in the window for feedback.
+    public class Page { public string Text { get; set; } public string Address { get; set; } public string Tip { get; set; } }
+    public class Rated { public string Name { get; set; } public List<Page> Pages { get; set; } }
+
     public class Tick { public string Text { get; set; } public bool On { get; set; } }
     public class Field { public string Label { get; set; } public string Value { get; set; } public bool Tall { get; set; } }
 

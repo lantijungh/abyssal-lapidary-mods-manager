@@ -63,10 +63,10 @@ namespace AbyssalLauncher
         {
             this.autoPlay = autoPlay;
             this.open = open;
-            savePath = AskPath; madeFile = ShowFile;
+            savePath = AskPath; madeFile = ShowFile; openPage = Open; copyText = t => Clipboard.SetDataObject(t, true);
             string look;
             using (var r = new StreamReader(App.Resource("window.xaml"), Encoding.UTF8)) look = r.ReadToEnd();
-            Window = (Window)XamlReader.Parse(Regex.Replace(look, "(?<==\")[^\"]*[\\u3000-\\uffef][^\"]*(?=\")", m => T(m.Value)));
+            Window = (Window)XamlReader.Parse(Regex.Replace(look, "(?<==\")[^\"]*[\\u3000-\\uffef][^\"]*(?=\")", m => T(m.Value).Replace("\"", "&quot;")));
             Window.Title = App.Title;
             message = Get<TextBlock>("message");
             search = Get<TextBox>("search");
@@ -104,7 +104,12 @@ namespace AbyssalLauncher
             Click("saves", () => Do(BackUpSaves, false));
             Click("backups", () => { Directory.CreateDirectory(App.BackupDir); Open(App.BackupDir); });
             Click("log", () => { if (!File.Exists(App.LogFile)) App.Log("日志开始"); Edit(App.LogFile); });
-            Click("home", () => Open(App.Home));
+            Click("feedback", () => Pages(true));
+            Click("pagesClose", () => Pages(false));
+            Click("sayOnSteam", () => openPage(PageOf("Manager", "workshop").Replace("/?id=", "/comments/")));
+            Click("sayOnGitHub", () => openPage(App.Home + "/issues/new?template=feedback.yml"));
+            Click("copyVersions", CopyVersions);
+            Get<UIElement>("rated").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((s, e) => { try { openPage(((Page)((FrameworkElement)e.OriginalSource).DataContext).Address); } catch (Exception x) { Fail("操作没有完成", x); } }));
             Click("language", SwitchLanguage);
             Click("minimize", () => Window.WindowState = WindowState.Minimized);
             Click("maximize", () => Window.WindowState = Window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
@@ -240,15 +245,17 @@ namespace AbyssalLauncher
             else OfferBrought();
         }
 
+        List<string> back = new List<string>(); // mods that the player had uninstalled and that this exe would install again
         void Take(string root)
         {
             engine = new Engine(root);
-            App.Welcome(Payload.Mods.Any(id => engine.Mod(id) != ModState.Missing));
+            back = autoPlay ? new List<string>() : App.Welcome(Payload.Mods.Any(id => engine.Mod(id) != ModState.Missing)); // the shortcut does not ask, so it keeps to what was uninstalled
         }
 
         void Hint()
         {
             if (engine == null) Say(T("没有自动找到游戏。请点“更改…”选择游戏文件夹里的 GCMC.exe，或把游戏文件夹拖进来。"), Paint.Warn);
+            else if (back.Count > 0) Say(T("你以前卸载过{0}，这个一键启动版会重新装上。不想装就关掉它的开关。", L.List(back.Select(NameOf))), Paint.Warn);
             else Say(T("你只管导入模组，UE4SS、前置、重复和冲突由管理器来检查。"));
         }
 
@@ -555,6 +562,42 @@ namespace AbyssalLauncher
         {
             Visible("checks", open);
             if (open) Window.Dispatcher.BeginInvoke(new Action(() => Get<Button>("checkClose").Focus()), DispatcherPriority.Input);
+        }
+
+        // ---- feedback ----
+
+        static string PageOf(string mod, string site) { return Known.Of("page").First(l => l[1] == mod && l[2] == site)[3]; }
+
+        void Pages(bool open)
+        {
+            Visible("pages", open);
+            if (!open) return;
+            Get<Button>("copyVersions").Content = T("复制版本信息");
+            Get<ItemsControl>("rated").ItemsSource = Known.Of("page").GroupBy(l => l[1]).Where(g => g.Key == "Manager" || cards.Any(c => c.Id == g.Key)).Select(g => new Rated { Name = g.Key == "Manager" ? App.Title : NameOf(g.Key), Pages = g.Select(l => l[2] == "workshop"
+                ? new Page { Text = T("创意工坊点赞"), Tip = T("在 Steam 创意工坊点赞、收藏或留言"), Address = l[3] } : new Page { Text = T("GitHub 点星标"), Tip = T("项目主页：新版本、源码和星标"), Address = l[3] }).ToList() }).ToList();
+            Window.Dispatcher.BeginInvoke(new Action(() => Get<Button>("pagesClose").Focus()), DispatcherPriority.Input);
+        }
+
+        void CopyVersions()
+        {
+            var done = true;
+            try { copyText(Versions()); } catch (ExternalException) { done = false; } // another program holds the clipboard
+            Get<Button>("copyVersions").Content = T(done ? "已复制，去贴上吧" : "没有复制成功，再点一次");
+        }
+
+        // What helps to find the cause of a problem. No paths and nothing about the player.
+        string Versions()
+        {
+            var text = new List<string> { App.Title + " v" + App.Version + (Payload.Mods.Count > 0 ? T("（一键启动版：{0}）", L.List(Payload.Mods.Select(Engine.NameOf))) : ""), "Windows " + Environment.OSVersion.Version };
+            if (engine == null) { text.Add(T("没有找到游戏")); return string.Join("\r\n", text); }
+            text.Add(T("游戏：{0}", Get<TextBlock>("gameFact").Text));
+            string state = Get<TextBlock>("runtimeFact").Text, name = facts.RuntimeName, full = facts.RuntimeFull;
+            text.Add(T("UE4SS：{0}", string.IsNullOrEmpty(name) ? state : state.StartsWith(name) ? full + state.Substring(name.Length) : full + " · " + state));
+            text.Add(T("模组：{0}", cards.Any(c => c.Installed) ? "" : T("没有")).TrimEnd());
+            text.AddRange(cards.Where(c => c.Installed).Select(c => "- " + (c.Name + " " + c.Version).TrimEnd() + " [" + string.Join(" + ", c.Mod.Parts) + "] " + c.State));
+            if (facts.Findings == null) text.Add(T("没有检查成功"));
+            else if (facts.Findings.Count > 0) { text.Add(T("检查：")); text.AddRange(facts.Findings.Select(f => "- " + f.Title)); }
+            return string.Join("\r\n", text);
         }
 
         // ---- questions ----

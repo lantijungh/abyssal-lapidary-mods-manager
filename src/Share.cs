@@ -116,7 +116,7 @@ namespace AbyssalLauncher
             var found = new[] { n + ".lua", n + "/" + n + ".lua" }.Select(f => ModsRel + "shared/" + f).FirstOrDefault(Has);
             if (found == null || Payload.Files.ContainsKey(found)) return new string[0];
             var top = found.Substring((ModsRel + "shared/").Length).Split('/')[0];
-            return top.EndsWith(".lua", StringComparison.OrdinalIgnoreCase) ? new[] { found } : Under(ModsRel + "shared/" + top + "/").Select(f => ModsRel + "shared/" + top + "/" + f);
+            return top.EndsWith(".lua", StringComparison.OrdinalIgnoreCase) ? new[] { found } : FilesUnder(ModsRel + "shared/" + top + "/").Select(f => ModsRel + "shared/" + top + "/" + f);
         }
 
         // Keeps what the player wrote about a mod, so that the window shows it too.

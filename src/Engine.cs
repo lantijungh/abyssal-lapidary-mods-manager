@@ -32,7 +32,8 @@ namespace AbyssalLauncher
 
         public readonly string Root, Win64;
         string backup;
-        readonly HashSet<string> fresh = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // files that this action has made, so there is nothing to keep
+        readonly HashSet<string> ours = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // files as this action has written them, so there is nothing to keep
+        readonly List<string[]> moves = new List<string[]>(); // from where to where this action has moved files and folders of the player
 
         public Engine(string root) { Root = root; Win64 = Path.Combine(root, @"GCMC\Binaries\Win64"); }
 
@@ -269,31 +270,58 @@ namespace AbyssalLauncher
         // This mod sets the consumables in the save to 999, and keeps the real numbers in a file as long as they are.
         public const string Stacks = "DailyAuction";
         public bool StacksLocked() { var f = ModsRel + Stacks + "/infinite_stacks.txt"; return Has(f) && new FileInfo(Full(f)).Length > 2; }
+        // It puts the real numbers back only from inside the game.
+        public static string StacksWarning(bool remove)
+        {
+            return L.T("综合模组的“无限消耗品”还开着。想恢复原来的数量，请先进游戏，按 C 打开图鉴，点宝石双锤图标，关掉“无限消耗品”并保存进度，再回来{0}。\n现在{0}的话，存档里的消耗品会停在 999。", L.T(remove ? "卸载" : "停用").ToLowerInvariant());
+        }
 
         // ---- changes ----
 
         // Each action of the player gets its own backup folder.
-        public void NewBackup() { backup = null; fresh.Clear(); }
+        public void NewBackup() { backup = null; ours.Clear(); moves.Clear(); }
 
-        // Copies a file there as it was before the action. The backup is laid out like the game folder. name: what the file is called there, if not the same.
-        void Keep(string rel, string name = null)
+        static bool Under(string path, string top) { return App.Same(path, top) || path.StartsWith(top + "\\", StringComparison.OrdinalIgnoreCase); }
+
+        // Copies a file there as it was before the action, and under the name it had then: the backup is laid out like the game folder.
+        void Keep(string rel)
         {
+            var file = Full(rel);
+            if (ours.Contains(file)) return;
+            var was = file;
+            foreach (var m in Enumerable.Reverse(moves)) if (Under(was, m[1])) was = m[0] + was.Substring(m[1].Length);
             if (backup == null)
             {
                 backup = App.NewFolder(App.BackupDir);
                 App.Log("备份到 {0}", backup);
             }
-            var p = Path.GetFullPath(Path.Combine(backup, @"GCMC\Binaries\Win64", (name ?? rel).Replace('/', '\\')));
-            if (File.Exists(p)) return;
+            var first = Path.Combine(backup, was.Substring(Path.GetFullPath(Root).TrimEnd('\\').Length + 1));
+            var p = first;
+            for (var i = 2; File.Exists(p); i++) { if (Equal(file, p)) return; p = first + "." + i; } // never takes another file for this one
             Directory.CreateDirectory(Path.GetDirectoryName(p));
-            File.Copy(Full(rel), p);
+            File.Copy(file, p);
+        }
+        static bool Equal(string a, string b)
+        {
+            if (new FileInfo(a).Length != new FileInfo(b).Length) return false;
+            using (var x = Shared(a)) using (var y = Shared(b)) return Payload.Hash(x) == Payload.Hash(y);
+        }
+
+        // Renames a file or a folder. There must be nothing under the new name.
+        void Move(string from, string to)
+        {
+            from = Full(from).TrimEnd('\\'); to = Full(to).TrimEnd('\\');
+            Directory.CreateDirectory(Path.GetDirectoryName(to));
+            if (Directory.Exists(from)) Directory.Move(from, to); else File.Move(from, to);
+            moves.Add(new[] { from, to });
+            foreach (var f in ours.Where(f => Under(f, from)).ToList()) { ours.Remove(f); ours.Add(to + f.Substring(from.Length)); }
         }
 
         void Write(string rel, byte[] data)
         {
             var path = Full(rel);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            if (!File.Exists(path)) fresh.Add(path); else if (!fresh.Contains(path)) Keep(rel);
+            if (File.Exists(path)) Keep(rel);
             var tmp = path + ".launcher-new";
             File.WriteAllBytes(tmp, data);
             try
@@ -304,20 +332,22 @@ namespace AbyssalLauncher
                     catch (IOException) { File.Copy(tmp, path, true); File.Delete(tmp); } // not every drive can swap files
             }
             catch { File.Delete(tmp); throw; }
+            ours.Add(path);
             App.Log("写入 {0}", rel);
         }
 
-        void MoveToBackup(string rel, string name = null)
+        void MoveToBackup(string rel)
         {
             if (!Has(rel)) return;
-            Keep(rel, name);
+            Keep(rel);
             File.Delete(Full(rel));
+            ours.Remove(Full(rel));
             App.Log("移到备份 {0}", rel);
         }
         void MoveAllToBackup(string dir)
         {
             if (!Directory.Exists(Full(dir))) return;
-            foreach (var f in Under(dir).ToList()) MoveToBackup(dir.TrimEnd('/') + "/" + f);
+            foreach (var f in FilesUnder(dir).ToList()) MoveToBackup(dir.TrimEnd('/') + "/" + f);
             RemoveEmpty(Full(dir));
         }
 
@@ -339,22 +369,24 @@ namespace AbyssalLauncher
             else if (st == RuntimeState.Missing || st == RuntimeState.Broken) { InstallRuntime(false); done.Add(L.T(st == RuntimeState.Missing ? "已安装 UE4SS" : "已补全 UE4SS")); }
             else foreach (var f in RuntimeFiles().Where(f => In("shared/", f) && !Has(f)).ToList()) Write(f, Payload.Files[f]); // libraries that mods count on
             if (!HasSpare()) return done;
-            var found = Tidy();
+            var twice = new List<string>();
+            var found = Tidy(twice);
             done.Add(found.Count == 0 ? L.T("已清理重复的 UE4SS") : L.T("已清理重复的 UE4SS，里面的 {0} 已移到正确的位置", L.List(found)));
+            if (twice.Count > 0) done.Add(L.T("{0} 有两份，保留了正在用的，另一份在备份里", L.List(twice)));
             return done;
         }
 
-        // Takes the player's mods out of a second UE4SS and moves the rest of it to the backup.
-        List<string> Tidy()
+        // Takes the player's mods out of a second UE4SS and moves the rest of it to the backup. twice: gets the mods that the first one has as well
+        List<string> Tidy(List<string> twice)
         {
             var found = new List<string>();
             foreach (var at in Spare.Where(IsSpare).ToList())
             {
                 var list = new ModList(Has(at + "Mods/mods.txt") ? Bytes(Full(at + "Mods/mods.txt")) : new byte[0]);
-                foreach (var d in ModFolders(at + "Mods").Where(d => !Directory.Exists(FolderOf(d.Name))).ToList())
+                foreach (var name in ModFolders(at + "Mods").Select(d => d.Name).ToList())
                 {
-                    var name = d.Name;
-                    Directory.Move(d.FullName, FolderOf(name));
+                    if (Directory.Exists(FolderOf(name))) { twice.Add(name); continue; }
+                    Move(at + "Mods/" + name, ModsRel + name);
                     App.Log("移动 {0}", at + "Mods/" + name);
                     if (list.On(Stem(name))) SetEnabled(name, true);
                     found.Add(name);
@@ -434,10 +466,10 @@ namespace AbyssalLauncher
             App.Log("移除 {0}", id);
         }
 
-        // The mods built into this exe; all other mods and UE4SS only if wanted.
+        // The mods built into this exe; all other mods and UE4SS only if wanted. Another copy of the manager may have one of them built in, so the choice is written down.
         public void Uninstall(bool alsoOthers, bool alsoRuntime)
         {
-            foreach (var id in Payload.Mods) Remove(id);
+            foreach (var id in Payload.Mods) { App.Want(id, false); Remove(id); }
             if (alsoOthers) foreach (var m in Mods()) Remove(m);
             if (!alsoRuntime) return;
             var others = OtherMods().Count > 0; // they need their lists when UE4SS comes back

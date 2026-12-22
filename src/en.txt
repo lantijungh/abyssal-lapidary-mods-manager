@@ -143,8 +143,92 @@ Backups
 查看日志
 Log
 
-项目主页：新版本和反馈
-Project page: new versions and feedback
+反馈和评价
+Feedback
+
+说说遇到的问题、给个评价，或者看看有没有新版本
+Report a problem, rate the manager or look for a new version
+
+遇到问题，或者有建议
+A problem or an idea
+
+写下你做了什么、看到了什么。贴上版本信息，更容易找到原因。
+Write what you did and what you saw. With the version info it is easier to find the cause.
+
+在创意工坊留言
+Comment on Steam Workshop
+
+用 Steam 账号就行
+You only need your Steam account
+
+在 GitHub 上反馈
+Report on GitHub
+
+需要 GitHub 账号，可以附上截图和日志
+Needs a GitHub account. You can add screenshots and the log
+
+复制版本信息
+Copy version info
+
+已复制，去贴上吧
+Copied, now paste it
+
+没有复制成功，再点一次
+Not copied, click again
+
+版本信息里只有管理器、Windows、游戏、UE4SS 和模组的版本，还有冲突检查的结果，没有文件路径和个人信息。
+The version info names the versions of the manager, Windows, the game, UE4SS and your mods, and the conflicts that were found. There are no paths and nothing about you in it.
+
+觉得好用，就给个评价
+If you like it, please rate it
+
+创意工坊点赞
+Rate on Workshop
+
+在 Steam 创意工坊点赞、收藏或留言
+Rate it, add it to your favorites or leave a comment on the Steam Workshop
+
+GitHub 点星标
+Star on GitHub
+
+项目主页：新版本、源码和星标
+Project page: new versions, source code and stars
+
+别的模组请找它们的作者：在列表里点开模组，再点“主页”。
+For other mods, please ask their authors: click the mod in the list, then "Website".
+
+这些按钮只是打开网页。管理器自己不联网，也不会上传任何东西。
+These buttons only open web pages. The manager itself does not go online and sends nothing.
+
+（一键启动版：{0}）
+ (one-click version: {0})
+
+没有找到游戏
+The game was not found
+
+游戏：{0}
+Game: {0}
+
+UE4SS：{0}
+UE4SS: {0}
+
+模组：{0}
+Mods: {0}
+
+没有
+none
+
+检查：
+Check:
+
+你以前卸载过{0}，这个一键启动版会重新装上。不想装就关掉它的开关。
+You uninstalled {0} before, and this one-click version will install it again. If you do not want that, switch it off.
+
+{0} 有两份，保留了正在用的，另一份在备份里
+There were two copies of {0}. The one in use stays, the other one is in the backup
+
+{0} 也会打包，但同一个文件夹里还有别的模组，它不一定属于这个模组。
+{0} is packed too, but there are other mods in the same folder, so it may not belong to this one.
 
 全部卸载…
 Uninstall all…
