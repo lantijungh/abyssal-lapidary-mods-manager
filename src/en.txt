@@ -36,6 +36,45 @@ Sleep at any time, previews for the steles and for facet affixes
 在刻面台按 F6 打开 3D 车床
 Press F6 at the Gem Faceting Table to open a 3D lathe
 
+轻量优化
+QoL Tweaks (Light)
+
+随时睡觉、辐光升级锁定、催化和活化刻面预测
+Sleep at any time, locked radiance upgrades, previews for catalysis and activated facets
+
+抛光石强化
+Better Whetstone
+
+磨刀石可以把表面损伤修到 0
+The whetstone can repair surface damage down to 0
+
+手电照到什么矿
+Ore Torch
+
+用一个小窗显示手电照到的矿石
+A small window shows the ores your flashlight finds
+
+重新锁定手电，换手电或换矿石后按
+Lock on to the flashlight again
+
+它会在进游戏后另开一个 PowerShell 小窗，读取游戏的内存来显示结果。点一下小窗再按 Esc 就能关掉。
+In the game it opens a small PowerShell window of its own, which reads the memory of the game to show the result. Click that window and press Esc to close it.
+
+拍卖对手预测
+Auction Rival Forecast
+
+用一个小窗显示拍卖对手可能出到的价钱
+A small window shows how high your rivals may bid
+
+它会在进游戏后另开一个 PowerShell 小窗，读取游戏的内存来显示结果。
+In the game it opens a small PowerShell window of its own, which reads the memory of the game to show the result.
+
+酸液不伤宝石
+Acid Does Not Harm Gems
+
+酸液修复宝石
+Acid Repairs Gems
+
 首饰属性无上限
 Unlimited Jewelry Stats
 
@@ -386,8 +425,8 @@ Description
 主页（可以不填）
 Website (optional)
 
-做成一个 exe：里面带着管理器和 UE4SS，玩家双击就能装好
-Make one exe with the manager and UE4SS in it, which players just double-click
+连管理器和 UE4SS 一起打包：玩家解压后打开管理器就能装好
+Add the manager and UE4SS: players unpack it, open the manager and are done
 
 打包…
 Pack…
@@ -395,8 +434,8 @@ Pack…
 保存到
 Save as
 
-{0} 安装包.exe
-{0} Installer.exe
+{0} 安装包
+{0} Installer
 
 正在打包…
 Packing…
@@ -856,9 +895,6 @@ Switch
 正在更换 UE4SS…
 Switching UE4SS…
 
-还缺少前置 {0}，没有它，{1} 可能无法运行。之后请把它也导入。
-Not there yet: {0}. {1} may not run without it. Please import that too.
-
 里面自带的 UE4SS 不用装，管理器会装好 v4.0.0。
 The UE4SS in the package is not needed. The manager installs v4.0.0.
 
@@ -943,12 +979,6 @@ Goes from v{0} to v{1}
 同一个模组的另一种版本，只能选一个
 The same mod in another form. Only one of them can be used
 
-{0} 里没有认得出的模组。管理器能装 UE4SS、BaseMod、pak 和 asi 模组
-There is no mod in {0} that the manager knows. It can install UE4SS, BaseMod, pak and asi mods
-
-{0} 是安装程序，读不出里面的模组。管理器不会运行它，请找这个模组的压缩包版本
-{0} is an installer, and the mod in it cannot be read. The manager does not run it. Please look for an archive of the mod
-
 {0} 是这个管理器，不用导入
 {0} is this manager, so there is nothing to import
 
@@ -961,7 +991,7 @@ Could not check
 1 problem, click to fix
 
 {0} 个问题，点这里处理
-{0} problems, click to fix
+{0} problems, fix them
 
 没有冲突 · 1 条提示
 No conflicts · 1 hint
@@ -1089,20 +1119,23 @@ Right arrow
 下方向键
 Down arrow
 
-检查了 {0} 个启用的模组：按键、改动的游戏功能和文件、重复安装、缺少的前置，以及和 UE4SS 是否匹配。
-Enabled mods checked: {0}. Looked at their keys, the game functions and files they change, double installs, missing requirements and whether they fit this UE4SS.
-
 {0} 的代码在 dll 里，查不到它用哪些按键。
 The code of {0} is in a dll, so its keys cannot be read.
 
 少了 {0}。请重新导入这个模组。
 Missing: {0}. Please import the mod again.
 
-加载 asi 的 dll
-an asi loader
+安装 {0}？
+Install {0}?
 
-asi 插件要靠 version.dll 这样的加载器才能运行，它一般和插件放在同一个压缩包里。请把整个压缩包导入。
-An asi plugin only runs with a loader such as version.dll, which usually comes in the same archive. Please import the whole archive.
+已装的 asi 插件要靠它才能运行。
+The asi plugins that are installed need it to run.
+
+安装
+Install
+
+打开下载页
+Open the download page
 
 {0} 需要 {1}，它现在是停用的
 {0} needs {1}, which is disabled
@@ -1174,3 +1207,279 @@ Command line failed: {0}
 
 出错：{0}
 Error: {0}
+
+# ---- finding what is missing ----
+
+正在找 {0}…
+Looking for {0}…
+
+没有找到 {0}
+{0} was not found
+
+看过了下载文件夹、桌面和创意工坊文件夹。请先下载它的压缩包，再拖进窗口。
+The manager looked in your Downloads folder, on the desktop and in the Workshop folder. Please download its archive first, then drag it into the window.
+
+知道了
+OK
+
+前置，在“{0}”里找到
+Required, found in "{0}"
+
+{0}（在“{1}”里找到）
+{0} (found in "{1}")
+
+还缺少前置 {0}，没有它，{1} 可能无法运行。下载文件夹和桌面里也没有找到。请下载它，之后也导入。
+{0} is still missing. Without it, {1} may not work. It is not in your Downloads folder or on the desktop either. Please download it and import it too.
+
+会一起装好前置 {0}。
+This will also be installed, as it is required: {0}.
+
+asi 插件要靠这个加载器才能运行。请从作者 ThirteenAG 的页面下载 Ultimate-ASI-Loader_x64.zip，不用解压，再点“帮我找”，或者拖进窗口。
+asi plugins need this loader to run. Download Ultimate-ASI-Loader_x64.zip from the page of its author ThirteenAG. Do not unpack it. Then click "Find … for me", or drop it on the window.
+
+已装好加载 asi 的 dll
+The dll that loads asi plugins is installed
+
+装不了加载 asi 的 dll，它能用的文件名都被别的程序占用了
+The dll that loads asi plugins cannot be installed: other programs use all file names it could have
+
+会换掉 {0}：它们都要用 {1}，只能装一个
+Replaces {0}: both need {1}, so only one can be installed
+
+和 {0} 都要用 {1}，只能装一个
+{0} needs {1} too, so only one can be installed
+
+{0} 里没有认得出的模组。管理器能装 UE4SS、BaseMod、pak、asi 和 dll 模组
+No known kind of mod was found in {0}. The manager can install UE4SS, BaseMod, pak, asi and dll mods
+
+{0} 是安装程序或单独的工具，读不出里面的模组。管理器不会运行它。请找压缩包版本，或者自己运行它，它装进游戏的模组管理器会认出来
+{0} is an installer or a program of its own, and the mods in it cannot be read. The manager does not run it. Look for an archive of the mod, or run it yourself: the manager recognizes the mods it adds to the game
+
+{0} 里只有加载 asi 的 dll，还没有模组需要它。导入 asi 模组时，管理器会自己来找它
+{0} only holds a dll that loads asi plugins, and no mod needs it yet. When you import an asi mod, the manager looks for it by itself
+
+# ---- what went wrong ----
+
+UE4SS 上次没有启动成功
+UE4SS did not start the last time
+
+所以需要它的模组都不会起作用。这种情况常见于游戏更新以后：管理器带的 UE4SS 还不认识新版本。看看管理器有没有新版本；想先玩，就停用全部模组。
+So none of the mods that need it work. This often happens after an update of the game, when UE4SS does not know the new version yet. See if there is a new version of the manager. To play right now, switch all mods off.
+
+{0} 上次没有加载成功
+{0} did not load the last time
+
+{0} 上次运行时报错
+{0} reported an error in the last run
+
+{0} 上次运行时报错 {1} 次
+{0} reported {1} errors in the last run
+
+如果它一切正常，可以不管。
+If it works well, you can ignore this.
+
+日志里写的是：{0}
+The log says: {0}
+
+上次没有加载成功
+did not load the last time
+
+上次启动时没有加载 {0}
+{0} was not loaded at the last start
+
+UE4SS 的日志里没有它的名字。先停用再启用一次，还不行就重新导入。
+Its name is not in the log of UE4SS. Switch it off and on again. If that does not help, import it again.
+
+上次没有加载
+not loaded the last time
+
+游戏上次没有正常退出
+The game did not close normally the last time
+
+日志没有写完。如果是你自己强行关掉的，可以不管。如果是闪退，可以逐个排查是哪个模组。
+The log ends early. If you ended the game by force, you can ignore this. If it crashed, you can find out step by step which mod causes it.
+
+游戏上次闪退了，可能是 {0}
+The game crashed the last time, maybe because of {0}
+
+游戏上次闪退了
+The game crashed the last time
+
+刚启动就闪退了。
+It crashed right after the start.
+
+玩了 {0} 分钟后闪退。
+It crashed after {0} minutes.
+
+闪退就发生在 {0} 的代码里。先停用它试试。
+The crash happened in the code of {0}. Try switching it off first.
+
+闪退时 {0} 的代码正在运行。先停用它试试。
+Code of {0} was running when it crashed. Try switching it off first.
+
+记录里写着内存或显存不够，不一定是模组的问题。关掉别的程序，或者调低画质再试。
+The crash record says that there was not enough memory. This need not be the fault of a mod. Close other programs or lower the graphics settings, then try again.
+
+记录里写着显卡没有响应，不一定是模组的问题。更新显卡驱动，或者调低画质再试。
+The crash record says that the graphics card stopped responding. This need not be the fault of a mod. Update its driver or lower the graphics settings, then try again.
+
+当时正在运行某个 Lua 模组的代码，但是记录里没有写是哪一个。
+Code of a Lua mod was running, but the record does not say which one.
+
+记录里没有看到模组的代码，也可能和模组无关。
+The record shows no code of a mod, so mods may have nothing to do with it.
+
+上次闪退时正在运行
+was running at the last crash
+
+它需要的 {0} 没有装。看看它的下载页面要求什么，把那个压缩包也导入。
+It needs {0}, which is not installed. See what its download page asks for and import that too.
+
+它的脚本读不出来，可能下载时坏了。重新下载，再导入一次。
+Its script cannot be read. The download may be damaged. Download it again and import it once more.
+
+它要用的东西在游戏里没有找到，多半是还没有适配现在的游戏版本。看看作者有没有更新。
+Something it uses is not in the game. Most likely it does not support this version of the game yet. See if its author has an update.
+
+它的 dll 加载不了，可能缺少别的前置，也可能不支持现在的 UE4SS。看看它的下载页面要求什么。
+Its dll cannot be loaded. It may need something else, or it does not support this UE4SS. See what its download page asks for.
+
+可以把这条告诉它的作者。
+You can tell its author about this.
+
+已导入并启用 {0} 个模组
+Imported and enabled {0} mods
+
+已停用 · 启动时恢复
+Off · put back at the start
+
+管理器旁边的 UE4SS 文件夹不完整，少了 {0}。↵↵请先把下载的 zip 全部解压，再打开解压出来的文件夹里的管理器。只把 exe 拿出来不行。↵↵已经解压过的话，可能有文件被杀毒软件移走了，请重新下载。
+The UE4SS folder beside the manager is not complete: {0} is missing.↵↵Please unpack the whole zip first, then open the manager in the folder you get. The exe alone is not enough.↵↵If you have unpacked it already, an antivirus program may have removed a file. Please download it again.
+
+帮我找 {0}
+Find {0} for me
+
+重新导入
+Import again
+
+不用管它
+Ignore it
+
+已复制
+Copied
+
+复制给作者
+Copy for the author
+
+检查了 {0} 个启用的模组：按键、改动的游戏功能和文件、重复安装、缺少的前置、和 UE4SS 是否匹配，还有上次运行的日志和闪退记录。
+Checked {0} active mods: keys, changed game functions and files, duplicates, missing requirements, whether they match UE4SS, and the log and crash records of the last run.
+
+游戏刚才闪退了。点“检查”看看可能的原因。
+The game has just crashed. Click the check for possible reasons.
+
+# ---- finding the mod behind a problem ----
+
+逐步排查
+Step-by-step search
+
+不知道是哪个模组的问题？逐步排查
+Not sure which mod it is? Find it step by step
+
+游戏打不开、闪退或者不对劲时，分几次停用一部分模组，找出是哪一个
+When the game does not start, crashes or acts up: switches some mods off at a time to find the one that causes it
+
+开始
+Start
+
+游戏打不开、闪退或者不对劲，又不知道是哪个模组的时候用它。
+For when the game does not start, crashes or acts up and you do not know which mod causes it.
+
+管理器每次只开一部分模组。你进游戏看看问题还在不在，退出后回来选一下。现在开着 {0} 个模组，最多试 {1} 次，最后可以恢复原样。
+The manager leaves only some of the mods on. You start the game, see if the problem is still there, close it and tell the manager. {0} mods are on now, so it takes {1} tries at most. In the end everything can be put back as it was.
+
+排查时尽量不要保存进度：模组停用后，它加进存档的东西可能会消失。
+Better not save your progress while searching: things that a mod added to the save may disappear while it is off.
+
+排查完了，点这里看结果
+Search done: see the result
+
+正在排查，点这里继续
+Searching, click to go on
+
+排查时先不要导入模组，也不要自己开关它们。
+Please do not import mods or switch them yourself during the search.
+
+游戏已退出，问题还在吗？
+The game is closed. Is the problem still there?
+
+第 {0} 次，最多还要试 {1} 次
+Try {0}, at most {1} more to go
+
+现在只开着 {0}。
+Only these are on now: {0}.
+
+现在一个模组都没开，只有 UE4SS。
+No mod is on now, only UE4SS.
+
+现在模组和 UE4SS 都停着。
+All mods and UE4SS are off now.
+
+进游戏，做出问题时做的事，退出后回来选。
+Start the game, do what you did when the problem came up, close it, then choose here.
+
+管理器看到刚才又闪退了。
+The manager saw that it crashed again.
+
+启动游戏
+Start the game
+
+问题还在
+Problem is still there
+
+没有问题了
+No problem now
+
+停止排查，恢复原样
+Stop and put everything back
+
+不是模组的问题
+It is not the mods
+
+模组全停用以后还是一样。可以让 Steam 检查一遍游戏文件，或者更新显卡驱动。
+The problem is there with all mods off. You can let Steam check the files of the game, or update the driver of your graphics card.
+
+让 Steam 检查游戏文件
+Let Steam check the game files
+
+问题出在 UE4SS
+UE4SS causes the problem
+
+只有 UE4SS、不开模组也有问题。可能是游戏更新后它还不认识新版本。看看管理器有没有新版本；想先玩，就让模组都停着。
+The problem is there with UE4SS alone, without any mod. Maybe the game was updated and UE4SS does not know the new version yet. See if there is a new version of the manager. To play right now, leave the mods off.
+
+让模组都停着
+Leave the mods off
+
+模组都停着，想再打开它们，点“恢复”
+The mods stay off. To switch them on again, click the button that resumes them
+
+找到了：{0}
+Found: {0}
+
+不开它就正常，一开它就有问题。
+Without it all is well, with it the problem is there.
+
+也可能是它和 {0} 一起开才会这样。
+It may also take both it and {0} to cause this.
+
+停用它，恢复其他模组
+Switch it off, put the others back
+
+恢复原样
+Put everything back
+
+已停用{0}，其他模组已恢复
+{0} is off, the other mods are on again
+
+已恢复原样
+Everything is as it was before

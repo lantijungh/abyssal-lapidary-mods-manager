@@ -3,15 +3,16 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Text;
 
 namespace AbyssalLauncher
 {
-    // Packs a mod for other players: as a zip laid out like the game folder with a mod.json in it, or as a copy of this manager that carries
-    // such a zip at its end and offers the mod when it is opened. With the file built-in.txt in the zip the mods belong to that copy: it installs
-    // them at the start without a question, see Payload.
+    // Packs a mod for other players: as a zip laid out like the game folder with a mod.json in it, or together with this manager and UE4SS. Then the zip
+    // has one folder with the exe, everything else lies beside it as plain files, and the mod is in "mods", from where it is offered, or in "built-in",
+    // from where it is installed at the start without a question, see Payload.
     static class Share
     {
-        // The zip at the end of a file; null without one.
+        // The zip at the end of an exe that was made by the manager up to v2.2.0; null without one.
         public static byte[] Carried(Stream s)
         {
             const int last = 22; // the record that ends every zip
@@ -42,22 +43,28 @@ namespace AbyssalLauncher
             }
         }
 
-        // path ends with .exe for a copy of the manager with the mods in it, else it gets the zip alone.
+        // The manager and UE4SS with these mods. place: "mods/<name>" or "built-in"; name: of the folder in the zip.
+        public static byte[] WithManager(string name, string place, IEnumerable<KeyValuePair<string, byte[]>> mods)
+        {
+            var files = new List<KeyValuePair<string, byte[]>>();
+            Action<string, byte[]> add = (f, b) => files.Add(new KeyValuePair<string, byte[]>(name + "/" + f, b));
+            add("AbyssalLapidaryModsManager.exe", File.ReadAllBytes(App.Exe));
+            foreach (var t in new[] { new[] { "使用说明.txt", "manual.txt" }, new[] { "Manual.txt", "manual-en.txt" } })
+                using (var s = new StreamReader(App.Resource(t[1])))
+                    add(t[0], new UTF8Encoding(true).GetPreamble().Concat(new UTF8Encoding(false).GetBytes(s.ReadToEnd() + string.Concat(mods.Where(f => f.Key.EndsWith("/" + t[1])).Select(f => "\r\n\r\n" + Meta.Text(f.Value).Replace("\r\n", "\n").Replace("\n", "\r\n"))))).ToArray());
+            var license = Path.Combine(App.Dir, "LICENSE.txt");
+            if (File.Exists(license)) add("LICENSE.txt", File.ReadAllBytes(license));
+            foreach (var f in Engine.RuntimeFiles()) add("UE4SS/" + f, Payload.Files[f]);
+            foreach (var f in mods) add(place + "/" + f.Key, f.Value);
+            return Zip(files);
+        }
+
         public static void Save(string path, byte[] zip)
         {
             var tmp = path + ".new";
             try
             {
-                using (var to = File.Create(tmp))
-                {
-                    if (path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                        using (var me = File.OpenRead(App.Exe))
-                        {
-                            var other = Carried(me); // the mods this copy itself was made for
-                            to.Write(Read(me, 0, (int)me.Length - (other == null ? 0 : other.Length)), 0, (int)me.Length - (other == null ? 0 : other.Length));
-                        }
-                    to.Write(zip, 0, zip.Length);
-                }
+                File.WriteAllBytes(tmp, zip);
                 if (File.Exists(path)) File.Delete(path);
                 File.Move(tmp, path);
             }
@@ -71,6 +78,7 @@ namespace AbyssalLauncher
         public Dictionary<string, byte[]> FilesFor(Mod m, Meta meta)
         {
             var files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+            if (meta.Id == "" && KindOf(m.Id) == Kind.Files) meta.Id = Bare(m.Id); // nothing else in the package tells it
             files["mod.json"] = meta.Write();
             var icon = IconOf(m);
             if (icon != null) files["icon.png"] = icon;
@@ -89,8 +97,8 @@ namespace AbyssalLauncher
             }
             return files;
         }
-        // The zip for a copy of the manager with these mods built in. list: which released versions they may replace, see Payload.
-        public static byte[] ZipBuiltIn(Package p, byte[] list)
+        // The files for the folder built-in. list: which released versions the mods may replace, see Payload.
+        public static Dictionary<string, byte[]> BuiltInFiles(Package p, byte[] list)
         {
             var files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase) { { Payload.List, list } };
             foreach (var m in p.Mods.Select(m => m.Parts[0]))
@@ -99,7 +107,7 @@ namespace AbyssalLauncher
                 files[Packed(Flag(m.Id))] = FlagText;
             }
             foreach (var f in p.Shared) files[Packed(ModsRel + "shared/" + f.Key)] = f.Value;
-            return Share.Zip(files);
+            return files;
         }
         static string Packed(string rel) { return rel.StartsWith("../../") ? "GCMC/" + rel.Substring(6) : "GCMC/Binaries/Win64/" + rel; }
 

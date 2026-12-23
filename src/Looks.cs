@@ -69,7 +69,7 @@ namespace AbyssalLauncher
     {
         public event PropertyChangedEventHandler PropertyChanged;
         internal Mod Mod;                      // null when it is not installed
-        internal bool BuiltIn;                 // into this exe
+        internal bool BuiltIn;                 // belongs to this copy
         internal ModState Now;
         internal bool NeedsUe4ss;
         internal byte[] Picture;               // its own icon
@@ -131,10 +131,10 @@ namespace AbyssalLauncher
     }
     public class Fix
     {
-        public string Id { get; set; }
         public string Text { get; set; }
-        public bool On { get; set; }
         public bool Free { get; set; }
+        internal System.Func<System.Threading.Tasks.Task> Act;
+        internal bool Changes = true;          // files of the game, so the game must not run
     }
 
     // ---- what a question shows ----

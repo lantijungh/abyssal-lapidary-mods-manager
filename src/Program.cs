@@ -14,8 +14,8 @@ using System.Windows;
 [assembly: AssemblyCompany(AbyssalLauncher.Signature.Partner + " × " + AbyssalLauncher.Signature.Author)]
 [assembly: AssemblyCopyright("© 2026 " + AbyssalLauncher.Signature.Partner + ", " + AbyssalLauncher.Signature.Author)]
 [assembly: AssemblyDescription("Installs, updates and manages mods for Abyssal Lapidary and starts the game")]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyFileVersion("2.3.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 namespace AbyssalLauncher
@@ -38,16 +38,16 @@ namespace AbyssalLauncher
   /status    [game folder]          print the state of UE4SS and the mods, in load order
   /check     [game folder]          look for mods that get in each other's way
   /install   [game folder] [/force]
-                                    install or update UE4SS and the mods built into this exe; /force also replaces
+                                    install or update UE4SS and the mods that belong to this copy; /force also replaces
                                     versions it does not know
   /import    <archive or folder> [game folder]
                                     add the mods in it: zip, 7z, rar, exe that can be read as an archive, pak, asi
   /uninstall [game folder] [/with-ue4ss] [/all] [/force]
-                                    remove the mods built into this exe; /all removes every mod and UE4SS;
+                                    remove the mods that belong to this copy; /all removes every mod and UE4SS;
                                     /force also while the All-in-One Mod holds the consumables at 999
-  /pack      <zip or folder> <new exe> [/one-click]
-                                    for authors: make a copy of this manager that offers your mods when it is opened;
-                                    with /one-click they are built in and get installed when the player starts the game
+  /pack      <zip or folder> <new zip> [/one-click]
+                                    for authors: make a zip of this manager, UE4SS and your mods, which are offered when it is
+                                    opened; with /one-click they get installed when the player starts the game
   /version   /help
 Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
 
@@ -64,13 +64,18 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
         // open: what was dropped on the exe
         static int Window(bool play, List<string> open)
         {
+            if (Payload.Lost.Count > 0)
+            {
+                MessageBox.Show(L.T("管理器旁边的 UE4SS 文件夹不完整，少了 {0}。\n\n请先把下载的 zip 全部解压，再打开解压出来的文件夹里的管理器。只把 exe 拿出来不行。\n\n已经解压过的话，可能有文件被杀毒软件移走了，请重新下载。", System.IO.Path.GetFileName(Payload.Lost[0])), App.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return 1;
+            }
             bool first;
             using (var one = new Mutex(true, App.Single, out first))
             {
                 if (!first)
                 {
                     if (open.Count == 0) open = App.NotOffered();
-                    if (open.Count == 0 && Needed()) open.Add(App.Exe);
+                    if (open.Count == 0 && Needed()) open.Add(App.BuiltInDir);
                     if (open.Count > 0) App.Hand(open);
                     ShowOther();
                     return 0;
@@ -86,7 +91,7 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
             }
         }
 
-        // Does the game still lack the mods built into this exe?
+        // Does the game still lack the mods that belong to this copy?
         static bool Needed()
         {
             var root = Payload.Mods.Count == 0 ? null : Game.Find();
@@ -118,12 +123,14 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
         static int Command(string cmd, string[] rest)
         {
             if (cmd == "/version") { Console.WriteLine(App.Version + "  " + Signature.Partner + " x " + Signature.Author); return 0; }
+            if (cmd == "/help") { Console.WriteLine(Help); return 0; }
+            if (Payload.Lost.Count > 0) { Console.WriteLine("the folder UE4SS beside the manager is not complete: " + string.Join(", ", Payload.Lost)); return 1; }
             var given = rest.Where(a => !a.StartsWith("/")).ToList();
             if (cmd == "/pack" && given.Count == 2) return Pack(given[0], given[1], rest.Any(a => App.Same(a, "/one-click")));
             var flags = rest.Where(a => a.StartsWith("/")).Select(a => a.ToLowerInvariant()).ToList();
             var import = cmd == "/import" ? given.FirstOrDefault() : null;
             if (import != null) given.RemoveAt(0);
-            if (!new[] { "/detect", "/status", "/check", "/install", "/uninstall" }.Contains(cmd) && import == null) { Console.WriteLine(Help); return cmd == "/help" ? 0 : 1; }
+            if (!new[] { "/detect", "/status", "/check", "/install", "/uninstall" }.Contains(cmd) && import == null) { Console.WriteLine(Help); return 1; }
             var root = given.Count > 0 ? Game.Normalize(given[0]) : Game.Find();
             if (root == null) { Console.WriteLine("game folder not found"); return 2; }
             if (cmd == "/detect") { Console.WriteLine(root); return 0; }
@@ -169,21 +176,19 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
 
         static int Pack(string from, string to, bool builtIn)
         {
-            if (!to.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) { Console.WriteLine("the name of the new file has to end with .exe"); return 1; }
+            if (!to.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) { Console.WriteLine("the name of the new file has to end with .zip"); return 1; }
             var p = new Package(from);
             if (p.Mods.Count == 0) { Console.WriteLine(L.T(p.Why, System.IO.Path.GetFileName(from.TrimEnd('\\')))); return 1; }
-            var zip = Package.Rezip(from);
+            var name = System.IO.Path.GetFileNameWithoutExtension(to);
+            var files = Package.Unpacked(from);
             if (builtIn)
             {
                 var not = p.Mods.FirstOrDefault(m => m.Parts.Count > 1 || Engine.KindOf(m.Id) != Kind.Ue4ss);
                 if (not != null) { Console.WriteLine("only UE4SS mods can be built in, but not " + not.Name); return 1; }
-                using (var z = new System.IO.Compression.ZipArchive(new System.IO.MemoryStream(zip)))
-                {
-                    var list = z.GetEntry(Payload.List);
-                    zip = Engine.ZipBuiltIn(p, list == null ? new byte[0] : Payload.Bytes(list));
-                }
+                byte[] list;
+                files = Engine.BuiltInFiles(p, files.TryGetValue(Payload.List, out list) ? list : new byte[0]);
             }
-            Share.Save(System.IO.Path.GetFullPath(to), zip);
+            Share.Save(System.IO.Path.GetFullPath(to), Share.WithManager(name, builtIn ? "built-in" : "mods/" + (System.IO.Directory.Exists(from) ? System.IO.Path.GetFileName(from.TrimEnd('\\')) : System.IO.Path.GetFileNameWithoutExtension(from)), files));
             foreach (var m in p.Mods) Console.WriteLine("mod: " + m.Name + (m.Given == "" ? "" : " v" + m.Given) + (m.Meta.Author == "" ? "" : " by " + m.Meta.Author) + "  -> " + string.Join(", ", m.Parts.Select(x => Engine.Shown(x.Id))));
             foreach (var f in p.Left) Console.WriteLine("no place for: " + f);
             foreach (var w in p.Wrong) Console.WriteLine("mistake: " + w);

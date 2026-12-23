@@ -2,38 +2,40 @@
 
 **English** · [中文](#给模组作者)
 
-Players can import most downloads as they are. This page tells what the manager looks for, how to describe your mod in a `mod.json`, and how to give players one exe that they just open.
+Players can import most downloads as they are. This page tells what the manager looks for, how to describe your mod in a `mod.json`, and how to give players a download that has all they need.
 
-## One exe for your players
+## A download with everything in it
 
-The exe has the manager, UE4SS v4.0.0 and your mod in it. Players open it and click **Import**.
+This zip has the manager, UE4SS v4.0.0 and your mod in one folder. Players unpack all of it, open the manager and click **Import**.
 
-- **In the window:** install your mod, click **…** on it and choose **Share…**. Fill in the form and leave "Make one exe" ticked. Without the tick you get a zip.
+- **In the window:** install your mod, click **…** on it and choose **Share…**. Fill in the form and leave "Add the manager and UE4SS" ticked. Without the tick the zip has only your mod.
 - **On the command line,** from your release zip or a folder:
 
   ```
-  AbyssalLapidaryModsManager.exe /pack MyMod.zip "MyMod Installer.exe"
+  AbyssalLapidaryModsManager.exe /pack MyMod.zip "MyMod Installer.zip"
   ```
 
   It prints the mods it has found and where their files go, so this is also a way to test your zip.
-- **Without packing:** put your archives into a folder `mods` beside the manager and pass on the two together.
+- **By hand:** put your archives into a folder `mods` beside the manager and pass on the whole folder.
 
 The window packs the mod as it is installed, with your own settings in it. The command line takes your zip as it is.
 
-If players already use the manager, your normal zip is enough for them. They can also drop your exe on the window.
+If players already use the manager, your normal zip is enough for them. They can also drop the large one on the window: the manager takes only the mod out of it.
+
+Nothing is packed into the exe. It is the same file in every download, and your mod, UE4SS and the manual lie beside it. Up to v2.2.0 all of this was inside one exe, which antivirus programs often took for malware. Please keep offering your normal zip as well, for players who prefer a download without an exe.
 
 ### One-click version
 
-For UE4SS mods you can go one step further and build them in. Players open the exe and click **Play**, and there is no question about importing. This works for mods that are a UE4SS mod and nothing else. A Lua mod with a pak, or a pak, asi or BaseMod mod, cannot be built in like this. For those, use the exe described above.
+For UE4SS mods you can go one step further, so that they belong to that copy of the manager. Players open it and click **Play**, and there is no question about importing. This works for mods that are a UE4SS mod and nothing else. A Lua mod with a pak, or a pak, asi or BaseMod mod, cannot be used like this. For those, use the package described above.
 
 ```
-AbyssalLapidaryModsManager.exe /pack MyMod.zip "MyMod.exe" /one-click
+AbyssalLapidaryModsManager.exe /pack MyMod.zip "MyMod-OneClick.zip" /one-click
 ```
 
-- Put a `mod.json` with a `version` into the folder of the mod. A newer exe then updates older versions by itself and leaves newer ones alone. The `settings` of the player stay.
+- Put a `mod.json` with a `version` into the folder of the mod. A newer one-click version then updates older ones by itself and leaves newer ones alone. The `settings` of the player stay.
 - Files that differ although the version is the same, or that have no version, are not replaced without asking.
-- The folder of the mod may have a `manual.txt` and a `manual-en.txt`. They are added to the manual of the exe.
-- Players can use several one-click versions side by side. None of them removes the mod of another. If they have uninstalled your mod before, a new exe switches it on again and tells them.
+- The folder of the mod may have a `manual.txt` and a `manual-en.txt`. They are added to the manual of the manager.
+- Players can use several one-click versions side by side. None of them removes the mod of another. If they have uninstalled your mod before, a new one-click version switches it on again and tells them.
 
 [Smart Auto-Sort and Facet Planner](https://github.com/lantijungh/abyssal-lapidary-mods) are made in this way.
 
@@ -46,13 +48,16 @@ A zip works best. Folders above the mod do not matter, and one zip can hold seve
 | UE4SS mod | `YourMod/Scripts/main.lua` or `YourMod/dlls/main.dll` | `Binaries\Win64\ue4ss\Mods\YourMod` |
 | BaseMod mod | `BaseMods/YourMod/…`, or `YourMod/Scripts/main.lua` with a `mod.json` whose `entry` names a script that uses BaseMod | `Binaries\Win64\ue4ss\BaseMod\BaseMods\YourMod` |
 | Pak mod | `YourMod_P.pak` with its `.utoc`, `.ucas` and `.sig` | `Content\Paks\~mods`, or `Content\Paks\LogicMods` if it lies in a folder of that name |
-| Asi plugin | `YourMod.asi` with a settings file of the same name, and the dll that loads it, such as `version.dll` | `Binaries\Win64\plugins`, the dll in `Binaries\Win64` |
+| Asi plugin | `YourMod.asi` with a settings file of the same name | `Binaries\Win64\plugins` |
+| A dll in the place of one of Windows | `version.dll`, `winmm.dll`, `winhttp.dll`, `wininet.dll` or `dsound.dll` with an `.ini` beside it | `Binaries\Win64` |
 | Anything else but exe files | files in `GCMC/Binaries/Win64/…` or `GCMC/Content/…` | the same place, but never over a file of the game or of another program |
 
 - **The name of the folder** is the name of a UE4SS mod. If `Scripts/main.lua` lies at the top of the zip, the name of the zip is used, without version numbers.
 - **Several parts,** such as a Lua mod with a pak, are taken as one mod if their names fit together or if they lie in the same folder. A `mod.json` above them makes sure of it. They are installed, switched and removed together.
 - **Libraries** in `Mods/shared` beside your mod come along. Those of UE4SS itself, such as `UEHelpers`, are already there.
 - **UE4SS** does not have to be in your package. If your mod needs a build newer than v4.0.0, include `dwmapi.dll` and `ue4ss/UE4SS.dll`, and the manager offers it to the player. For a C++ mod it compares the functions your dll needs with those of the installed `UE4SS.dll`.
+- **The dll that loads asi plugins** should be in your package, for example [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) (64-bit), whose license allows it. The manager does not bring one. It uses yours if the game has none, and gives Ultimate ASI Loader a name that is still free. If there is no loader, it looks for `Ultimate-ASI-Loader_x64.zip` in the player's Downloads folder and shows where to get it.
+- **A mod that is a dll** shares its place with others: only one mod can be `version.dll`. As an asi it gets along with all of them. Please give it a `mod.json` with an `id`, so that a later download with another name is seen as the same mod.
 - **Installers** in the package are never run. If one can be read like an archive, the manager takes the mod out of it.
 
 ## mod.json
@@ -82,7 +87,7 @@ All of it is optional. Put the file into the folder of your mod, or at the top o
 | `title`, `description` | Shown in the window. With `_en` for players who use it in English. |
 | `version`, `author` | Shown in the window. The version also tells the player whether a package is newer or older. |
 | `homepage` | The **Website** button. Only `http` and `https`. |
-| `requires` | Mods it cannot run without, by their `id`, title or folder. The player is told when one is missing. |
+| `requires` | Mods it cannot run without, by their `id`, title or folder. If one is missing, the manager looks for it beside your package, in the Downloads folder, on the desktop and in the Workshop folder, and offers it to the player. |
 | `conflicts` | Mods it cannot be used with, by the same names. |
 | `keys` | Keys it uses in the game. Needed for a dll or asi, because the manager cannot read them there. |
 | `settings` | Files the player may change, from the folder of the mod. An update keeps them. The first one opens with **Settings**. |
@@ -116,6 +121,12 @@ The manager reads the files without running them and finds:
 - Libraries: `require("name")`. One that you only try with `pcall(require, "name")` counts as optional.
 - Files of the game that a pak replaces
 
+## When your mod fails
+
+After the game has run, the manager reads `UE4SS.log` and shows errors from your scripts and dlls under the name of your mod. **Copy for the author** gives the player a text with the versions and the message to send to you. Lines that you print yourself are not taken for errors. What you catch with `pcall` does not show up.
+
+## Adding what the manager knows
+
 If you cannot add a `mod.json`, please open an issue, or add a line to [src/known.txt](../src/known.txt):
 
 ```
@@ -142,38 +153,40 @@ UE4SS starts C++ mods first, then the mods in `mods.txt` from top to bottom, the
 
 [English](#for-mod-authors) · **中文**
 
-大部分模组，玩家可以直接导入，不用你改动什么。这一页说明管理器会找什么，怎样用 `mod.json` 介绍你的模组，以及怎样做一个玩家双击就能装的 exe。
+大部分模组，玩家可以直接导入，不用你改动什么。这一页说明管理器会找什么，怎样用 `mod.json` 介绍你的模组，以及怎样做一个什么都带齐的下载。
 
-## 给玩家一个 exe
+## 什么都带齐的下载
 
-这个 exe 里有管理器、UE4SS v4.0.0 和你的模组。玩家打开它，点「**导入**」就装好了。
+这个 zip 的文件夹里有管理器、UE4SS v4.0.0 和你的模组。玩家全部解压，打开管理器，点「**导入**」就装好了。
 
-- **在窗口里：** 先装好你的模组，点它的「**…**」，选「**打包分享…**」，填好内容，保留「做成一个 exe」的勾。去掉勾就得到 zip。
+- **在窗口里：** 先装好你的模组，点它的「**…**」，选「**打包分享…**」，填好内容，保留「连管理器和 UE4SS 一起打包」的勾。去掉勾，zip 里就只有你的模组。
 - **用命令行，** 从你发布的 zip 或文件夹制作：
 
   ```
-  AbyssalLapidaryModsManager.exe /pack 我的模组.zip "我的模组 安装包.exe"
+  AbyssalLapidaryModsManager.exe /pack 我的模组.zip "我的模组 安装包.zip"
   ```
 
   它会显示找到了哪些模组、文件会放到哪里，所以也可以用来检查你的 zip。
-- **不打包：** 在管理器旁边建一个 `mods` 文件夹，把压缩包放进去，和管理器一起发给玩家。
+- **手动：** 在管理器旁边建一个 `mods` 文件夹，把压缩包放进去，再把整个文件夹发给玩家。
 
 在窗口里打包，用的是模组现在的文件，包括你改过的设置。命令行原样使用你的 zip。
 
-已经在用管理器的玩家，给他们普通的 zip 就行，把你的 exe 拖进窗口也可以。
+已经在用管理器的玩家，给他们普通的 zip 就行，把这个大的 zip 拖进窗口也可以，管理器只会取出里面的模组。
+
+exe 里不塞任何东西，每个下载里的 exe 都是同一个文件，你的模组、UE4SS 和使用说明都放在旁边。v2.2.0 以前是全部装进一个 exe，常被杀毒软件误认成木马。普通的 zip 也请继续提供，有的玩家更想要不带 exe 的下载。
 
 ### 一键启动版
 
-UE4SS 模组还可以直接做进 exe。玩家打开它，点「**一键启动**」就行，不会再问要不要导入。只有单纯的 UE4SS 模组能这样做。Lua 加 pak 的组合，以及 pak、asi 和 BaseMod 模组不行，请用上面那种导入式的 exe。
+UE4SS 模组还可以做成管理器自带的。玩家打开管理器，点「**一键启动**」就行，不会再问要不要导入。只有单纯的 UE4SS 模组能这样做。Lua 加 pak 的组合，以及 pak、asi 和 BaseMod 模组不行，请用上面那种会问要不要导入的包。
 
 ```
-AbyssalLapidaryModsManager.exe /pack 我的模组.zip "我的模组.exe" /one-click
+AbyssalLapidaryModsManager.exe /pack 我的模组.zip "我的模组-OneClick.zip" /one-click
 ```
 
-- 在模组的文件夹里放一个写了 `version` 的 `mod.json`。新的 exe 会自动更新旧版本，更新的版本不会动，玩家的 `settings` 保留。
+- 在模组的文件夹里放一个写了 `version` 的 `mod.json`。新的一键启动版会自动更新旧版本，比它新的不会动，玩家的 `settings` 保留。
 - 版本号相同但内容不同的文件，或者没有版本号的文件，不会自动覆盖。
-- 模组的文件夹里可以放 `manual.txt` 和 `manual-en.txt`，它们会加到 exe 的使用说明后面。
-- 玩家可以同时用几个一键启动版，它们不会删掉对方的模组。如果玩家以前卸载过你的模组，新的 exe 会重新勾上它，并提醒玩家。
+- 模组的文件夹里可以放 `manual.txt` 和 `manual-en.txt`，它们会加到管理器的使用说明后面。
+- 玩家可以同时用几个一键启动版，它们不会删掉对方的模组。如果玩家以前卸载过你的模组，新的一键启动版会重新勾上它，并提醒玩家。
 
 [智能整理和刻面估价](https://github.com/lantijungh/abyssal-lapidary-mods)就是这样做的。
 
@@ -186,13 +199,16 @@ AbyssalLapidaryModsManager.exe /pack 我的模组.zip "我的模组.exe" /one-cl
 | UE4SS 模组 | `你的模组/Scripts/main.lua` 或 `你的模组/dlls/main.dll` | `Binaries\Win64\ue4ss\Mods\你的模组` |
 | BaseMod 模组 | `BaseMods/你的模组/…`，或者 `你的模组/Scripts/main.lua` 加上 `mod.json`，其中 `entry` 写的脚本用到了 BaseMod | `Binaries\Win64\ue4ss\BaseMod\BaseMods\你的模组` |
 | pak 模组 | `你的模组_P.pak` 和同名的 `.utoc`、`.ucas`、`.sig` | `Content\Paks\~mods`。放在 `LogicMods` 文件夹里的，装到 `Content\Paks\LogicMods` |
-| asi 插件 | `你的模组.asi` 和同名的设置文件，以及加载它的 dll，例如 `version.dll` | `Binaries\Win64\plugins`，dll 放在 `Binaries\Win64` |
+| asi 插件 | `你的模组.asi` 和同名的设置文件 | `Binaries\Win64\plugins` |
+| 顶替 Windows 某个 dll 的模组 | `version.dll`、`winmm.dll`、`winhttp.dll`、`wininet.dll` 或 `dsound.dll`，旁边可以有 `.ini` | `Binaries\Win64` |
 | 其他文件，exe 除外 | `GCMC/Binaries/Win64/…` 或 `GCMC/Content/…` 里的文件 | 同样的位置，但不会覆盖游戏或别的程序的文件 |
 
 - **文件夹的名字**就是 UE4SS 模组的名字。如果 `Scripts/main.lua` 直接放在 zip 的最外层，就用 zip 的名字，去掉版本号。
 - **一个模组有几部分**时，例如 Lua 加 pak，名字对得上或者放在同一个文件夹里，就当作一个模组。在它们上面放一个 `mod.json` 最可靠。它们会一起安装、开关和卸载。
 - **库：** 模组旁边 `Mods/shared` 里的库会一起安装。UE4SS 自己的库，例如 `UEHelpers`，本来就有。
 - **UE4SS** 不需要自带。如果你的模组需要比 v4.0.0 新的版本，放进 `dwmapi.dll` 和 `ue4ss/UE4SS.dll`，管理器会问玩家要不要换。对 C++ 模组，它会比较你的 dll 需要的函数和已安装的 `UE4SS.dll` 提供的函数。
+- **加载 asi 插件的 dll** 最好放在你的包里，例如 64 位的 [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader)，它的许可允许这样做。管理器没有带。游戏里没有加载器时就用你的，Ultimate ASI Loader 还会换成一个空着的文件名。都没有的话，管理器会在玩家的下载文件夹里找 `Ultimate-ASI-Loader_x64.zip`，并告诉玩家去哪里下载。
+- **只有一个 dll 的模组**要和别的模组抢位置，`version.dll` 只能有一个。做成 asi 就能和它们一起用。请放一个写了 `id` 的 `mod.json`，这样以后换了文件名的下载也认得出是同一个模组。
 - **安装程序**不会被运行。能像压缩包一样读出内容的，管理器会取出里面的模组。
 
 ## mod.json
@@ -222,7 +238,7 @@ AbyssalLapidaryModsManager.exe /pack 我的模组.zip "我的模组.exe" /one-cl
 | `title`、`description` | 显示在窗口里。加上 `_en` 的给使用英文界面的玩家看。 |
 | `version`、`author` | 显示在窗口里。版本号还会告诉玩家，这个包比已装的新还是旧。 |
 | `homepage` | 「**主页**」按钮。只能是 `http` 或 `https`。 |
-| `requires` | 缺了就不能运行的模组，写它的 `id`、名称或文件夹名。缺少时会告诉玩家。 |
+| `requires` | 缺了就不能运行的模组，写它的 `id`、名称或文件夹名。缺少时，管理器会在你的压缩包旁边、下载文件夹、桌面和创意工坊文件夹里找，找到就问玩家要不要一起装。 |
 | `conflicts` | 不能一起用的模组，写法一样。 |
 | `keys` | 模组在游戏里用的按键。dll 和 asi 需要写，因为管理器读不出来。 |
 | `settings` | 玩家会改的文件，从模组的文件夹算起。更新时保留。点「**设置文件**」打开第一个。 |
@@ -255,6 +271,12 @@ BaseMod 的模组本来就有这个文件，管理器直接读取。写成 `name
 - 改动的游戏功能：`RegisterHook("/Script/GCMC.Something:Function", …)`
 - 需要的库：`require("name")`。只用 `pcall(require, "name")` 试一下的库，不算必需
 - pak 替换了哪些游戏文件
+
+## 模组出错的时候
+
+游戏运行过以后，管理器会读 `UE4SS.log`，把你的脚本和 dll 报的错显示在你的模组名下。玩家点「**复制给作者**」，就能把版本和报错的内容发给你。你自己打印的内容不会当作报错，用 `pcall` 接住的错误也不会出现。
+
+## 让管理器认识你的模组
 
 不方便加 `mod.json` 时，请开一个 issue，或者在 [src/known.txt](../src/known.txt) 里加一行：
 

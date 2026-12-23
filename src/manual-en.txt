@@ -2,16 +2,19 @@ Abyssal Lapidary Mods Manager   v{VERSION}
 by {PARTNER} × {AUTHOR}
 中文说明：使用说明.txt
 
-One exe that installs, updates and manages mods for Abyssal Lapidary and starts the game.
+Installs, updates and manages mods for Abyssal Lapidary and starts the game.
 Drop a downloaded mod on the window to install it. The manager puts the files in the right place and takes care of the
 UE4SS version, missing requirements and conflicts.
-UE4SS v4.0.0, which most mods need, is inside. There is nothing else to download. No mods come with the manager itself.
+UE4SS v4.0.0, which most mods need, comes with it. No mods come with the manager itself.
+If a mod reports errors or the game crashes, the manager also helps you to find out which mod it is.
 
 1. GETTING STARTED
 
-1. Exit the game completely and put this exe into a folder where it can stay. You may rename it.
-2. Open it. It finds the game folder by itself. If it does not, click "Change…" and pick GCMC.exe in the game folder,
-   or drop the game folder on the window. It is usually steamapps\common\Abyssal Lapidary in your Steam library.
+1. Exit the game completely and unpack the whole zip into a folder where it can stay. The exe needs the UE4SS folder
+   beside it. It does not work inside the zip or on its own.
+2. Open AbyssalLapidaryModsManager.exe. It finds the game folder by itself. If it does not, click "Change…" and pick
+   GCMC.exe in the game folder, or drop the game folder on the window. It is usually
+   steamapps\common\Abyssal Lapidary in your Steam library.
 3. Drop the mods you have downloaded on the window and click "Import". UE4SS is installed along with them if it is
    missing. Mods that are in the game folder already show up in the list by themselves.
 4. Click "Play".
@@ -32,6 +35,7 @@ It installs these kinds:
   BaseMod mods                into Binaries\Win64\ue4ss\BaseMod\BaseMods
   pak mods                    into Content\Paks\~mods, blueprint mods into Content\Paks\LogicMods
   asi plugins                 into Binaries\Win64\plugins, the dll that loads them into Binaries\Win64
+  mods that are a single dll  into Binaries\Win64, under a name such as version.dll
 
 All of these are in the GCMC folder of the game.
 
@@ -46,8 +50,14 @@ All of these are in the GCMC folder of the game.
   The manager tells you which mods these are.
 - If a mod brings a newer UE4SS, you can choose whether to switch. The box is ticked for you when it is a C++ mod
   that cannot run without it.
-- If a mod needs something else, the manager tells you what is missing. Import that archive too.
-  BaseMod is a framework by another author. It does not come with the manager, so import it in the same way.
+- If a mod needs something else, the manager looks for it beside the archive, in your Downloads folder, on the desktop
+  and in the Workshop folder, and offers to install it too. If it is not there, the manager tells you what is missing.
+  Download it, click the check at the top of the window and then "Find … for me", or drop it on the window yourself.
+  BaseMod is a framework by another author. It does not come with the manager, so add it in this way.
+- Asi plugins need a loader to run. Many bring one. If not, download Ultimate-ASI-Loader_x64.zip from the page of its
+  author ThirteenAG, and use "Find … for me" or drop it on the window. The manager gives it a name that is still free.
+- Some mods are nothing but a version.dll, and only one file can have that name. The manager tells you before it replaces
+  one mod by another, and the old one goes to the backup.
 - Importing a mod again updates it. The old files are backed up first, and settings files that you have changed normally
   stay.
 
@@ -84,20 +94,37 @@ UE4SS always loads C++ mods first and mods with a space in their folder name las
 BaseMod, pak and asi mods have no place in this order and are at the end of the list.
 
 
-5. CONFLICTS
+5. CONFLICTS AND PROBLEMS
 
-At the top the manager shows whether the enabled mods get in each other's way. Click it to see the details and to
-disable one of them right there. It looks for:
+At the top the manager shows whether there is a problem with the enabled mods. Click it to see the details. Where
+something can be repaired, there is a button for it, for example to install what is missing or to disable one of the
+mods. It looks for:
 
 - mods that use the same key
 - a mod that is installed twice, and mods that do not go together
 - pak mods that replace the same files of the game
 - missing requirements, incomplete files, and C++ mods that do not fit the UE4SS that is there
 - mods that change the same part of the game. This is only a hint, because they usually work together
+- mods that did not load or reported errors in the last run, from the log of UE4SS
+- a crash of the game in the last run and the mod that was running, from the crash record of the game
 
 The manager only reads the files of the mods and does not run them. It cannot read the keys in a dll or asi unless the
 author has listed them, or keys that a mod only chooses while it runs. So there can be a problem even when it says
 "No conflicts".
+A crash record does not always tell which mod it was. The log and the crash records are only read on your computer.
+"Copy for the author" copies the versions and the error message and nothing else.
+
+If you do not know which mod causes a problem, use "Not sure which mod it is? Find it step by step" in the same place:
+
+  1. The manager disables some of the mods. Click "Start the game", do what you did when the problem came up, and exit
+     the game.
+  2. Go back to the manager and choose "Problem is still there" or "No problem now". It goes on with other mods. Ten mods
+     take four tries at most.
+  3. In the end it tells you which mod it is. You can disable only this one, or put everything back as it was.
+
+  It may also turn out that it is not a mod, or that it is UE4SS. You can stop at any time and put everything back. You
+  can also close the manager and go on later. Better not save your progress while searching: things that a mod added to
+  the save may disappear while it is off. You can tick a backup of your saves before you start.
 
 
 6. WHAT THE STATES MEAN
@@ -112,17 +139,17 @@ Game "not tested"                 The manager was made for game version 1.0.7. A
 
 7. ONE-CLICK VERSIONS
 
-Some mods come as a one-click version: the same manager with the mod built in. Open it and click "Play". Missing files
-are installed first, then the game starts. In such an exe the mod is marked "Included", and there is one more button,
-"Install only", which does not start the game.
+Some mods come as a one-click version: the same manager with the mod in the folder "built-in" beside it. Unpack the whole
+zip, open the manager and click "Play". Missing files are installed first, then the game starts. The mod is marked
+"Included", and there is one more button, "Install only", which does not start the game.
 
-- A newer exe updates the mod in it by itself. Your settings stay.
+- A newer one-click version updates its mod by itself. Your settings stay.
 - "Installed at the next start", "v… is ready" and "Incomplete" are taken care of by "Play" or "Install only".
 - "Not the bundled version, kept as it is" means that it may be newer, or that someone has changed it, so it is not
-  replaced by itself. To get the one from the exe, use "Reinstall the bundled version" in its "…" menu.
+  replaced by itself. To get the included one, use "Reinstall the bundled version" in its "…" menu.
 - You can use several one-click versions and the plain manager on the same computer. They all show the same mods and
   settings, and none removes the mod of another.
-- The same exe does not bring back a mod that you have uninstalled. Switch it on to install it again.
+- The same one-click version does not bring back a mod that you have uninstalled. Switch it on to install it again.
   When you open another one-click version for the first time, its mods are switched on again, and the line at the bottom
   tells you so. Switch them off if you do not want them.
 
@@ -143,6 +170,8 @@ are installed first, then the game starts. In such an exe the mod is marked "Inc
 - The manager does not overwrite files of the game itself. If a file of another program is in the way, it asks first,
   or leaves that file alone and tells you.
 - The log is  %LOCALAPPDATA%\AbyssalLapidaryLauncher\launcher.log
+- Ore Torch and Auction Rival Forecast find a part of theirs by a small text file. Like their own installers, the
+  manager writes it into  %LOCALAPPDATA%\GCMC\Saved  and removes it when you uninstall the mod.
 - The manager does not go online and sends nothing. Only the buttons in "Feedback" and the website of a mod open your
   browser.
 
@@ -151,13 +180,13 @@ are installed first, then the game starts. In such an exe the mod is marked "Inc
 
 Click "…" on the mod, choose "Share…" and fill in its name, version, author and description.
 
-- With "Make one exe" ticked you get an exe that has the manager, UE4SS and this mod in it. The other player opens it
-  and clicks "Import".
-- Without it you get a zip, to be imported with the manager or unpacked into the game folder.
+- With "Add the manager and UE4SS" ticked you get a zip that has the manager, UE4SS and this mod. The other player unpacks
+  all of it, opens the manager and clicks "Import".
+- Without it the zip has only the mod, to be imported with the manager or unpacked into the game folder.
 
 The mod is packed as it is now, with your own settings. Please only share mods that you made or whose author allows it.
-You can also make a folder "mods" beside the manager, put the archives of several mods into it and pass on the two
-together. The manager offers these mods when it is opened.
+You can also make a folder "mods" beside the manager, put the archives of several mods into it and pass on the whole
+folder. The manager offers these mods when it is opened.
 
 Authors can put a mod.json into their archive that tells the name, version, requirements and keys of the mod. See
 "For mod authors" on the project page.
@@ -165,15 +194,22 @@ Authors can put a mod.json into their archive that tells the name, version, requ
 
 10. IF SOMETHING GOES WRONG
 
+UE4SS folder not complete       Unpack the whole zip, then open the manager in the folder you get. If you have done
+                                so, download it again.
 A file cannot be written        Make sure the game is closed and that you may write to the game folder.
 The game does not start         See whether Steam is updating the game or asking something.
 The mods do not report          Open GCMC\Binaries\Win64\ue4ss\UE4SS.log and look for the names of their folders.
-An imported mod has no effect   See whether the line at the top names a missing requirement, then read the notes of
-                                its author. It may only work with one version of the game.
+An imported mod has no effect   See whether the line at the top names a problem, then read the notes of its author. It
+                                may only work with one version of the game.
+The game crashes or acts up     Click the check at the top for possible reasons, or use the step-by-step search. See 5.
 Trouble after a game update     Click "Disable all" and start again. If that does not help, click "Uninstall all…"
                                 and tick "Also remove UE4SS".
 Windows: unknown publisher      The manager has no digital signature, so Windows may say this. Please download it
                                 from the project page or the page of the author only.
+Antivirus removes files         Some antivirus programs, also the one in Windows, mistake programs without a signature
+                                for malware. Names with !ml in them are a guess by machine learning. Please do not
+                                switch your protection off. Compare the SHA-256 of the file with the one on the release
+                                page, then tell us in "Feedback".
 
 If that does not help, or if you have an idea, click "Feedback" at the bottom of the window. You can comment on the
 Steam Workshop or report it on GitHub. "Copy version info" gives you a text to paste there, which makes it easier to
@@ -184,6 +220,17 @@ Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 11. CHANGES
 
+v2.3.0   Requirements: if something is missing, the manager looks for it in your Downloads folder, on the desktop and in
+         the Workshop folder, and installs it along with the mod.
+         Problems: the manager reads the log of UE4SS and the crash record of the game, tells you which mod may be the
+         cause and has buttons to repair it.
+         Step-by-step search: switches some of the mods off at a time to find the one that causes a problem. In the end
+         everything can be put back as it was.
+         Mods that are a single dll and more mods by others can be imported. The manager tells you when two mods need
+         the same dll name.
+         The download is a zip now: UE4SS and mods lie beside the manager and are no longer packed into the exe. You can see
+         every file, and we hope for fewer false alarms. Unpack all of it before you open the manager. If you use the
+         desktop shortcut, create it again.
 v2.2.0   New: "Feedback". Report a problem, rate the manager on the Steam Workshop or GitHub, copy the version info.
          Fixed: if there was both an enabled and a disabled copy of a pak, asi or BaseMod mod, updating or uninstalling
          it could lose one of them. Now both go to the backup. The files in a backup keep their names, so a mod that
@@ -218,9 +265,9 @@ v1.x     A launcher for Smart Auto-Sort and Facet Planner.
                                                 remove the built-in mods; /all removes every mod and UE4SS. It stops
                                                 with a warning while the endless consumables of the All-in-One Mod
                                                 are on, unless you add /force
-/pack      <zip or folder> <new exe> [/one-click]
-                                                make one exe of the manager and your mods, with /one-click a one-click
-                                                version
+/pack      <zip or folder> <new zip> [/one-click]
+                                                pack your mods with the manager and UE4SS, with /one-click as a
+                                                one-click version
 
 
 {PARTNER}: the original installer, and the design and crystal artwork used here, with consent

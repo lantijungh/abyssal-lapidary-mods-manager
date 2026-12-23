@@ -350,7 +350,7 @@
           <CheckBox x:Name="box" Style="{StaticResource Tick}" IsChecked="{Binding Take}" AutomationProperties.Name="{Binding Name}"/>
           <StackPanel x:Name="text" Margin="32,0,0,0" IsHitTestVisible="False">
             <TextBlock TextWrapping="Wrap"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="Bold"/><Run Text="   "/><Run Text="{Binding Line, Mode=OneWay}" FontSize="12" Foreground="{StaticResource Muted}"/></TextBlock>
-            <TextBlock x:Name="about" Text="{Binding About}" Foreground="{StaticResource Dim}" FontSize="12" TextWrapping="Wrap" MaxHeight="36" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+            <TextBlock x:Name="about" Text="{Binding About}" Foreground="{StaticResource Dim}" FontSize="12" TextWrapping="Wrap" LineHeight="16" MaxHeight="32" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
             <TextBlock x:Name="note" Text="{Binding Note}" Foreground="{StaticResource Gold}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
           </StackPanel>
         </Grid>
@@ -585,7 +585,10 @@
       <l:Cut Width="644" Margin="0,44" Fill="#1B2C30" Stroke="#75583B" Size="18" HorizontalAlignment="Center" VerticalAlignment="Center">
         <DockPanel Margin="32,28,32,24">
           <TextBlock x:Name="checkTitle" DockPanel.Dock="Top" FontSize="18" FontWeight="Bold"/>
-          <Button x:Name="checkClose" DockPanel.Dock="Bottom" Style="{StaticResource Btn}" Content="关闭" MinWidth="96" HorizontalAlignment="Right" Margin="0,12,0,0"/>
+          <DockPanel DockPanel.Dock="Bottom" LastChildFill="False" Margin="0,12,0,0">
+            <Button x:Name="checkClose" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="关闭" MinWidth="96"/>
+            <Button x:Name="hunt" Style="{StaticResource Btn}" Content="不知道是哪个模组的问题？逐步排查" Padding="16,0" ToolTip="游戏打不开、闪退或者不对劲时，分几次停用一部分模组，找出是哪一个"/>
+          </DockPanel>
           <TextBlock x:Name="checkNote" DockPanel.Dock="Bottom" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" LineHeight="19"/>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,-16,12"><ItemsControl x:Name="findings" ItemTemplate="{StaticResource Finding}" Margin="0,0,16,0" Focusable="False"/></ScrollViewer>
         </DockPanel>

@@ -9,6 +9,7 @@ namespace AbyssalLauncher
     class Pe
     {
         public readonly DateTime Linked;
+        public readonly bool Wide; // 64 bits
         public readonly HashSet<string> Offers = new HashSet<string>();
         public readonly Dictionary<string, List<string>> Needs = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         readonly byte[] b;
@@ -31,7 +32,7 @@ namespace AbyssalLauncher
             Linked = new DateTime(1970, 1, 1).AddSeconds((uint)Int(head + 8));
             count = Short(head + 6);
             sections = head + 24 + Short(head + 20);
-            var wide = Short(head + 24) == 0x20B;
+            var wide = Wide = Short(head + 24) == 0x20B;
             var tables = head + 24 + (wide ? 112 : 96);
             if (Int(tables) != 0)
             {

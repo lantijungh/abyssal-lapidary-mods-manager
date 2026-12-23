@@ -1,5 +1,6 @@
 # Builds the manager with the C# compiler that ships with Windows: .\build.ps1 [-OutDir <folder>], default ..\dist
-# The exe has UE4SS in it, but no mods. "<exe> /pack <folder> <new exe> /one-click" makes a copy with mods built in.
+# UE4SS lies beside the exe as plain files, and there are no mods. AbyssalLapidaryModsManager.zip has all of it in one folder.
+# "<exe> /pack <folder> <new zip> /one-click" makes the same with mods.
 # runtime.zip: UE4SS v4.0.0 with its settings, as it goes to GCMC\Binaries\Win64.
 # author.txt: who made the manager, then who made the original installer and its design.
 # manual.txt, manual-en.txt: the usage text. en.txt: the English texts of the window. known.txt: what is known about some mods.
@@ -66,20 +67,34 @@ try {
     [IO.File]::WriteAllText("$tmp\$f", $manual, (New-Object Text.UTF8Encoding $true)) # BOM, so that every Notepad shows it right
   }
 
-  # the window finds its own classes under the name of the assembly, so /out must stay launcher.exe
+  # UE4SS, and a list of its files with their SHA-256 for the exe
+  Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+  $pack = "$tmp\AbyssalLapidaryModsManager"
+  [IO.Compression.ZipFile]::ExtractToDirectory("$PSScriptRoot\runtime.zip", "$pack\UE4SS")
+  $list = Get-ChildItem -LiteralPath "$pack\UE4SS" -Recurse -File | ForEach-Object { "$((Get-FileHash -LiteralPath $_.FullName).Hash.ToLower()) $($_.FullName.Substring("$pack\UE4SS\".Length).Replace('\', '/'))" }
+  [IO.File]::WriteAllLines("$tmp\ue4ss.txt", $list, $utf8)
+
   $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
   $cs = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter *.cs | ForEach-Object { $_.FullName }) + "$tmp\Signature.cs"
-  $files = @("$tmp\manual.txt", "$tmp\manual-en.txt") + ('runtime.zip', 'known.txt', 'en.txt', 'window.xaml', 'art.png' | ForEach-Object { "$PSScriptRoot\$_" })
-  & "$net\csc.exe" /nologo /codepage:65001 /target:winexe /platform:anycpu /optimize+ /warn:4 "/out:$tmp\launcher.exe" "/win32icon:$tmp\app.ico" "/win32manifest:$PSScriptRoot\app.manifest" `
+  $files = @("$tmp\manual.txt", "$tmp\manual-en.txt", "$tmp\ue4ss.txt") + ('known.txt', 'en.txt', 'window.xaml', 'art.png' | ForEach-Object { "$PSScriptRoot\$_" })
+  & "$net\csc.exe" /nologo /codepage:65001 /target:winexe /platform:anycpu /optimize+ /warn:4 "/out:$tmp\$exeName" "/win32icon:$tmp\app.ico" "/win32manifest:$PSScriptRoot\app.manifest" `
     ($files | ForEach-Object { "/resource:$_,$(Split-Path $_ -Leaf)" }) "/lib:$net\WPF" `
     /r:System.dll /r:System.Core.dll /r:System.Xaml.dll /r:System.IO.Compression.dll /r:WindowsBase.dll /r:PresentationCore.dll /r:PresentationFramework.dll $cs
   if ($LASTEXITCODE -ne 0) { throw "csc failed with $LASTEXITCODE" }
 
   New-Item -ItemType Directory -Force $OutDir | Out-Null
   $exe = Join-Path $OutDir $exeName
-  Copy-Item -LiteralPath "$tmp\manual.txt" -Destination (Join-Path $OutDir $manualName) -Force
-  Copy-Item -LiteralPath "$tmp\manual-en.txt" -Destination (Join-Path $OutDir $manualNameEn) -Force
-  Copy-Item -LiteralPath "$tmp\launcher.exe" -Destination $exe -Force
-  Get-Item -LiteralPath $exe | Select-Object Name, Length
+  Copy-Item -LiteralPath "$tmp\manual.txt" -Destination "$pack\$manualName"
+  Copy-Item -LiteralPath "$tmp\manual-en.txt" -Destination "$pack\$manualNameEn"
+  Copy-Item -LiteralPath "$tmp\$exeName" -Destination $pack
+  Copy-Item -LiteralPath "$(Split-Path $PSScriptRoot)\LICENSE" -Destination "$pack\LICENSE.txt"
+  if (Test-Path -LiteralPath "$OutDir\UE4SS") { Remove-Item -LiteralPath "$OutDir\UE4SS" -Recurse -Force }
+  Get-ChildItem -LiteralPath $pack | Copy-Item -Destination $OutDir -Recurse -Force
+  $zip = "$OutDir\AbyssalLapidaryModsManager.zip"
+  if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }
+  $z = [IO.Compression.ZipFile]::Open($zip, 'Create') # with '/' in the names, which .NET Framework does not do by itself
+  Get-ChildItem -LiteralPath $pack -Recurse -File | ForEach-Object { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $_.FullName, $_.FullName.Substring("$tmp\".Length).Replace('\', '/'), 'Optimal') }
+  $z.Dispose()
+  Get-Item -LiteralPath $exe, $zip | Select-Object Name, Length
 }
 finally { Remove-Item -LiteralPath $tmp -Recurse -Force }

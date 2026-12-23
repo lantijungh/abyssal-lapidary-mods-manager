@@ -12,6 +12,10 @@
 # warn <mod> - <text>    shown when the player imports it for the first time; the saves are then backed up unless the player says no
 # settings <mod> <file>  the player's settings in the folder of the mod, never overwritten
 # page <mod> <site> <address>   where players can rate it and say something about it: workshop or github. The first one is the manager itself
+# folder <mod> <text>    the folder of a mod whose package does not name it, known by a text in its script or dll
+# form <part> <folder> <name>   two versions of one mod in the same package, each in a folder of its own
+# point <mod> <file> <part of the mod>   a file beside the saves that has the path of this part in it; the mod starts it from there
+# get <name> <address>  where the author of something that mods need offers it for download
 # list <mod>             switched by its line in mods.txt alone, and started before the others
 # vk <number in Windows> <name in UE4SS> <shown as>
 page Manager workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3860996238
@@ -20,6 +24,7 @@ page StorageArranger workshop https://steamcommunity.com/sharedfiles/filedetails
 page StorageArranger github https://github.com/lantijungh/abyssal-lapidary-mods
 page FacetPlanner workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316
 page FacetPlanner github https://github.com/lantijungh/abyssal-lapidary-mods
+get Ultimate-ASI-Loader https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest
 name StorageArranger - 智能整理
 about StorageArranger - 仓库自动整理、撤销重做、购买时自动腾位
 author StorageArranger - Lanti
@@ -44,11 +49,39 @@ author plugins/AbyssalQoL - 方糖
 name plugins/AbyssalLathe - 3D 宝石车床
 about plugins/AbyssalLathe - 在刻面台按 F6 打开 3D 车床
 author plugins/AbyssalLathe - 方糖
+name files/AbyssalQoLMod - 轻量优化
+about files/AbyssalQoLMod - 随时睡觉、辐光升级锁定、催化和活化刻面预测
+author files/AbyssalQoLMod - 方糖
+name files/AbyssalLatheMod - 3D 宝石车床
+about files/AbyssalLatheMod - 在刻面台按 F6 打开 3D 车床
+author files/AbyssalLatheMod - 方糖
 name FiveGemRing - 首饰属性无上限
 name NoWear - 工具无限耐久
+name WhetstoneMinFix - 抛光石强化
+about WhetstoneMinFix - 磨刀石可以把表面损伤修到 0
+author WhetstoneMinFix - 风雨
+folder OreTorch OreTorch.log
+name OreTorch - 手电照到什么矿
+about OreTorch - 用一个小窗显示手电照到的矿石
+author OreTorch - 风雨
+use OreTorch F8 重新锁定手电，换手电或换矿石后按
+warn OreTorch - 它会在进游戏后另开一个 PowerShell 小窗，读取游戏的内存来显示结果。点一下小窗再按 Esc 就能关掉。
+point OreTorch OreTorch_overlay_path.txt overlay/ore-overlay.ps1
+folder AuctionPredict AuctionOracle.log
+name AuctionPredict - 拍卖对手预测
+about AuctionPredict - 用一个小窗显示拍卖对手可能出到的价钱
+author AuctionPredict - 风雨
+warn AuctionPredict - 它会在进游戏后另开一个 PowerShell 小窗，读取游戏的内存来显示结果。
+point AuctionPredict AuctionOracle_overlay_path.txt overlay/auction-overlay.ps1
+form Paks/~mods/A_acid_repair_P protect 酸液不伤宝石
+form Paks/~mods/A_acid_repair_P repair 酸液修复宝石
 with BaseMods/FangtangLathe Paks/~mods/AbyssalLatheMod_P
 same plugins/AbyssalQoL BaseMods/FangtangCatalysis
 same plugins/AbyssalLathe BaseMods/FangtangLathe
+same files/AbyssalQoLMod BaseMods/FangtangCatalysis
+same files/AbyssalLatheMod BaseMods/FangtangLathe
+same files/AbyssalQoLMod plugins/AbyssalQoL
+same files/AbyssalLatheMod plugins/AbyssalLathe
 use StorageArranger F7 整理仓库，再按一次换升降序
 use FacetPlanner F8 显示或隐藏刻面估价
 use DailyAuction C 图鉴，点宝石双锤图标设置综合模组
@@ -58,6 +91,12 @@ use plugins/AbyssalQoL F9 催化石碑预测
 key plugins/AbyssalQoL F8
 key plugins/AbyssalQoL F9
 key plugins/AbyssalLathe F6
+key files/AbyssalQoLMod F8
+key files/AbyssalQoLMod F9
+key files/AbyssalLatheMod F6
+use files/AbyssalQoLMod F8 辐光石碑预览
+use files/AbyssalQoLMod F9 催化石碑预测
+use files/AbyssalLatheMod F6 在刻面台打开 3D 车床
 key ToolGuard F8
 key ToolGuard F6
 quiet DailyAuction F7 综合模组在这个键上只往日志写几行诊断信息，不影响使用。

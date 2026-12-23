@@ -58,10 +58,10 @@ namespace AbyssalLauncher
         bool Same(string rel) { return Has(rel) && Payload.IsOurs(rel, HashAt(rel)); }
 
         static bool In(string folder, string rel) { return rel.StartsWith(ModsRel + folder, StringComparison.OrdinalIgnoreCase); }
-        static IEnumerable<string> RuntimeFiles() { return Payload.Files.Keys.Where(f => !Payload.Mods.Any(m => In(m + "/", f))); }
+        public static IEnumerable<string> RuntimeFiles() { return Payload.Files.Keys.Where(f => !Payload.Mods.Any(m => In(m + "/", f))); }
         // The player's settings in the folder of a mod, never overwritten.
         static List<string> OwnFiles(string id) { return Known.Of("settings").Where(l => App.Same(l[1], id)).Select(l => ModsRel + id + "/" + l[2]).ToList(); }
-        // The same for a mod built into this exe: also what its mod.json names, and settings files with a usual name.
+        // The same for a mod that belongs to this copy: also what its mod.json names, and settings files with a usual name.
         static List<string> OwnBuiltIn(string id) { return OwnFiles(id).Concat(Payload.MetaOf(id).Settings.Concat(UsualSettings.Where(f => !f.EndsWith(".lua"))).Select(f => ModsRel + id + "/" + f.Replace('\\', '/'))).ToList(); }
         static List<string> ModFiles(string id)
         {
@@ -179,9 +179,11 @@ namespace AbyssalLauncher
         }
         public static string BundledVersion(string id) { return VersionIn(id, f => Payload.Of(id, f)); }
         public static string VersionOf(string id, Dictionary<string, byte[]> files) { return VersionIn(id, f => { byte[] b; return files.TryGetValue(f, out b) ? b : null; }); }
+        // The later one of two versions, of which one can be missing.
+        public static string Later(string a, string b) { return a == "" || IsOlder(a, b) ? b : a; }
         public static bool IsOlder(string a, string than) { Version x, y; return Version.TryParse(a, out x) && Version.TryParse(than, out y) && x < y; }
 
-        // How an installed mod compares with the one built into this exe.
+        // How an installed mod compares with the one that belongs to this copy.
         public ModState Mod(string id)
         {
             var files = ModFiles(id);
@@ -201,12 +203,12 @@ namespace AbyssalLauncher
             var dir = new DirectoryInfo(Full(rel));
             return !dir.Exists ? new DirectoryInfo[0] : dir.GetDirectories().Where(d => !IsBuiltIn(d.Name) && (Directory.Exists(Path.Combine(d.FullName, "Scripts")) || Directory.Exists(Path.Combine(d.FullName, "dlls"))));
         }
-        // Mods in the folder that are not built into this exe.
+        // Mods in the folder that do not belong to this copy.
         public List<string> OtherMods() { return ModFolders(ModsRel).Select(d => d.Name).Where(n => !Payload.Has(n)).ToList(); }
         public string FolderOf(string id) { return Full(ModsRel + id); }
 
         // UE4SS knows a mod by its folder up to the last dot, and drops the spaces from the lines of mods.txt.
-        static string Stem(string id) { var dot = id.LastIndexOf('.'); return dot > 0 ? id.Substring(0, dot) : id; }
+        public static string Stem(string id) { var dot = id.LastIndexOf('.'); return dot > 0 ? id.Substring(0, dot) : id; }
         static bool FitsList(string id) { return Stem(id).IndexOfAny(new[] { ' ', ';' }) < 0; }
         static string Flag(string id) { return ModsRel + id + "/enabled.txt"; }
         static readonly byte[] FlagText = Encoding.ASCII.GetBytes("UE4SS loads this mod because this file exists.\n");
@@ -362,6 +364,7 @@ namespace AbyssalLauncher
         public List<string> Prepare(bool? swap)
         {
             var done = new List<string>();
+            Hook(true);
             var st = Runtime();
             if (st == RuntimeState.Older && swap == null) swap = NeedPresent().Count == 0;
             if ((st == RuntimeState.Older || st == RuntimeState.Newer || st == RuntimeState.Unknown) && swap == true) { InstallRuntime(true); done.Add(L.T(st == RuntimeState.Older ? "已把 UE4SS 更新到 v4.0.0" : "已换成 UE4SS v4.0.0")); }
@@ -433,6 +436,7 @@ namespace AbyssalLauncher
             var others = Mods().Where(m => !m.BuiltIn && NeedsUe4ss(m) && IsOn(m)).ToList();
             var done = wanted.Count > 0 || HasSpare() || others.Count > 0 ? Prepare(swap) : new List<string>(); // nothing to load, nothing to install
             if (others.Any(m => m.Parts.Any(IsLogic))) LetPaksRun();
+            Point();
             var did = new List<string[]>(); // what with which mod
             foreach (var id in Payload.Mods.Where(wanted.Contains))
             {
@@ -466,14 +470,14 @@ namespace AbyssalLauncher
             App.Log("移除 {0}", id);
         }
 
-        // The mods built into this exe; all other mods and UE4SS only if wanted. Another copy of the manager may have one of them built in, so the choice is written down.
+        // The mods that belong to this copy; all other mods and UE4SS only if wanted. One of them may belong to another copy of the manager as well, so the choice is written down.
         public void Uninstall(bool alsoOthers, bool alsoRuntime)
         {
             foreach (var id in Payload.Mods) { App.Want(id, false); Remove(id); }
             if (alsoOthers) foreach (var m in Mods()) Remove(m);
             if (!alsoRuntime) return;
             var others = OtherMods().Count > 0; // they need their lists when UE4SS comes back
-            foreach (var f in RuntimeFiles().Concat(new[] { "UE4SS.dll", "ue4ss/UE4SS.log" }).ToList())
+            foreach (var f in RuntimeFiles().Concat(new[] { "UE4SS.dll", "ue4ss/UE4SS.log", Loader + Off }).ToList())
                 if (!others || !UserLists.Contains(f, StringComparer.OrdinalIgnoreCase)) MoveToBackup(f);
             RemoveEmpty(Full("ue4ss"));
         }

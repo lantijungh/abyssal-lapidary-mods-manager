@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -21,7 +22,7 @@ namespace AbyssalLauncher
     {
         public List<string> Parts = new List<string>();
         public string Id { get { return Parts[0]; } }
-        public bool BuiltIn { get { return Payload.Has(Id); } } // into this exe
+        public bool BuiltIn { get { return Payload.Has(Id); } } // belongs to this copy, see Payload
         public Note Note;
         public Meta Meta = new Meta();
         public string Name { get { return Engine.NameOf(Id, Meta, Note == null ? "" : Note.Title); } }
@@ -32,7 +33,7 @@ namespace AbyssalLauncher
     class Pick
     {
         public NewMod Mod;
-        public bool Take = true, Old, There, New; // Old: this exe itself brings a newer one; There: its files are there already; New: the player did not have it before
+        public bool Take = true, Old, There, New; // Old: this copy itself brings a newer one; There: its files are there already; New: the player did not have it before
         public string Note = "";
         public void Leave(string why) { Take = false; Note = why; }
     }
@@ -41,9 +42,10 @@ namespace AbyssalLauncher
     {
         const string Base = "ue4ss/BaseMod/", BaseMods = Base + "BaseMods/", BaseModsOff = Base + "BaseMods.off/", Paks = "../../Content/Paks/", Plugins = "plugins/", Off = ".off";
         static readonly string[] PakFiles = { ".pak", ".utoc", ".ucas", ".sig" };
-        // Dlls of Windows whose place a loader of plugins can take.
-        static readonly string[] Proxies = "version winmm winhttp wininet dinput8 dinput dsound dxgi d3d9 d3d10 d3d11 d3d12 xinput1_3 xinput1_4 xinput9_1_0 msacm32 msvfw32 vorbisfile".Split(' ').Select(n => n + ".dll").ToArray();
+        // Dlls of Windows whose place a loader of plugins or a mod can take. This game loads the first six at its start, the next three later, and the others not at all.
+        static readonly string[] Proxies = "version winmm winhttp wininet dsound dxgi d3d11 d3d12 xinput1_4 dinput8 dinput d3d9 d3d10 xinput1_3 xinput9_1_0 msacm32 msvfw32 vorbisfile".Split(' ').Select(n => n + ".dll").ToArray();
         public static bool IsProxy(string name) { return Proxies.Contains(name, StringComparer.OrdinalIgnoreCase); }
+        public static bool IsLoaded(string name) { return Proxies.Take(9).Contains(name, StringComparer.OrdinalIgnoreCase); }
 
         // ---- names ----
 
@@ -67,10 +69,10 @@ namespace AbyssalLauncher
         {
             if (meta.Title != "") return meta.Title;
             var known = Known.Of("name").FirstOrDefault(l => Same(l[1], id));
-            if (known != null && (L.English || title == "")) return L.T(known[3]);
+            if (known != null && (L.English || title == "" || title.Length > 20)) return L.T(known[3]);
             return title != "" ? title : KindOf(id) == Kind.Pak ? Plain(id) : Bare(id);
         }
-        // Of a mod built into this exe.
+        // Of a mod that belongs to this copy.
         public static string NameOf(string id) { return NameOf(id, Payload.MetaOf(id), ""); }
 
         // Which part of a mod makes it run: the lowest.
@@ -87,6 +89,7 @@ namespace AbyssalLauncher
         public static bool Kin(string a, int rankA, string b, int rankB)
         {
             if (rankA == rankB && rankA < 5) return false;
+            if (IsBaseMod(a) && IsBaseMod(b)) return true; // what loads it, and the rest of it
             if (Known.Of("with").Any(l => Same(l[1], a) && Same(l[2], b) || Same(l[1], b) && Same(l[2], a))) return true;
             Func<string, string> plain = p => Regex.Replace(Plain(p), @"[\s._-]", "").ToLowerInvariant();
             string x = plain(a), y = plain(b);
@@ -116,8 +119,14 @@ namespace AbyssalLauncher
         public static bool LoadsPlugins(byte[] dll) { return Contains(dll, ".asi"); }
         public static bool IsNewer(byte[] dll, byte[] than) { Pe a = Pe.Read(dll), b = Pe.Read(than); return a != null && (b == null || a.Linked > b.Linked && a.Linked < DateTime.UtcNow.AddDays(2)); }
 
+        // The loader by ThirteenAG. It can stand in for each of the dlls that this game loads, whatever its own name was. It does not come with the manager.
+        public const string AsiLoader = "Ultimate-ASI-Loader";
+        public static bool IsUltimate(byte[] dll) { return dll != null && (Contains(dll, "Ultimate ASI Loader") || Contains(dll, AsiLoader)); }
+        // Can the loader in this package work in this game?
+        public static bool HasLoader(Package p) { return p.Loader != null && (IsLoaded(p.LoaderName) || IsUltimate(p.Loader)); }
+
         // The dll in the game folder that loads plugins; null without one.
-        string PluginLoader() { return Proxies.FirstOrDefault(p => new[] { p, p + Off }.Any(f => Has(f) && Once("asi", f, LoadsPlugins))); }
+        string PluginLoader() { return Proxies.Where(IsLoaded).FirstOrDefault(p => new[] { p, p + Off }.Any(f => Has(f) && Once("asi", f, LoadsPlugins))); }
 
         // Where the files of a part go.
         static string Home(string part)
@@ -178,7 +187,16 @@ namespace AbyssalLauncher
         {
             var kind = KindOf(part);
             return kind == Kind.Ue4ss ? Directory.Exists(FolderOf(part) + "\\Scripts") || Directory.Exists(FolderOf(part) + "\\dlls")
-                : kind == Kind.BaseMod ? Directory.Exists(Full(BaseMods + Bare(part))) || Directory.Exists(Full(BaseModsOff + Bare(part))) : Switches(part, note).Any(f => Has(f) || Has(f + Off));
+                : kind == Kind.BaseMod ? Directory.Exists(Full(BaseMods + Bare(part))) || Directory.Exists(Full(BaseModsOff + Bare(part)))
+                : Switches(part, note).Any(f => (Has(f) || Has(f + Off)) && (kind != Kind.Files || !IsProxy(f) || !Same(f, PluginLoader()) && Its(f, part, note))); // a loader of plugins has taken the place of the mod
+        }
+        // Is the dll in the place of one of Windows still that of the mod? The player may have put another program there since.
+        bool Its(string dll, string part, Note note)
+        {
+            string was;
+            if (!note.Given.TryGetValue(dll, out was)) return true;
+            var now = Has(dll) ? dll : dll + Off;
+            return HashAt(now) == was || Same(Once("own", now, Package.OwnName) ?? "", Bare(part));
         }
         bool IsOn(string part, Note note)
         {
@@ -240,6 +258,8 @@ namespace AbyssalLauncher
         // Parts that the note about the mod names, but that are gone.
         public List<string> Gone(Mod m) { return m.Note == null ? new List<string>() : m.Note.Parts.Where(p => !m.Parts.Contains(p, StringComparer.OrdinalIgnoreCase)).ToList(); }
         public bool HasBaseMod() { return Folders("ue4ss/Mods").Any(n => n.StartsWith("BaseMod", StringComparison.OrdinalIgnoreCase)) || FilesUnder(Base).Any(f => !f.StartsWith("BaseMods/", StringComparison.OrdinalIgnoreCase) && !f.StartsWith("BaseMods.off/", StringComparison.OrdinalIgnoreCase)); }
+        public static bool IsBaseMod(string part) { return part == "files/BaseMod" || KindOf(part) == Kind.Ue4ss && part.StartsWith("BaseMod", StringComparison.OrdinalIgnoreCase); }
+        static bool BringsBaseMod(Package p) { return p.Parts.Any(x => IsBaseMod(x.Id)); }
         public bool HasPluginLoader() { return PluginLoader() != null; }
 
         // The files in a pak, see Pak.cs.
@@ -275,7 +295,7 @@ namespace AbyssalLauncher
         {
             if (m.Meta.Version != "") return m.Meta.Version;
             var v = m.Parts.Where(p => KindOf(p) == Kind.Ue4ss).Select(VersionOf).FirstOrDefault(x => x != "") ?? "";
-            return v == "" && m.Note != null ? m.Note.Version : v;
+            return m.Note == null ? v : Later(v, m.Note.Version);
         }
 
         // A picture that came with the mod.
@@ -294,7 +314,7 @@ namespace AbyssalLauncher
             {
                 var kind = KindOf(part);
                 var dir = kind == Kind.Ue4ss || kind == Kind.BaseMod ? PathOf(part) : kind == Kind.Plugin ? Full(Plugins).TrimEnd('\\') : Win64;
-                var usual = kind == Kind.Files ? new string[0] : kind == Kind.Plugin ? new[] { ".ini", ".cfg", ".toml", ".json" }.Select(e => Bare(part) + e)
+                var usual = kind == Kind.Files ? new[] { Bare(part) + ".ini" } : kind == Kind.Plugin ? new[] { ".ini", ".cfg", ".toml", ".json" }.Select(e => Bare(part) + e)
                     : UsualSettings.Concat(new[] { Bare(part) + ".ini" });
                 var found = m.Meta.Settings.Concat(usual).Select(f => InFolder(dir, f)).FirstOrDefault(f => f != null && File.Exists(f));
                 if (found != null) return found;
@@ -316,6 +336,7 @@ namespace AbyssalLauncher
 
         public void Switch(Mod m, bool on)
         {
+            if (on && NeedsUe4ss(m)) Hook(true);
             var all = Mods();
             foreach (var part in m.Parts)
                 if (KindOf(part) == Kind.Files && part != m.Id) continue; // files beside a mod do nothing without it
@@ -363,6 +384,7 @@ namespace AbyssalLauncher
                 Remove(part, m.Note);
             }
             if (m.Note != null) m.Note.Delete();
+            foreach (var l in Pointers(m.Id)) if (File.Exists(l.Key) && Payload.Equal(File.ReadAllBytes(l.Key), Encoding.Default.GetBytes(l.Value))) File.Delete(l.Key);
             App.Log("移除 {0}", m.Name);
         }
         void Remove(string part, Note note)
@@ -390,8 +412,12 @@ namespace AbyssalLauncher
         static Mod Replaces(NewMod m, List<Mod> all)
         {
             return all.FirstOrDefault(x => Same(x.Id, m.Id)) ?? all.FirstOrDefault(x => m.Meta.Id != "" && Same(x.Meta.Id, m.Meta.Id))
-                ?? all.FirstOrDefault(x => (KindOf(m.Id) == Kind.Pak || KindOf(m.Id) == Kind.Plugin) && SameName(m.Id, x.Id));
+                ?? all.FirstOrDefault(x => (KindOf(m.Id) == Kind.Pak || KindOf(m.Id) == Kind.Plugin) && SameName(m.Id, x.Id)) ?? all.FirstOrDefault(x => Clash(m, x) != null);
         }
+        // Two mods that are a dll of the same name: there is room for one of them only. Returns the name, or null.
+        static string Clash(NewMod m, Mod than) { return than.Note == null || KindOf(than.Id) != Kind.Files ? null : DllsOf(m).Intersect(than.Note.Files, StringComparer.OrdinalIgnoreCase).FirstOrDefault(); }
+        public static string Clash(NewMod m, NewMod than) { return KindOf(than.Id) != Kind.Files ? null : DllsOf(m).Intersect(DllsOf(than), StringComparer.OrdinalIgnoreCase).FirstOrDefault(); }
+        static IEnumerable<string> DllsOf(NewMod m) { return KindOf(m.Id) != Kind.Files ? new string[0] : m.Parts[0].Files.Keys.Where(IsProxy); }
 
         // Are the files of a new mod there already?
         bool IsThere(NewMod m)
@@ -400,7 +426,7 @@ namespace AbyssalLauncher
             return m.Parts.All(x => x.Files.All(f => there(Home(x.Id) + f.Key, f.Value) || KindOf(x.Id) == Kind.BaseMod && Holds(BaseModsOff + Bare(x.Id) + "/" + f.Key, f.Value)));
         }
 
-        // Is it a released version of a mod built into this exe that the next start would replace? Every file is either ours or known to be old, and one of them is old.
+        // Is it a released version of a mod of this copy that the next start would replace? Every file is either ours or known to be old, and one of them is old.
         static bool IsKnownOld(NewMod m)
         {
             var old = m.Parts[0].Files.Where(f => f.Key.StartsWith("Scripts/", StringComparison.OrdinalIgnoreCase)).Select(f => new { Rel = ModsRel + m.Id + "/" + f.Key, Hash = Payload.Hash(new MemoryStream(f.Value)) })
@@ -419,16 +445,18 @@ namespace AbyssalLauncher
                 var old = Replaces(m, all);
                 string brings = m.Given, have = old == null ? "" : VersionOf(old);
                 if (Payload.Has(m.Id) && (IsOlder(brings, BundledVersion(m.Id)) || IsKnownOld(m))) { pick.Old = true; pick.Leave(L.T("管理器自带更新的版本")); }
+                else if (old != null && !Same(old.Id, m.Id) && Clash(m, old) != null) pick.Note = L.T("会换掉 {0}：它们都要用 {1}，只能装一个", old.Name, Clash(m, old));
                 else if (old != null)
                     pick.Note = (pick.There = IsThere(m)) ? L.T("和已装的相同") : have == "" || brings == "" || have == brings ? L.T("替换已装的版本") : L.T(IsOlder(brings, have) ? "从 v{0} 退回更旧的 v{1}" : "从 v{0} 换成 v{1}", have, brings);
                 picks.Add(pick);
             }
-            var hasBase = HasBaseMod() || p.Parts.Any(x => x.Id == "files/BaseMod" || KindOf(x.Id) == Kind.Ue4ss && x.Id.StartsWith("BaseMod", StringComparison.OrdinalIgnoreCase));
+            var hasBase = HasBaseMod() || BringsBaseMod(p);
             foreach (var a in picks)
                 foreach (var b in picks.SkipWhile(x => x != a).Skip(1))
                 {
                     if (!a.Take || !b.Take) continue;
                     if (Same(a.Mod.Id, b.Mod.Id)) b.Leave(L.T("同一个模组的另一种版本，只能选一个"));
+                    else if (Clash(a.Mod, b.Mod) != null) b.Leave(L.T("和 {0} 都要用 {1}，只能装一个", a.Mod.Name, Clash(a.Mod, b.Mod)));
                     else if (Check.SameMod(a.Mod.Parts.Select(x => x.Id), a.Mod.Meta, b.Mod.Parts.Select(x => x.Id), b.Mod.Meta))
                     {
                         var less = !hasBase && KindOf(a.Mod.Id) == Kind.BaseMod ? a : b; // the one that lacks something
@@ -439,15 +467,18 @@ namespace AbyssalLauncher
             return picks;
         }
 
-        // What the mods of a package need and will not find: libraries, other mods, the dll that loads plugins.
+        // What the mods of a package need and will not find: libraries, other mods, and the dll that loads plugins.
         public List<string> Lacking(Package p, NewMod only = null)
         {
             var all = Mods();
             var lacking = Missing(p, only);
             foreach (var m in p.Mods.Where(m => only == null || m == only))
-                lacking.AddRange(Check.Needs(m.Meta, KindOf(m.Id) == Kind.BaseMod).Where(n => !Same(n, "UE4SS") && !(n == "BaseMod" && HasBaseMod())
+                lacking.AddRange(Check.Needs(m.Meta, KindOf(m.Id) == Kind.BaseMod).Where(n => !Same(n, "UE4SS") && !(n == "BaseMod" && (HasBaseMod() || BringsBaseMod(p)))
                     && !all.Any(o => Check.Called(n, o.Meta, o.Parts)) && !p.Mods.Any(o => Check.Called(n, o.Meta, o.Parts.Select(x => x.Id)))));
-            if (p.Loader == null && !HasPluginLoader() && (only == null ? p.Parts : only.Parts).Any(x => KindOf(x.Id) == Kind.Plugin)) lacking.Add(L.T("加载 asi 的 dll"));
+            if (p.Mods.Any(m => (only == null || m == only) && m.Parts.Any(x => KindOf(x.Id) == Kind.Plugin)) && !HasPluginLoader() && !HasLoader(p)) lacking.Add(AsiLoader);
+            // one of the mods takes the place of the loader, and that one works under no other name
+            var loader = HasPluginLoader() ? PluginLoader() : null;
+            if (loader != null && p.Mods.Where(m => only == null || m == only).SelectMany(DllsOf).Contains(loader, StringComparer.OrdinalIgnoreCase) && !IsUltimate(p.Loader) && !IsUltimate(Bytes(Full(loader))) && all.Any(m => m.Has(Kind.Plugin) && IsOn(m))) lacking.Add(AsiLoader);
             return lacking.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
@@ -458,6 +489,10 @@ namespace AbyssalLauncher
             foreach (var f in p.Ue4ss.Where(f => itsUe4ss && !Holds(f.Key, f.Value))) Write(f.Key, f.Value);
             foreach (var f in p.Shared.Where(f => !Holds(ModsRel + "shared/" + f.Key, f.Value))) Write(ModsRel + "shared/" + f.Key, f.Value);
             var names = new List<string>();
+            var loader = PluginLoader();
+            var room = loader == null ? null : Bytes(Full(Has(loader) ? loader : loader + Off));
+            if (loader != null && p.Mods.SelectMany(DllsOf).Contains(loader, StringComparer.OrdinalIgnoreCase)) { MoveToBackup(loader); MoveToBackup(loader + Off); } // makes room; another one gets another name
+            else loader = null;
             foreach (var m in p.Mods)
             {
                 var all = Mods();
@@ -473,23 +508,25 @@ namespace AbyssalLauncher
                 }
                 if (old != null)
                 {
-                    foreach (var gone in old.Parts.Where(o => KindOf(o) != Kind.Loader && !note.Parts.Contains(o, StringComparer.OrdinalIgnoreCase) && !Shared(o, old, all, false))) Remove(gone, old.Note);
+                    foreach (var gone in old.Parts.Where(o => KindOf(o) != Kind.Loader && KindOf(o) != Kind.Files && !note.Parts.Contains(o, StringComparer.OrdinalIgnoreCase) && !Shared(o, old, all, false))) Remove(gone, old.Note);
                     foreach (var f in old.Note == null ? new List<string>() : old.Note.Files.Where(f => !note.Files.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList()) { MoveToBackup(f); MoveToBackup(f + Off); }
+                    foreach (var dir in old.Parts.Where(o => KindOf(o) == Kind.Files).SelectMany(o => FoldersOf(o, old.Note))) RemoveEmpty(Full(dir));
                     if (old.Note != null) old.Note.Delete();
                 }
                 foreach (var o in all.Where(o => o != old && o.Note != null && o.Parts.All(x => KindOf(x) == Kind.Loader || note.Parts.Contains(x, StringComparer.OrdinalIgnoreCase)))) o.Note.Delete(); // it is a part of this mod now
                 if (m.Parts.Count > 1 || !Payload.Has(m.Id) && (m.Title != "" || m.Version != "" || m.Json != null || m.Icon != null || note.Files.Count > 0 || note.Given.Count > 0)) note.Save();
                 names.Add(m.Name);
             }
-            if (p.Loader != null && (p.Parts.Any(x => KindOf(x.Id) == Kind.Plugin) || p.Mods.Count == 0)) PutLoader(p, skipped ?? new List<string>());
+            if (p.Loader != null && p.Mods.Count == 0 || p.Parts.Any(x => KindOf(x.Id) == Kind.Plugin) || loader != null && Named(Plugins, SearchOption.TopDirectoryOnly, ".asi").Any()) PutLoader(p, room, skipped ?? new List<string>());
 
             var installed = Mods().Where(m => p.Mods.Any(n => Same(n.Id, m.Id))).ToList();
             var done = installed.Any(NeedsUe4ss) || p.Mods.Count == 0 && itsUe4ss ? Prepare(null) : new List<string>(); // before switching them on, as it may bring mods.txt
             foreach (var m in installed) Switch(m, true);
+            Point();
             var twice = Mods().Where(o => IsOn(o) && !installed.Any(m => Same(m.Id, o.Id)) && installed.Any(m => Check.SameMod(m.Parts, m.Meta, o.Parts, o.Meta))).ToList();
             foreach (var o in twice) { Switch(o, false); done.Add(L.T("已停用{0}，它是同一个模组的另一种版本", o.Name)); }
             if (itsUe4ss) done.Insert(0, L.T("已换成包里的 UE4SS"));
-            if (names.Count > 0) done.Insert(0, L.T("已导入并启用{0}", L.List(names)));
+            if (names.Count > 0) done.Insert(0, names.Count > 5 ? L.T("已导入并启用 {0} 个模组", names.Count) : L.T("已导入并启用{0}", L.List(names)));
             foreach (var d in done) App.Log(d);
             return done;
         }
@@ -515,10 +552,11 @@ namespace AbyssalLauncher
                 if (kind == Kind.Pak || kind == Kind.Plugin || kind == Kind.Files) MoveToBackup(rel + Off); // from the version that was off
                 if (kind == Kind.Files)
                 {
-                    if (Has(rel) && !Holds(rel, f.Value) && !(old != null && old.Files.Contains(rel, StringComparer.OrdinalIgnoreCase))) { skipped.Add(Path.GetFileName(rel)); continue; } // a file of the game or of another program
+                    if (Has(rel) && !Holds(rel, f.Value) && !(old != null && old.Files.Contains(rel, StringComparer.OrdinalIgnoreCase)) && !(IsProxy(rel) && Same(Package.OwnName(Bytes(Full(rel))) ?? "", Bare(id)))) { skipped.Add(Path.GetFileName(rel)); continue; } // a file of the game or of another program, and not an earlier version that the player has put there
                     note.Files.Add(rel);
+                    if (IsProxy(rel)) note.Given[rel] = Payload.Hash(new MemoryStream(f.Value));
                 }
-                var settings = own.Contains(rel, StringComparer.OrdinalIgnoreCase) || kind == Kind.Plugin && !rel.EndsWith(".asi", StringComparison.OrdinalIgnoreCase);
+                var settings = own.Contains(rel, StringComparer.OrdinalIgnoreCase) || kind == Kind.Plugin && !rel.EndsWith(".asi", StringComparison.OrdinalIgnoreCase) || kind == Kind.Files && Same(rel, Bare(id) + ".ini");
                 if (!settings && (kind == Kind.Ue4ss || kind == Kind.BaseMod) && usual.Contains(rel, StringComparer.OrdinalIgnoreCase)) // stays when it is not as it came with the mod
                 {
                     string was;
@@ -530,14 +568,43 @@ namespace AbyssalLauncher
             return id;
         }
 
-        // The dll that loads plugins: the one that is there stays, unless it is an older one of the same name.
-        void PutLoader(Package p, List<string> skipped)
+        // Some mods find a part of theirs by a small file with its path in it, which their own installers write beside the saves: that file, and the path.
+        IEnumerable<KeyValuePair<string, string>> Pointers(string id) { return Known.Of("point").Where(l => Same(l[1], id)).Select(l => new KeyValuePair<string, string>(Path.Combine(App.GameData, l[2]), Full(ModsRel + l[1] + "/" + l[3]))); }
+        // Writes them anew where the game folder has moved. A mod that came with its own installer keeps its part elsewhere and is left alone.
+        void Point()
+        {
+            foreach (var l in Known.Of("point").Select(l => l[1]).Distinct().SelectMany(Pointers).Where(l => File.Exists(l.Value)))
+            {
+                var path = Encoding.Default.GetBytes(l.Value);
+                if (File.Exists(l.Key) && Payload.Equal(File.ReadAllBytes(l.Key), path)) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(l.Key));
+                File.WriteAllBytes(l.Key, path);
+            }
+        }
+
+        // The dll that loads plugins: the one that is there stays, unless the package has a later one of the same name. The one of the package is of no use
+        // when this game does not load it by its name, or when another mod or program has the place, unless it can take a free name.
+        // before: the one that has just made room for a mod. Without any of them the check says what is missing.
+        void PutLoader(Package p, byte[] before, List<string> skipped)
         {
             var now = PluginLoader();
-            if (now == null && (Has(p.LoaderName) || Has(p.LoaderName + Off))) { skipped.Add(p.LoaderName); return; } // belongs to another program
-            if (now != null && !(Same(now, p.LoaderName) && IsNewer(p.Loader, Bytes(Full(Has(now) ? now : now + Off))))) { Switch("loader/" + now, null, true); return; }
-            MoveToBackup(p.LoaderName + Off);
-            if (!Holds(p.LoaderName, p.Loader)) Write(p.LoaderName, p.Loader);
+            var its = p.Loader != null && IsLoaded(p.LoaderName) && (now == null ? !Has(p.LoaderName) && !Has(p.LoaderName + Off) : Same(now, p.LoaderName) && IsNewer(p.Loader, Bytes(Full(Has(now) ? now : now + Off))));
+            if (now != null && !its) { Switch("loader/" + now, null, true); return; }
+            var dll = its ? p.Loader : new[] { p.Loader, before }.FirstOrDefault(IsUltimate);
+            if (dll == null) { if (p.Loader != null && now == null && IsLoaded(p.LoaderName)) skipped.Add(p.LoaderName); return; }
+            var name = its ? p.LoaderName : Proxies.Take(5).FirstOrDefault(n => !Has(n) && !Has(n + Off));
+            if (name == null) { skipped.Add(p.LoaderName ?? Proxies[0]); return; }
+            MoveToBackup(name + Off);
+            if (!Holds(name, dll)) Write(name, dll);
+        }
+
+        // Puts the dll in place that installed plugins need and do not have.
+        public bool LacksLoader() { return !HasPluginLoader() && Mods().Any(m => m.Has(Kind.Plugin) && IsOn(m)); }
+        public List<string> AddLoader(Package p)
+        {
+            var left = new List<string>();
+            PutLoader(p, null, left);
+            return new List<string> { left.Count == 0 ? L.T("已装好加载 asi 的 dll") : L.T("装不了加载 asi 的 dll，它能用的文件名都被别的程序占用了") };
         }
     }
 }

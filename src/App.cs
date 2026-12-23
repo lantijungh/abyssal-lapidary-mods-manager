@@ -38,6 +38,9 @@ namespace AbyssalLauncher
         public static string LogFile { get { return Path.Combine(DataDir, "launcher.log"); } }
 
         public static string Exe { get { return Assembly.GetExecutingAssembly().Location; } }
+        // What comes with the manager lies beside it as plain files: UE4SS, the manual, and mods if somebody has added them, see Share.cs.
+        public static string Dir { get { return Path.GetDirectoryName(Exe); } }
+        public static string BuiltInDir { get { return Path.Combine(Dir, "built-in"); } }
         public static Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
 
         // The parts of each line of a text in this exe; '#' starts a comment.
@@ -48,7 +51,7 @@ namespace AbyssalLauncher
                     if (line.Trim() != "" && !line.StartsWith("#")) yield return line.Trim().Split(new[] { ' ', '\t' }, parts, StringSplitOptions.RemoveEmptyEntries);
         }
 
-        // The usage text comes with the exe, so it is there even when only the exe was copied. The mods built into it may add their own.
+        // The usage text in the language of the window. The mods that belong to this copy may add their own.
         public static string WriteManual()
         {
             var name = L.English ? "manual-en.txt" : "manual.txt";
@@ -114,13 +117,13 @@ namespace AbyssalLauncher
             if (value != null) lines.Add(name + "=" + value);
             File.WriteAllLines(ChoiceFile, lines, new UTF8Encoding(false));
         }
-        // Should a mod built into this exe be installed at the next start? Every copy of the manager writes down what the player has uninstalled,
+        // Should a mod that belongs to this copy be installed at the next start? Every copy of the manager writes down what the player has uninstalled,
         // so that no other copy brings it back.
         public static bool Wanted(string id) { return Chosen(id) != "0"; }
-        public static void Want(string id, bool on) { if (!new[] { "Language", "Maximized", "Offered", "Paused", "SavesFirst", "Window" }.Contains(id, StringComparer.OrdinalIgnoreCase)) Choose(id, on ? "1" : "0"); }
-        // An exe with mods in it that the player has not opened yet.
-        public static bool IsNew { get { return Payload.Mods.Count > 0 && !Stamps().Contains(Stamp(Exe)); } }
-        // Whoever opens a new exe with mods in it wants these mods, even after uninstalling them some time ago. installed: is one of them still there?
+        public static void Want(string id, bool on) { if (!new[] { "Crash", "Hunt", "Language", "Maximized", "Offered", "Paused", "SavesFirst", "Window" }.Contains(id, StringComparer.OrdinalIgnoreCase)) Choose(id, on ? "1" : "0"); }
+        // A one-click version that the player has not opened yet.
+        public static bool IsNew { get { return Payload.Mods.Count > 0 && !Stamps().Contains(Stamp(BuiltInDir)); } }
+        // Whoever opens a new one-click version wants these mods, even after uninstalling them some time ago. installed: is one of them still there?
         // Returns those that had been uninstalled, for the player to be told.
         public static List<string> Welcome(bool installed)
         {
@@ -128,27 +131,17 @@ namespace AbyssalLauncher
             if (!IsNew) return back;
             if (!installed) back.AddRange(Payload.Mods.Where(id => !Wanted(id)));
             foreach (var id in back) Choose(id, null);
-            Offered(new[] { Exe });
+            Offered(new[] { BuiltInDir });
             return back;
         }
 
-        // The zip with mods at the end of this exe, see Share.cs; null without one.
-        static readonly Lazy<byte[]> carried = new Lazy<byte[]>(() =>
-        {
-            try { using (var me = new FileStream(Exe, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) return Share.Carried(me); }
-            catch (IOException e) { Log("{0} 打不开：{1}", Exe, e.Message); return null; }
-            catch (UnauthorizedAccessException e) { Log("{0} 打不开：{1}", Exe, e.Message); return null; }
-        });
-        public static byte[] Carried { get { return carried.Value; } }
-
-        // The mods that came with this copy of the manager to be offered: packed into the exe, or in a folder "mods" beside it.
+        // The mods that came with this copy of the manager to be offered: what is in a folder "mods" beside it.
         static readonly Lazy<List<string>> brought = new Lazy<List<string>>(() =>
         {
             var all = new List<string>();
             try
             {
-                if (Carried != null && Payload.Mods.Count == 0) all.Add(Exe);
-                var beside = Path.Combine(Path.GetDirectoryName(Exe), "mods");
+                var beside = Path.Combine(Dir, "mods");
                 if (Directory.Exists(beside)) all.AddRange(Directory.GetDirectories(beside).Concat(Directory.GetFiles(beside).Where(f => new[] { ".zip", ".7z", ".rar", ".pak", ".asi", ".exe" }.Contains(Path.GetExtension(f).ToLowerInvariant()))).OrderBy(f => f, StringComparer.OrdinalIgnoreCase));
             }
             catch (IOException e) { Log("{0} 打不开：{1}", "mods", e.Message); }
@@ -180,42 +173,43 @@ namespace AbyssalLauncher
         }
     }
 
-    // The files inside this exe: UE4SS, and the mods built into it if there are any. Paths are relative to GCMC\Binaries\Win64 and use '/'.
+    // The files beside this exe: UE4SS, and the mods that belong to this copy if there are any. Paths are relative to GCMC\Binaries\Win64 and use '/'.
     static class Payload
     {
-        // A zip at the end of the exe with this file in it holds mods that belong to the exe: they are installed at the start without a question.
-        // The file lists the versions they may replace, one per line: file, start of its sha256. Without the file the mods are offered, see Share.cs.
+        // The folder built-in with this file in it holds mods that belong to this copy: they are installed at the start without a question.
+        // The file lists the versions they may replace, one per line: file, start of its sha256.
         public const string List = "built-in.txt", Win64 = "GCMC/Binaries/Win64/", Mod = "ue4ss/Mods/";
         public static readonly Dictionary<string, byte[]> Files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         public static readonly List<string> Mods = new List<string>(); // the mods by their folder
+        public static readonly List<string> Lost = new List<string>(); // files of UE4SS that are not there, or a dll that is not the one this manager was made with
         static readonly Dictionary<string, string> hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         static readonly List<string[]> old = new List<string[]>();
 
         static Payload()
         {
-            Read(App.Resource("runtime.zip"), "");
-            if (App.Carried == null) return;
-            try { Read(new MemoryStream(App.Carried), Win64); }
-            catch (InvalidDataException e) { App.Log("{0} 打不开：{1}", App.Exe, e.Message); }
-        }
-        static void Read(Stream s, string root)
-        {
-            using (var zip = new ZipArchive(s, ZipArchiveMode.Read))
+            foreach (var l in App.Lines("ue4ss.txt", 2))
             {
-                var list = root == "" ? null : zip.GetEntry(List);
-                if (root != "" && list == null) return;
-                if (list != null) old.AddRange(Meta.Text(Bytes(list)).Split('\n').Select(l => l.Trim().Split(' ')).Where(l => l.Length == 2 && l[0] != "#"));
-                foreach (var e in zip.Entries)
-                {
-                    var rel = e.FullName.Replace('\\', '/');
-                    if (rel.EndsWith("/") || !rel.StartsWith(root)) continue;
-                    rel = rel.Substring(root.Length);
-                    if (root != "" && Files.ContainsKey(rel)) continue; // a library that UE4SS has itself
-                    Files[rel] = Bytes(e);
-                    hashes[rel] = Hash(new MemoryStream(Files[rel]));
-                    if (root != "" && rel.StartsWith(Mod) && !rel.StartsWith(Mod + "shared/") && !Mods.Contains(rel.Split('/')[2])) Mods.Add(rel.Split('/')[2]);
-                }
+                var b = Read(Path.Combine(App.Dir, "UE4SS", l[1].Replace('/', '\\')));
+                if (b == null || !Add(l[1], b) || l[1].EndsWith(".dll") && hashes[l[1]] != l[0]) Lost.Add(l[1]);
             }
+            var list = Read(Path.Combine(App.BuiltInDir, List));
+            if (list == null || Lost.Count > 0) return;
+            old.AddRange(Meta.Text(list).Split('\n').Select(l => l.Trim().Split(' ')).Where(l => l.Length == 2 && l[0] != "#"));
+            var root = Path.Combine(App.BuiltInDir, Win64.Replace('/', '\\'));
+            if (!Directory.Exists(root)) return;
+            foreach (var f in Directory.GetFiles(root, "*", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+            {
+                var rel = f.Substring(root.Length).Replace('\\', '/');
+                var b = Files.ContainsKey(rel) ? null : Read(f); // or a library that UE4SS has itself
+                if (b != null && Add(rel, b) && rel.StartsWith(Mod) && !rel.StartsWith(Mod + "shared/") && !Mods.Contains(rel.Split('/')[2])) Mods.Add(rel.Split('/')[2]);
+            }
+        }
+        static bool Add(string rel, byte[] b) { Files[rel] = b; hashes[rel] = Hash(new MemoryStream(b)); return true; }
+        static byte[] Read(string path)
+        {
+            try { return File.Exists(path) ? File.ReadAllBytes(path) : null; }
+            catch (IOException e) { App.Log("{0} 打不开：{1}", path, e.Message); return null; } // also when an antivirus program holds it
+            catch (UnauthorizedAccessException e) { App.Log("{0} 打不开：{1}", path, e.Message); return null; }
         }
         public static bool Has(string id) { return Mods.Contains(id, StringComparer.OrdinalIgnoreCase); }
         public static byte[] Of(string id, string file) { byte[] b; return Files.TryGetValue(Mod + id + "/" + file, out b) ? b : null; }

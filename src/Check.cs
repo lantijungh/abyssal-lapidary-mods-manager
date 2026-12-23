@@ -50,7 +50,9 @@ namespace AbyssalLauncher
     class Finding
     {
         public bool Serious = true; // false: only a hint, nothing has to be done
-        public string Title, Text;
+        public string Title, Text, Said, Crash; // Said: an error in the words of the program; Crash: the crash that this is about
+        public string Again;                    // the mod that may help when it is imported once more
+        public List<string> Lacking = new List<string>(); // what has to be found and imported
         public List<string> Mods = new List<string>(), Enable = new List<string>(); // the player can switch these off, or on
         public Dictionary<string, string> Notes = new Dictionary<string, string>(); // what the card of a mod says about it
     }
@@ -58,7 +60,8 @@ namespace AbyssalLauncher
     // Looks for mods that get in each other's way or cannot run.
     static class Check
     {
-        public static List<Finding> Run(Engine e)
+        // running: the game runs at the moment
+        public static List<Finding> Run(Engine e, bool running = false)
         {
             var found = new List<Finding>();
             var every = e.Mods();
@@ -70,23 +73,23 @@ namespace AbyssalLauncher
             {
                 foreach (var part in m.Parts.Where(p => Engine.KindOf(p) == Kind.Ue4ss))
                 {
-                    var missing = L.List(e.ScriptOf(part).Needs.Where(n => !e.HasModule(part, n)));
-                    if (missing != "") One(found, m, L.T("{0} 缺少前置：{1}", Name(m), missing), L.T("没有找到它需要的 Lua 库，可能无法运行。请看看它的下载页面要求什么，把那个压缩包也导入。"), L.T("缺少前置 {0}", missing));
+                    var names = e.ScriptOf(part).Needs.Where(n => !e.HasModule(part, n)).ToList();
+                    var missing = L.List(names);
+                    if (missing != "") One(found, m, L.T("{0} 缺少前置：{1}", Name(m), missing), L.T("没有找到它需要的 Lua 库，可能无法运行。请看看它的下载页面要求什么，把那个压缩包也导入。"), L.T("缺少前置 {0}", missing), f => f.Lacking.AddRange(names));
                     var lacks = e.Lacks(part);
                     if (lacks > 0) One(found, m, L.T("{0} 和现在的 UE4SS 不匹配", Name(m)), L.T("它的 dll 需要的 {0} 个函数在现在的 UE4SS（{1}）里没有，加载不了。请找支持这个版本的 {2}。", lacks, e.RuntimeName(), Name(m)), L.T("和现在的 UE4SS 不匹配"));
-                    if (!e.CanStart(part)) One(found, m, L.T("{0} 的文件不全", Name(m)), L.T("文件夹里没有 Scripts\\main.lua 或 dlls\\main.dll，UE4SS 无法加载它。请重新导入。"), L.T("文件不全"));
+                    if (!e.CanStart(part)) One(found, m, L.T("{0} 的文件不全", Name(m)), L.T("文件夹里没有 Scripts\\main.lua 或 dlls\\main.dll，UE4SS 无法加载它。请重新导入。"), L.T("文件不全"), f => f.Again = m.Id);
                 }
                 var gone = e.Gone(m);
-                if (gone.Count > 0) One(found, m, L.T("{0} 的文件不全", Name(m)), L.T("少了 {0}。请重新导入这个模组。", L.List(gone.Select(Engine.Shown))), L.T("文件不全"));
-                if (m.Has(Kind.Plugin) && !e.HasPluginLoader()) One(found, m, L.T("{0} 缺少前置：{1}", Name(m), L.T("加载 asi 的 dll")), L.T("asi 插件要靠 version.dll 这样的加载器才能运行，它一般和插件放在同一个压缩包里。请把整个压缩包导入。"), L.T("缺少前置 {0}", L.T("加载 asi 的 dll")));
+                if (gone.Count > 0) One(found, m, L.T("{0} 的文件不全", Name(m)), L.T("少了 {0}。请重新导入这个模组。", L.List(gone.Select(Engine.Shown))), L.T("文件不全"), f => f.Again = m.Id);
+                if (m.Has(Kind.Plugin) && !e.HasPluginLoader()) One(found, m, L.T("{0} 缺少前置：{1}", Name(m), Engine.AsiLoader), L.T("asi 插件要靠这个加载器才能运行。请从作者 ThirteenAG 的页面下载 Ultimate-ASI-Loader_x64.zip，不用解压，再点“帮我找”，或者拖进窗口。"), L.T("缺少前置 {0}", Engine.AsiLoader), f => f.Lacking.Add(Engine.AsiLoader));
                 foreach (var need in Needs(m))
                 {
                     if (need.Equals("UE4SS", StringComparison.OrdinalIgnoreCase) || need == "BaseMod" && e.HasBaseMod()) continue;
                     var other = every.FirstOrDefault(o => o.Id != m.Id && Called(need, o.Meta, o.Parts));
                     if (other != null && e.IsOn(other)) continue;
                     One(found, m, L.T(other == null ? "{0} 缺少前置：{1}" : "{0} 需要 {1}，它现在是停用的", Name(m), other == null ? need : Name(other)),
-                        other != null ? L.T("没有它，{0} 可能无法运行。", Name(m)) : need == "BaseMod" ? L.T("BaseMod 是另一位作者做的模组框架，要先装好它，这个模组才会运行。请下载 BaseMod，把它的压缩包也导入。") : L.T("它的作者写明需要这个模组。请把那个压缩包也导入。"), L.T("缺少前置 {0}", other == null ? need : Name(other)));
-                    if (other != null) found.Last().Enable.Add(other.Id);
+                        other != null ? L.T("没有它，{0} 可能无法运行。", Name(m)) : need == "BaseMod" ? L.T("BaseMod 是另一位作者做的模组框架，要先装好它，这个模组才会运行。请下载 BaseMod，把它的压缩包也导入。") : L.T("它的作者写明需要这个模组。请把那个压缩包也导入。"), L.T("缺少前置 {0}", other == null ? need : Name(other)), f => { if (other != null) f.Enable.Add(other.Id); else f.Lacking.Add(need); });
                 }
             }
 
@@ -133,6 +136,9 @@ namespace AbyssalLauncher
                 found.Add(new Finding { Serious = false, Mods = pair.Select(m => m.Id).ToList(), Title = L.T("{0} 和 {1} 改动同一处游戏功能", Name(pair[0]), Name(pair[1])),
                     Text = L.T("{0}。通常可以一起用。如果其中一个不起作用，换一下它们的加载顺序再试。", Some(both)) });
             }
+            var last = Trouble.LastRun(e, every, running);
+            last.RemoveAll(f => f.Said != null && found.Any(o => o.Lacking.Count > 0 && f.Mods.Contains(o.Mods[0]))); // the reason is known
+            found.InsertRange(0, last);
             return found.OrderBy(f => f.Serious ? 0 : 1).ToList();
         }
 
@@ -199,9 +205,10 @@ namespace AbyssalLauncher
 
         static IEnumerable<Mod[]> Pairs(List<Mod> mods) { return mods.SelectMany((a, i) => mods.Skip(i + 1).Select(b => new[] { a, b })); }
 
-        static void One(List<Finding> found, Mod m, string title, string text, string note)
+        static void One(List<Finding> found, Mod m, string title, string text, string note, Action<Finding> more = null)
         {
             found.Add(new Finding { Title = title, Text = text, Mods = { m.Id }, Notes = { { m.Id, note } } });
+            if (more != null) more(found.Last());
         }
         static void Two(List<Finding> found, Mod[] pair, string title, string text, string note)
         {

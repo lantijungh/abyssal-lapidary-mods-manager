@@ -25,7 +25,7 @@ namespace AbyssalLauncher
     // What the window shows, read from the game folder in the background.
     class Facts
     {
-        public bool Running, Spare, Usual = true; // the game runs; there is a second UE4SS; nobody changed the load order
+        public bool Running, Spare, Unhooked, Usual = true; // the game runs; there is a second UE4SS; UE4SS is off; nobody changed the load order
         public string GameVersion, RuntimeName, RuntimeFull; // the UE4SS by its name, and with its date
         public RuntimeState Runtime;
         public List<Card> Cards = new List<Card>();
@@ -65,7 +65,7 @@ namespace AbyssalLauncher
             this.open = open;
             savePath = AskPath; madeFile = ShowFile; openPage = Open; copyText = t => Clipboard.SetDataObject(t, true);
             string look;
-            using (var r = new StreamReader(App.Resource("window.xaml"), Encoding.UTF8)) look = r.ReadToEnd();
+            using (var r = new StreamReader(App.Resource("window.xaml"), Encoding.UTF8)) look = r.ReadToEnd().Replace("assembly=launcher", "assembly=" + typeof(Manager).Assembly.GetName().Name); // where it finds the classes of this program
             Window = (Window)XamlReader.Parse(Regex.Replace(look, "(?<==\")[^\"]*[\\u3000-\\uffef][^\"]*(?=\")", m => T(m.Value).Replace("\"", "&quot;")));
             Window.Title = App.Title;
             message = Get<TextBlock>("message");
@@ -91,6 +91,7 @@ namespace AbyssalLauncher
             Click("pause", () => Do(() => cards.Any(c => c.On) ? Pause() : Resume()));
             Click("check", () => Panel(true));
             Click("checkClose", () => Panel(false));
+            Click("hunt", () => Do(StartHunt));
             Click("searchClear", () => { search.Text = ""; search.Focus(); });
             Click("detailClose", () => Select(null));
             Click("detailOpen", () => OpenFolder(Selected));
@@ -121,7 +122,7 @@ namespace AbyssalLauncher
                 if ((string)b.Tag == "switch") Do(() => Switch(card.Id, !card.On)); else Menu(card, b);
             }));
             foreach (var where in new[] { "findings", "detail" })
-                Get<UIElement>(where).AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((s, e) => { var fix = ((FrameworkElement)e.OriginalSource).DataContext as Fix; if (fix != null) Do(() => Switch(fix.Id, fix.On)); }));
+                Get<UIElement>(where).AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((s, e) => { var fix = ((FrameworkElement)e.OriginalSource).DataContext as Fix; if (fix != null) Do(fix.Act, fix.Changes); }));
 
             Card pressed = null;
             list.PreviewMouseLeftButtonDown += (s, e) => { pressed = CardAt(e.OriginalSource as DependencyObject); if (pressed == null) return; list.Focus(); Grab(pressed, e.GetPosition(list).Y); };
@@ -245,10 +246,11 @@ namespace AbyssalLauncher
             else OfferBrought();
         }
 
-        List<string> back = new List<string>(); // mods that the player had uninstalled and that this exe would install again
+        List<string> back = new List<string>(); // mods that the player had uninstalled and that this copy would install again
         void Take(string root)
         {
             engine = new Engine(root);
+            hunt = Hunt.Saved;
             back = autoPlay ? new List<string>() : App.Welcome(Payload.Mods.Any(id => engine.Mod(id) != ModState.Missing)); // the shortcut does not ask, so it keeps to what was uninstalled
         }
 
@@ -285,7 +287,8 @@ namespace AbyssalLauncher
             var built = e.RuntimeBuilt();
             f.RuntimeFull = built == null ? f.RuntimeName : T("{0}（{1}）", f.RuntimeName, built.Value.ToString("yyyy-MM-dd"));
             f.Spare = e.HasSpare();
-            try { f.Findings = Check.Run(e); }
+            f.Unhooked = e.Unhooked;
+            try { f.Findings = Check.Run(e, f.Running); }
             catch (IOException x) { App.Log("检查冲突没有完成：{0}", x.Message); }
             catch (UnauthorizedAccessException x) { App.Log("检查冲突没有完成：{0}", x.Message); }
             f.Usual = e.InOrder().SequenceEqual(e.UsualOrder());
@@ -323,7 +326,7 @@ namespace AbyssalLauncher
                 : c.Keys.Count > 0 ? T("自己安装的模组 · 按键 {0}", L.List(c.Keys)) : T("自己安装的模组");
             c.Needs = L.List(Check.Needs(m));
             c.Places = Engine.PlacesOf(m);
-            c.Problems = findings.Where(x => c.On && x.Mods.Contains(m.Id)).Select(x => RowOf(x, true)).ToList();
+            c.Problems = findings.Where(x => c.On && x.Mods.Contains(m.Id)).Select(Brief).ToList();
             c.Settings = e.SettingsOf(m);
             c.Home = m.Meta.Home == "" ? null : m.Meta.Home;
             c.Picture = e.IconOf(m);
@@ -408,6 +411,7 @@ namespace AbyssalLauncher
             var needed = cards.Any(c => c.On && c.NeedsUe4ss);
             if (!found) Fact("runtimeFact", "—", Paint.Muted, null);
             else if (facts.Runtime == RuntimeState.Missing) Fact("runtimeFact", T(needed ? "未安装 · 启动时装好" : "未安装"), needed ? Paint.Warn : Paint.Muted, T("管理器自带 UE4SS v4.0.0，不用自己下载。"));
+            else if (facts.Unhooked) Fact("runtimeFact", T(needed ? "已停用 · 启动时恢复" : "已停用"), needed ? Paint.Warn : Paint.Muted, null);
             else if (facts.Runtime == RuntimeState.Broken) Fact("runtimeFact", T("文件不全 · 启动时补好"), Paint.Warn, null);
             else if (facts.Runtime == RuntimeState.Older) Fact("runtimeFact", T("旧版本 · 启动时更新"), Paint.Warn, T("现在的版本：{0}。会换成 v4.0.0，旧文件先备份。", facts.RuntimeFull));
             else if (facts.Runtime == RuntimeState.Unknown) Fact("runtimeFact", T("其他版本 · 启动前会问"), Paint.Warn, T("现在的版本：{0}", facts.RuntimeFull));
@@ -529,13 +533,25 @@ namespace AbyssalLauncher
 
         // ---- the check ----
 
-        Row RowOf(Finding f) { var r = RowOf(f, false); foreach (var x in r.Fixes) x.Free = Free; return r; }
-        // brief: on the left side, where there is no room for buttons
-        static Row RowOf(Finding f, bool brief)
+        // On the left side there is no room for buttons.
+        static Row Brief(Finding f) { return new Row { Title = f.Title, Text = f.Text, Color = f.Serious ? Paint.Warn : Paint.Muted, Fixes = new List<Fix>() }; }
+        Row RowOf(Finding f)
         {
-            var fixes = brief ? new List<Fix>() : f.Enable.Select(id => new Fix { Id = id, On = true, Text = T("启用{0}", NameOf(id)) }).Concat(f.Mods.Where(id => f.Serious && !Engine.IsBuiltIn(id)).Select(id => new Fix { Id = id, Text = T("停用{0}", NameOf(id)) })).ToList();
-            return new Row { Title = f.Title, Text = f.Text, Color = f.Serious ? Paint.Warn : Paint.Muted, Fixes = fixes };
+            var r = Brief(f);
+            if (f.Lacking.Count > 0) Add(r, T("帮我找 {0}", L.List(f.Lacking)), () => Fetch(f.Lacking));
+            foreach (var l in Known.Of("get").Where(l => f.Lacking.Contains(l[1], StringComparer.OrdinalIgnoreCase))) Add(r, T("打开下载页"), () => { openPage(l[2]); return Task.FromResult(0); }, false);
+            foreach (var id in f.Enable) Add(r, T("启用{0}", NameOf(id)), () => Switch(id, true));
+            if (f.Serious) foreach (var id in f.Mods.Where(id => !Engine.IsBuiltIn(id))) Add(r, T("停用{0}", NameOf(id)), () => Switch(id, false));
+            if (f.Again != null) Add(r, T("重新导入"), () => Fetch(new List<string> { f.Again }));
+            if (f.Crash != null)
+            {
+                Add(r, T("逐步排查"), StartHunt);
+                Add(r, T("不用管它"), () => { App.Choose("Crash", f.Crash); return Task.FromResult(0); }, false);
+            }
+            if (!string.IsNullOrEmpty(f.Said)) Add(r, T(copied == f.Title ? "已复制" : "复制给作者"), () => Copy(f), false);
+            return r;
         }
+        void Add(Row r, string text, Func<Task> act, bool changes = true) { r.Fixes.Add(new Fix { Text = text, Act = act, Changes = changes, Free = changes ? Free : !busy }); }
         static readonly Dictionary<string, string> names = new Dictionary<string, string>(); // of the mods that were seen last
         static string NameOf(string id) { string name; return names.TryGetValue(id, out name) ? name : id; }
 
@@ -545,17 +561,21 @@ namespace AbyssalLauncher
             var failed = facts.Findings == null;
             var all = facts.Findings ?? new List<Finding>();
             int bad = all.Count(f => f.Serious), hints = all.Count - bad;
-            var color = on == 0 ? Paint.Muted : failed || bad > 0 ? Paint.Warn : Paint.Good;
-            Get<Button>("check").IsEnabled = on > 0;
-            Fact("checkText", on == 0 ? engine == null ? "—" : T("没有启用模组") : failed ? T("没有检查成功") : bad > 0 ? T(bad == 1 ? "1 个问题，点这里处理" : "{0} 个问题，点这里处理", bad)
+            var able = on > 0 || all.Count > 0 || hunt != null;
+            var color = hunt != null ? Paint.Gold : !able ? Paint.Muted : failed || bad > 0 ? Paint.Warn : Paint.Good;
+            Get<Button>("check").IsEnabled = able;
+            Fact("checkText", hunt != null ? T(hunt.Over ? "排查完了，点这里看结果" : "正在排查，点这里继续") : !able ? engine == null ? "—" : T("没有启用模组") : failed ? T("没有检查成功") : bad > 0 ? T(bad == 1 ? "1 个问题，点这里处理" : "{0} 个问题，点这里处理", bad)
                 : hints > 0 ? T(hints == 1 ? "没有冲突 · 1 条提示" : "没有冲突 · {0} 条提示", hints) : T("没有冲突"), color, null);
             Get<System.Windows.Shapes.Path>("checkMark").Fill = color;
-            Get<TextBlock>("checkTitle").Text = failed ? T("没有检查成功") : bad > 0 ? T(bad == 1 ? "有 1 个问题" : "有 {0} 个问题", bad) : T("没有发现冲突");
+            Visible("hunt", hunt == null && on > 0);
+            Get<Button>("hunt").IsEnabled = Free;
+            Get<TextBlock>("checkTitle").Text = hunt != null ? T("逐步排查") : failed ? T("没有检查成功") : bad > 0 ? T(bad == 1 ? "有 1 个问题" : "有 {0} 个问题", bad) : T("没有发现冲突");
             var hidden = cards.Where(c => c.On && c.Installed && Check.Hides(engine, c.Mod)).Select(c => c.Name).ToList();
-            Get<TextBlock>("checkNote").Text = (failed ? T("有文件正在被别的程序使用。请过一会儿再打开管理器。") : T("检查了 {0} 个启用的模组：按键、改动的游戏功能和文件、重复安装、缺少的前置，以及和 UE4SS 是否匹配。", on))
+            Visible("checkNote", hunt == null || !hunt.Over);
+            Get<TextBlock>("checkNote").Text = hunt != null ? T("排查时先不要导入模组，也不要自己开关它们。") : (failed ? T("有文件正在被别的程序使用。请过一会儿再打开管理器。") : T("检查了 {0} 个启用的模组：按键、改动的游戏功能和文件、重复安装、缺少的前置、和 UE4SS 是否匹配，还有上次运行的日志和闪退记录。", on))
                 + (hidden.Count > 0 ? "\n" + T("{0} 的代码在 dll 里，查不到它用哪些按键。", L.List(hidden)) : "");
-            Get<ItemsControl>("findings").ItemsSource = all.Select(RowOf).ToList();
-            if (on == 0) Panel(false);
+            Get<ItemsControl>("findings").ItemsSource = hunt != null ? new List<Row> { HuntRow() } : all.Select(RowOf).ToList();
+            if (!able) Panel(false);
         }
 
         void Panel(bool open)

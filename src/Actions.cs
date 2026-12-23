@@ -153,7 +153,10 @@ namespace AbyssalLauncher
             if (starting) Watch(running);
             if (running == facts.Running) return;
             await Refresh();
-            if (!running && !starting) Say(T("游戏已退出，可以更改模组了。"));
+            if (running || starting) return;
+            if (hunt != null && !hunt.Over && asking == null) { Say(T("游戏已退出，问题还在吗？"), Paint.Gold); Panel(true); }
+            else if (hunt == null && facts.Findings != null && facts.Findings.Any(f => f.Crash != null && f.Serious)) Say(T("游戏刚才闪退了。点“检查”看看可能的原因。"), Paint.Warn);
+            else Say(T("游戏已退出，可以更改模组了。"));
         }
 
         // Follows the start until the mods report that they run.
@@ -230,6 +233,129 @@ namespace AbyssalLauncher
             return await Ask(T("消耗品还锁定在 999"), Engine.StacksWarning(remove), remove ? "先不卸载" : "先不停用", remove ? "仍然卸载" : "仍然停用") == 1;
         }
 
+        // ---- repairing ----
+
+        // Looks for what is missing in the places where players keep their downloads, and offers it.
+        async Task Fetch(List<string> names)
+        {
+            var eng = engine;
+            var found = new List<Supply.Found>();
+            var what = L.List(names.Select(NameOf));
+            Panel(false);
+            busy = reading = true;
+            Say(T("正在找 {0}…", what)); Show();
+            try { found = await Task.Run(() => Supply.Find(eng, names, new string[0])); }
+            finally { busy = reading = false; Say(""); Show(); }
+            if (found.Count > 0) await Import(found.Select(f => f.Path).ToArray());
+            else await Ask(T("没有找到 {0}", what), T("看过了下载文件夹、桌面和创意工坊文件夹。请先下载它的压缩包，再拖进窗口。"), "知道了");
+        }
+
+        string copied; // the title of the finding whose text was copied last
+        async Task Copy(Finding f)
+        {
+            var eng = engine;
+            var m = f.Mods.Count == 0 ? null : await Task.Run(() => eng.Find(f.Mods[0]));
+            var text = new[] { m == null ? null : (m.Name + " " + Numbered(eng.VersionOf(m))).TrimEnd(), T("游戏：{0}", facts.GameVersion == "" ? "?" : "v" + facts.GameVersion), T("UE4SS：{0}", facts.RuntimeFull), f.Title, f.Said }.Where(l => l != null);
+            try { copyText(string.Join("\r\n", text)); copied = f.Title; } catch (ExternalException) { Say(T("没有复制成功，再点一次"), Paint.Warn); }
+        }
+
+        // ---- finding the mod behind a problem, see Trouble.cs ----
+
+        Hunt hunt; // null when nothing is being looked for
+
+        async Task StartHunt()
+        {
+            var eng = engine;
+            var h = await Task.Run(() => new Hunt(Hunt.Sort(eng, eng.Mods().Where(eng.IsOn).ToList())));
+            var q = new Question { Title = T("逐步排查"), Buttons = new[] { "开始", "取消" }, Ticks = SaveTicks(true) };
+            q.Text.Add(T("游戏打不开、闪退或者不对劲，又不知道是哪个模组的时候用它。"));
+            q.Text.Add(T("管理器每次只开一部分模组。你进游戏看看问题还在不在，退出后回来选一下。现在开着 {0} 个模组，最多试 {1} 次，最后可以恢复原样。", cards.Count(c => c.On && c.Installed), h.Left));
+            q.Text.Add(T("排查时尽量不要保存进度：模组停用后，它加进存档的东西可能会消失。"));
+            if (await Ask(q) != 0) return;
+            if (cards.Any(c => c.Id == Engine.Stacks && c.On) && !await LeaveStacks(Engine.Stacks, false)) return;
+            var copy = q.Ticked(0);
+            Hunt.Saved = h; // first, so that everything can be put back even when switching fails half way
+            hunt = h;
+            await Work("正在更改…", () => { var done = new List<string>(); if (copy) done.Add(SavesDone()); SetOut(eng, h.Row, h.Now); return done; }, "");
+            Panel(true);
+        }
+
+        // Switches the first mods of a row on and the others off.
+        static void SetOut(Engine e, List<string> row, int first)
+        {
+            foreach (var id in row.Skip(first).Reverse().Where(id => id != Hunt.Ue4ss)) Turn(e, id, false);
+            if (row.Contains(Hunt.Ue4ss)) e.Hook(first > 0);
+            foreach (var id in row.Take(first).Where(id => id != Hunt.Ue4ss)) Turn(e, id, true);
+        }
+
+        async Task Tell(bool fine)
+        {
+            var eng = engine;
+            var h = hunt;
+            h.Tell(fine);
+            Hunt.Saved = h;
+            await Work("正在更改…", () => { if (!h.Over) SetOut(eng, h.Row, h.Now); return new List<string>(); }, "");
+        }
+
+        // off: the mod that stays off. rest: all of them stay off
+        async Task EndHunt(string off, bool rest = false)
+        {
+            var eng = engine;
+            var h = hunt;
+            Panel(false);
+            if (!await Work("正在更改…", () =>
+            {
+                SetOut(eng, h.Row, rest ? 0 : h.Row.Count);
+                if (off != null) Turn(eng, off, false);
+                if (rest) App.Choose("Paused", string.Join("|", h.Row.Where(id => id != Hunt.Ue4ss)));
+                Trouble.Seen(eng);
+                Hunt.Saved = null;
+                return Done(rest ? T("模组都停着，想再打开它们，点“恢复”") : off != null ? T("已停用{0}，其他模组已恢复", NameOf(off)) : T("已恢复原样"));
+            }, "")) return;
+            hunt = null;
+            Show();
+        }
+
+        Row HuntRow()
+        {
+            var r = new Row { Color = Paint.Gold, Fixes = new List<Fix>() };
+            var space = L.English ? " " : "";
+            if (!hunt.Over)
+            {
+                var on = hunt.Row.Take(hunt.Now).Where(id => id != Hunt.Ue4ss).Select(NameOf).ToList();
+                var crash = CrashRecord.Last();
+                r.Title = T("第 {0} 次，最多还要试 {1} 次", hunt.Tries, hunt.Left);
+                r.Text = (on.Count > 0 ? T("现在只开着 {0}。", L.List(on)) : T(hunt.Now > 0 ? "现在一个模组都没开，只有 UE4SS。" : "现在模组和 UE4SS 都停着。")) + space + T("进游戏，做出问题时做的事，退出后回来选。")
+                    + (crash != null && crash.Time > hunt.Since ? space + T("管理器看到刚才又闪退了。") : "");
+                Add(r, T("启动游戏"), () => { Panel(false); return Run(true); });
+                Add(r, T("问题还在"), () => Tell(false));
+                Add(r, T("没有问题了"), () => Tell(true));
+                Add(r, T("停止排查，恢复原样"), () => EndHunt(null));
+                return r;
+            }
+            var guilty = hunt.Guilty;
+            if (guilty == null)
+            {
+                r.Title = T("不是模组的问题");
+                r.Text = T("模组全停用以后还是一样。可以让 Steam 检查一遍游戏文件，或者更新显卡驱动。");
+                Add(r, T("让 Steam 检查游戏文件"), () => { openPage("steam://validate/" + App.SteamAppId); return Task.FromResult(0); }, false);
+            }
+            else if (guilty == Hunt.Ue4ss)
+            {
+                r.Title = T("问题出在 UE4SS");
+                r.Text = T("只有 UE4SS、不开模组也有问题。可能是游戏更新后它还不认识新版本。看看管理器有没有新版本；想先玩，就让模组都停着。");
+                Add(r, T("让模组都停着"), () => EndHunt(null, true));
+            }
+            else
+            {
+                var before = hunt.Row.Take(hunt.Bad - 1).Where(id => id != Hunt.Ue4ss).Select(NameOf).ToList();
+                r.Title = T("找到了：{0}", NameOf(guilty));
+                r.Text = T("不开它就正常，一开它就有问题。") + (before.Count > 0 ? space + T("也可能是它和 {0} 一起开才会这样。", Few(before)) : "");
+                Add(r, T("停用它，恢复其他模组"), () => EndHunt(guilty));
+            }
+            Add(r, T("恢复原样"), () => EndHunt(null));
+            return r;
+        }
         // at: the button under which the menu opens; null for the mouse
         void Menu(Card c, UIElement at)
         {
@@ -458,7 +584,7 @@ namespace AbyssalLauncher
         void TakeHanded()
         {
             if (busy || asking != null) return;
-            var paths = App.Handed().Where(p => !App.Same(p, App.Exe)).ToArray();
+            var paths = App.Handed().Where(p => !App.Same(p, App.BuiltInDir)).ToArray();
             if (paths.Length > 0) Dropped(paths);
         }
 
@@ -497,24 +623,50 @@ namespace AbyssalLauncher
             var skipped = string.Join(L.English ? "; " : "；", not);
             bool newer = false, needs = false;
             List<Pick> picks = null;
-            List<string> lacking = new List<string>(), lame = new List<string>(); // what is missing, and the mods that need it
-            await Task.Run(() =>
+            List<string> lacking = null, lame = null, seen = new List<string>(), libraries = new List<string>(); // what is missing, and the mods that need it; what was found of it
+            busy = reading = true;
+            try
             {
-                newer = eng.BringsNewer(all);
-                needs = newer && eng.NeedsIts(all);
-                picks = eng.Picks(all);
-                var taken = all.Only(picks.Where(p => p.Take).Select(p => p.Mod));
-                foreach (var m in taken.Mods)
+                while (true)
                 {
-                    var needed = eng.Lacking(taken, m);
-                    if (needed.Count > 0) lame.Add(m.Name);
-                    lacking = lacking.Union(needed, StringComparer.OrdinalIgnoreCase).ToList();
+                    await Task.Run(() =>
+                    {
+                        newer = eng.BringsNewer(all);
+                        needs = newer && eng.NeedsIts(all);
+                        picks = eng.Picks(all);
+                        lacking = new List<string>(); lame = new List<string>();
+                        var taken = all.Only(picks.Where(p => p.Take).Select(p => p.Mod));
+                        foreach (var m in taken.Mods)
+                        {
+                            var needed = eng.Lacking(taken, m);
+                            if (needed.Count > 0) lame.Add(m.Name);
+                            lacking = lacking.Union(needed, StringComparer.OrdinalIgnoreCase).ToList();
+                        }
+                    });
+                    var want = lacking.Except(seen, StringComparer.OrdinalIgnoreCase).ToList();
+                    if (want.Count == 0) break;
+                    seen.AddRange(want);
+                    Say(T("正在找 {0}…", L.List(want))); Show();
+                    foreach (var f in await Task.Run(() => Supply.Find(eng, want, paths))) // it may need something in its turn
+                    {
+                        var those = f.Names.SelectMany(n => Supply.Those(f.Package, n)).Distinct().ToList();
+                        foreach (var m in those) m.Why = T("前置，在“{0}”里找到", Supply.Where(f.Path));
+                        if (those.Count == 0) libraries.Add(T("{0}（在“{1}”里找到）", L.List(f.Names), Supply.Where(f.Path)));
+                        all.Add(f.Package, those);
+                    }
                 }
-            });
+            }
+            finally { busy = reading = false; Say(""); Show(); }
             Action settled = () => { if (brought) App.Offered(paths); };
             if (all.Mods.Count == 0)
             {
                 settled();
+                if (Engine.HasLoader(all) && await Task.Run(() => eng.LacksLoader()))
+                {
+                    if (await Ask(T("安装 {0}？", Engine.AsiLoader), T("已装的 asi 插件要靠它才能运行。") + "\n" + T("模组能在你的电脑上运行代码，请只导入信任的来源。"), "安装", "取消") == 0) await Work("正在安装…", () => eng.AddLoader(all), "");
+                    else Say("");
+                    return;
+                }
                 if (!newer) { Say(L.Sentences(new[] { skipped }), Paint.Warn); return; }
                 if (await Ask(T("换成这个 UE4SS？"), T("它比游戏里的 UE4SS（{0}）新。没有模组需要的话，不用换。", facts.RuntimeName) + "\n" + T("换掉的文件会先备份。"), "换成新的", "取消") != 0) { Say(""); return; }
                 await Work("正在更换 UE4SS…", () => eng.Import(all, true), "");
@@ -524,13 +676,14 @@ namespace AbyssalLauncher
 
             var old = L.List(picks.Where(p => p.Old).Select(p => p.Mod.Name)); // the next start would replace them by the ones that come with the manager
             var q = new Question { Buttons = new[] { "导入", "取消" } };
-            q.Mods.AddRange(picks.Where(p => !p.Old).OrderBy(p => p.Take ? 0 : 1).Select(p => new Offer { Pick = p, Others = q.Mods, Name = p.Mod.Name + (all.Mods.Count(m => m.Id == p.Mod.Id) > 1 ? T("（{0}）", p.Mod.Source) : ""), Note = p.Note, About = About(p.Mod.Id, p.Mod.Meta),
+            q.Mods.AddRange(picks.Where(p => !p.Old).OrderBy(p => p.Take ? 0 : 1).Select(p => new Offer { Pick = p, Others = q.Mods, Name = p.Mod.Name + (all.Mods.Count(m => m.Id == p.Mod.Id) > 1 && !Known.Of("form").Any(l => Same(l[1], p.Mod.Id)) ? T("（{0}）", p.Mod.Source) : ""), Note = p.Note == "" ? p.Mod.Why : p.Note, About = About(p.Mod.Id, p.Mod.Meta),
                 Line = string.Join("　", new[] { Numbered(p.Mod.Given), Author(p.Mod.Id, p.Mod.Meta), Kinds(p.Mod.Parts.Select(x => x.Id), id => !all[id].Keys.Any(f => f.StartsWith("Scripts/", StringComparison.OrdinalIgnoreCase))) }.Where(x => x != "")) }));
             if (q.Mods.Count == 0) { Say(T("{0}不用导入，管理器自带的更新。", old), Paint.Warn); return; }
             if (q.Mods.Count == 1) q.Mods[0].Alone = q.Mods[0].Take = true;
             q.Title = q.Mods.Count > 3 ? T("导入 {0} 个模组？", q.Mods.Count) : T("导入{0}？", L.List(q.Mods.Select(o => o.Name)));
             var warned = false; // about what a new mod does to the save
-            if (lacking.Count > 0) q.Text.Add(T("还缺少前置 {0}，没有它，{1} 可能无法运行。之后请把它也导入。", L.List(lacking), L.List(lame)));
+            if (lacking.Count > 0) q.Text.Add(T("还缺少前置 {0}，没有它，{1} 可能无法运行。下载文件夹和桌面里也没有找到。请下载它，之后也导入。", L.List(lacking), L.List(lame)));
+            if (libraries.Count > 0) q.Text.Add(T("会一起装好前置 {0}。", L.List(libraries)));
             if (old != "") q.Text.Add(T("没有列出{0}，管理器自带的更新。", old));
             if (all.HasUe4ss && !newer) q.Text.Add(T(facts.Runtime == RuntimeState.Missing ? "里面自带的 UE4SS 不用装，管理器会装好 v4.0.0。" : "里面自带的 UE4SS 不用装，游戏里已经有了。"));
             if (all.Left.Count > 0) q.Text.Add(T("不知道该放在哪里、所以不会安装的文件：{0}。", Few(all.Left.Select(f => f.Substring(f.LastIndexOf('/') + 1)).Distinct().ToList())));
@@ -580,7 +733,7 @@ namespace AbyssalLauncher
         Action<string> madeFile, openPage, copyText;
         string AskPath(string name)
         {
-            var d = new Microsoft.Win32.SaveFileDialog { Title = T("保存到"), FileName = name, Filter = (name.EndsWith(".exe") ? "Exe (*.exe)|*.exe" : "Zip (*.zip)|*.zip"), InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) };
+            var d = new Microsoft.Win32.SaveFileDialog { Title = T("保存到"), FileName = name, Filter = "Zip (*.zip)|*.zip", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) };
             return d.ShowDialog(Window) == true ? d.FileName : null;
         }
 
@@ -592,7 +745,7 @@ namespace AbyssalLauncher
             if (m == null) return;
             var fields = new[] { new Field { Label = T("名称"), Value = m.Name }, new Field { Label = T("版本"), Value = eng.VersionOf(m) }, new Field { Label = T("作者"), Value = Author(m.Id, m.Meta) },
                 new Field { Label = T("介绍"), Value = About(m.Id, m.Meta), Tall = true }, new Field { Label = T("主页（可以不填）"), Value = m.Meta.Home } };
-            var q = new Question { Title = T("打包分享{0}", m.Name), Buttons = new[] { "打包…", "取消" }, Form = fields.ToList(), Ticks = { new Tick { Text = T("做成一个 exe：里面带着管理器和 UE4SS，玩家双击就能装好"), On = true } } };
+            var q = new Question { Title = T("打包分享{0}", m.Name), Buttons = new[] { "打包…", "取消" }, Form = fields.ToList(), Ticks = { new Tick { Text = T("连管理器和 UE4SS 一起打包：玩家解压后打开管理器就能装好"), On = true } } };
             q.Text.Add(T("会打包它现在的文件，包括你改过的设置。请只分享自己做的，或者作者允许转发的模组。"));
             var common = eng.CommonFiles(m);
             if (common.Count > 0) q.Text.Add(T("{0} 也会打包，但同一个文件夹里还有别的模组，它不一定属于这个模组。", L.List(common)));
@@ -601,9 +754,9 @@ namespace AbyssalLauncher
             if (said[0] == "") said[0] = m.Name;
             var meta = m.Meta.With(said[0], said[1], said[2], said[3], said[4]);
             var name = Regex.Replace(said[0] + (meta.Version == "" ? "" : " v" + meta.Version), "[\\\\/:*?\"<>|]", "");
-            var path = savePath(q.Ticked(0) ? T("{0} 安装包.exe", name) : name + ".zip");
+            var path = savePath((q.Ticked(0) ? T("{0} 安装包", name) : name) + ".zip");
             if (path == null) return;
-            if (await Work("正在打包…", () => { Share.Save(path, Share.Zip(eng.FilesFor(m, meta))); eng.Describe(m, meta); return Done(T("已打包到 {0}", path)); }, "")) madeFile(path);
+            if (await Work("正在打包…", () => { var files = eng.FilesFor(m, meta); Share.Save(path, q.Ticked(0) ? Share.WithManager(name, "mods/" + name, files) : Share.Zip(files)); eng.Describe(m, meta); return Done(T("已打包到 {0}", path)); }, "")) madeFile(path);
         }
 
         void MakeShortcut()
