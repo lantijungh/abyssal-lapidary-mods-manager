@@ -416,6 +416,7 @@ namespace AbyssalLauncher
             foreach (var f in ModFiles(id)) if (!Same(f)) Write(f, Payload.Files[f]);
             foreach (var f in own) if (!Has(f) && Payload.Files.ContainsKey(f)) Write(f, Payload.Files[f]);
             foreach (var n in Note.All().Where(n => n.Parts.Count == 1 && App.Same(n.Parts[0], id))) n.Delete(); // it tells about the version that was imported before
+            Came.Forget(id);
         }
 
         public void SetEnabled(string id, bool on)
@@ -470,6 +471,7 @@ namespace AbyssalLauncher
             var dir = FolderOf(id);
             if (Directory.Exists(dir) && (File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0) Directory.Delete(dir); // a link: the files behind it are not ours
             else MoveAllToBackup(ModsRel + id);
+            Came.Forget(id);
             var list = ReadList();
             list.Remove(Stem(id));
             SaveList(list);

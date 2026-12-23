@@ -755,6 +755,12 @@ Installed {0}
 已更新{0}
 Updated {0}
 
+{0} 的 {1} 换成了新版，你原来的在备份里
+{0} came with a new version of {1}, yours is in the backup
+
+{0} 有 {1} 个文件换成了新版，你原来的在备份里
+{0} came with new versions of {1} files, yours are in the backup
+
 已修复{0}
 Repaired {0}
 

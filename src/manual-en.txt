@@ -268,6 +268,8 @@ Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. CHANGES
 
+v2.4.1   When a mod is updated, the settings that you have changed stay, and so do the files that the mod has made itself.
+         If the author has changed the same file, the manager tells you. Yours is in the backup then.
 v2.4.0   Mods that you have subscribed to on the Steam Workshop take one click: the manager asks when you open it, and
          there is a new button "Workshop". When their authors update them, they are updated before the game starts.
          Before you import mods from the Workshop, the manager tells you what they do. When you import several at once,

@@ -210,4 +210,24 @@ namespace AbyssalLauncher
         }
         public void Delete() { var dir = Place(Parts[0]); if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
+
+    // The files of a part of a mod as they came with it: path and hash. An update can tell by them what the player or the mod itself has changed or added since.
+    static class Came
+    {
+        static string Place(string part) { return Path.Combine(App.DataDir, "came", Regex.Replace(part, "[\\\\/:*?\"<>|]", "+") + ".txt"); }
+
+        public static Dictionary<string, string> With(string part)
+        {
+            var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (File.Exists(Place(part)))
+                foreach (var line in File.ReadAllLines(Place(part), Encoding.UTF8).Where(l => l.IndexOf('|') > 0)) files[line.Substring(0, line.IndexOf('|'))] = line.Substring(line.IndexOf('|') + 1);
+            return files;
+        }
+        public static void Save(string part, Dictionary<string, string> files)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Place(part)));
+            File.WriteAllLines(Place(part), files.OrderBy(f => f.Key, StringComparer.OrdinalIgnoreCase).Select(f => f.Key + "|" + f.Value), new UTF8Encoding(false));
+        }
+        public static void Forget(string part) { if (File.Exists(Place(part))) File.Delete(Place(part)); }
+    }
 }

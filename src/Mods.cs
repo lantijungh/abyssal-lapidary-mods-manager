@@ -403,6 +403,7 @@ namespace AbyssalLauncher
         void Remove(string part, Note note)
         {
             if (KindOf(part) == Kind.Ue4ss) { Remove(part); return; }
+            Came.Forget(part);
             if (KindOf(part) == Kind.BaseMod)
             {
                 foreach (var b in new[] { BaseMods, BaseModsOff }) { MoveAllToBackup(b + Bare(part)); RemoveEmpty(Full(b)); RemoveEmpty(Full(Base)); }
@@ -505,6 +506,7 @@ namespace AbyssalLauncher
         // skipped: gets the files that would have replaced files of the game or of another program.
         public List<string> Import(Package p, bool itsUe4ss, List<string> skipped = null)
         {
+            swaps.Clear();
             foreach (var f in p.Ue4ss.Where(f => itsUe4ss && !Holds(f.Key, f.Value))) Write(f.Key, f.Value);
             foreach (var f in p.Shared.Where(f => !Holds(ModsRel + "shared/" + f.Key, f.Value))) Write(ModsRel + "shared/" + f.Key, f.Value);
             var names = new List<string>();
@@ -518,18 +520,22 @@ namespace AbyssalLauncher
                 var old = Replaces(m, all);
                 var note = new Note { Title = m.Title, Version = m.Version, Json = m.Json, Icon = m.Icon };
                 if (m.Item != null) { note.Item = m.Item.Id; note.ItemTime = m.Item.Time; note.Started.AddRange(m.Started); }
+                var lost = new List<string>();
                 // one that is off goes to the backup as a whole, as its files get other names now
                 if (old != null) foreach (var part in old.Parts.Where(o => KindOf(o) != Kind.Ue4ss && !IsOn(o, old.Note)))
                     foreach (var f in FilesOf(part, old.Note)) Keep(Now(f));
                 foreach (var part in m.Parts)
                 {
-                    var id = PutPart(part, m.Meta, old == null ? null : old.Note, note, skipped ?? new List<string>());
+                    var id = PutPart(part, m.Meta, old == null ? null : old.Note, note, skipped ?? new List<string>(), lost);
                     note.Parts.Add(id);
                 }
+                if (lost.Count > 0) swaps.Add(lost.Count > 3 ? L.T("{0} 有 {1} 个文件换成了新版，你原来的在备份里", m.Name, lost.Count) : L.T("{0} 的 {1} 换成了新版，你原来的在备份里", m.Name, L.List(lost)));
                 if (old != null)
                 {
                     foreach (var gone in old.Parts.Where(o => KindOf(o) != Kind.Loader && KindOf(o) != Kind.Files && !note.Parts.Contains(o, StringComparer.OrdinalIgnoreCase) && !Shared(o, old, all, false))) Remove(gone, old.Note);
-                    foreach (var f in old.Note == null ? new List<string>() : old.Note.Files.Where(f => !note.Files.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList()) { MoveToBackup(f); MoveToBackup(f + Off); }
+                    foreach (var f in old.Note == null ? new List<string>() : old.Note.Files.Where(f => !note.Files.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList())
+                        if (note.Files.Count > 0 && LikeSettings.IsMatch(f) && !IsCode(f)) note.Files.Add(f); // the settings of the player stay, even if the new version comes without the file
+                        else { MoveToBackup(f); MoveToBackup(f + Off); }
                     foreach (var dir in old.Parts.Where(o => KindOf(o) == Kind.Files).SelectMany(o => FoldersOf(o, old.Note))) RemoveEmpty(Full(dir));
                     if (old.Note != null) old.Note.Delete();
                 }
@@ -547,6 +553,7 @@ namespace AbyssalLauncher
             Point();
             var twice = Mods().Where(o => IsOn(o) && !installed.Any(m => Same(m.Id, o.Id)) && installed.Any(m => Check.SameMod(m.Parts, m.Meta, o.Parts, o.Meta))).ToList();
             foreach (var o in twice) { Switch(o, false); done.Add(L.T("已停用{0}，它是同一个模组的另一种版本", o.Name)); }
+            done.AddRange(swaps);
             if (itsUe4ss) done.Insert(0, L.T("已换成包里的 UE4SS"));
             if (names.Count > 0) done.Insert(0, names.Count > 5 ? L.T("已导入并启用 {0} 个模组", names.Count) : L.T("已导入并启用{0}", L.List(names)));
             foreach (var d in done) App.Log(d);
@@ -554,8 +561,15 @@ namespace AbyssalLauncher
         }
         bool Holds(string rel, byte[] data) { return Has(rel) && new FileInfo(Full(rel)).Length == data.Length && Payload.Equal(Bytes(Full(rel)), data); }
 
+        readonly List<string> swaps = new List<string>(); // what the last import tells about files that the player had changed, and that are in the backup now
+        // Code that UE4SS runs as soon as it is there.
+        static readonly string[] Starts = { "Scripts/main.lua", "dlls/main.dll" };
+        // Files with settings, judged by their names.
+        static readonly Regex LikeSettings = new Regex(@"(config|cfg|setting|option|hotkey|key_?bind|binding|preference)[^/]*$|\.(ini|cfg|conf|toml)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         // Writes the files of a part. Returns its name as it is written on the disk.
-        string PutPart(Part part, Meta meta, Note old, Note note, List<string> skipped)
+        // What the player or the mod itself has changed or added stays. Only code, and files other than settings that its author has changed as well, make way for the new version; lost gets their names.
+        string PutPart(Part part, Meta meta, Note old, Note note, List<string> skipped, List<string> lost)
         {
             var kind = KindOf(part.Id);
             var id = part.Id;
@@ -565,12 +579,22 @@ namespace AbyssalLauncher
             var own = kind == Kind.Ue4ss ? OwnFiles(id) : new List<string>();
             own.AddRange(meta.Settings.Select(f => home + f.Replace('\\', '/')));
             var usual = UsualSettings.Where(f => !f.EndsWith(".lua")).Concat(new[] { Bare(id) + ".ini" }).Select(f => home + f).ToList(); // a .lua is code too
-            if (kind == Kind.Ue4ss || kind == Kind.BaseMod) // code that the new version does not have any more
+            bool folder = kind == Kind.Ue4ss || kind == Kind.BaseMod, known = folder || kind == Kind.Files;
+            var from = kind == Kind.Files && old != null ? old.Parts.FirstOrDefault(o => KindOf(o) == kind) ?? id : id; // the name of its package can be all that these have, with the version in it
+            Dictionary<string, string> came = Came.With(from), its = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (from != id) Came.Forget(from);
+            Func<string, string> now = f => { var at = NowAt(home + f); return at == null ? null : HashAt(at); };
+            // once the mod was updated without this manager, the record tells nothing about the files that are there
+            var first = came.Keys.Where(f => folder ? Starts.Contains(f, StringComparer.OrdinalIgnoreCase) || Same(f, "mod.json") : IsCode(f)).ToList();
+            var sure = first.Count > 0 && first.All(f => now(f) == came[f]);
+            string was;
+            if (folder) // code of the version before that the new one does not have any more, and code that would run beside it or in the place of a part of it
                 foreach (var f in FilesUnder(home).Where(f => f.StartsWith("dlls/", StringComparison.OrdinalIgnoreCase) && f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || f.StartsWith("Scripts/", StringComparison.OrdinalIgnoreCase) && f.EndsWith(".lua", StringComparison.OrdinalIgnoreCase)).ToList())
-                    if (!part.Files.ContainsKey(f)) MoveToBackup(home + f);
+                    if (!part.Files.ContainsKey(f) && (Starts.Contains(f, StringComparer.OrdinalIgnoreCase) || part.Files.ContainsKey(f.Substring(0, f.Length - 4) + "/init.lua") || came.TryGetValue(f, out was) && now(f) == was)) MoveToBackup(home + f);
             foreach (var f in part.Files)
             {
                 var rel = home + f.Key;
+                if (kind == Kind.Files && !Has(rel) && LikeSettings.IsMatch(rel) && !IsCode(rel) && Has(rel + Off)) Move(rel + Off, rel); // the settings of the player
                 if (kind == Kind.Pak || kind == Kind.Plugin || kind == Kind.Files) MoveToBackup(rel + Off); // from the version that was off
                 if (kind == Kind.Files)
                 {
@@ -579,14 +603,22 @@ namespace AbyssalLauncher
                     if (IsProxy(rel)) note.Given[rel] = Payload.Hash(new MemoryStream(f.Value));
                 }
                 var settings = own.Contains(rel, StringComparer.OrdinalIgnoreCase) || kind == Kind.Plugin && !rel.EndsWith(".asi", StringComparison.OrdinalIgnoreCase) || kind == Kind.Files && Same(rel, Bare(id) + ".ini");
-                if (!settings && (kind == Kind.Ue4ss || kind == Kind.BaseMod) && usual.Contains(rel, StringComparer.OrdinalIgnoreCase)) // stays when it is not as it came with the mod
+                if (known && !Same(f.Key, "enabled.txt"))
                 {
-                    string was;
-                    note.Given[rel] = Payload.Hash(new MemoryStream(f.Value));
-                    settings = Has(rel) && !(old != null && old.Given.TryGetValue(rel, out was) && Payload.Hash(new MemoryStream(Bytes(Full(rel)))) == was);
+                    string hash = its[f.Key] = Payload.Hash(new MemoryStream(f.Value)), here = now(f.Key);
+                    if (!came.TryGetValue(f.Key, out was) && old != null) old.Given.TryGetValue(rel, out was);
+                    bool like = LikeSettings.IsMatch(f.Key), code = IsCode(f.Key), changed = sure && here != was, usually = folder ? usual.Contains(rel, StringComparer.OrdinalIgnoreCase) : rel.EndsWith(".ini", StringComparison.OrdinalIgnoreCase);
+                    if (folder && usually) note.Given[rel] = hash;
+                    if (here == null || settings) { }
+                    else if (like && !code && (sure || usually)) settings = here != was; // a file with a usual name stays unless it is known to be as it came with the mod
+                    else if (changed && (like || !code) && (was == null || was == hash)) settings = true;
+                    else if (here != hash && (changed || like && here != was)) lost.Add(Path.GetFileName(f.Key));
                 }
                 if (!(Has(rel) && settings) && !Holds(rel, f.Value)) Write(rel, f.Value);
             }
+            if (!known) return id;
+            foreach (var f in came.Where(f => !its.ContainsKey(f.Key) && now(f.Key) != null)) its[f.Key] = f.Value; // still there from an earlier version
+            Came.Save(id, its);
             return id;
         }
 

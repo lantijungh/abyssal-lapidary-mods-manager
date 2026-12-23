@@ -124,9 +124,12 @@ Without a `mod.json` the manager looks for it in this order:
 An update replaces the files that are in the package. These stay as the player has them:
 
 - the `settings` of your `mod.json`, and the settings file of an asi
-- files with a usual name, such as `config.ini` or `settings.json`, if the player has changed them. A `.lua` is always replaced, because it is code too.
+- settings that are not code, if the player or your mod has changed them: files such as `config.json`, `settings.txt` or `keybinds.json`, and every `.ini`, `.cfg`, `.conf` and `.toml`
+- any other file that the player or your mod has changed, if it is the same as before in your new version. A `.lua` stays only if its name tells that it holds settings, such as `Scripts/config.lua`. All other code is replaced.
 
-Old `.lua` and `.dll` files that are no longer in the package go to the backup. All other files in your folder stay.
+If you have changed a file of the last kind as well, the new one is put in place. The old one goes to the backup, and the player is told.
+
+`.lua` and `.dll` files that came with the old version and are no longer in the package go to the backup. All other files in your folder stay, also those that your mod has written itself.
 
 ## Conflicts
 
@@ -291,9 +294,12 @@ BaseMod 的模组本来就有这个文件，管理器直接读取。写成 `name
 更新时，压缩包里有的文件会被替换。下面这些保留玩家的：
 
 - `mod.json` 里写明的 `settings`，以及 asi 的设置文件
-- 名字常见的设置文件，例如 `config.ini` 和 `settings.json`，玩家改过才保留。`.lua` 总是替换，因为它也是代码
+- 不是代码的设置文件，玩家或模组改过就保留，例如 `config.json`、`settings.txt`、`keybinds.json`，以及所有 `.ini`、`.cfg`、`.conf` 和 `.toml`
+- 玩家或模组改过、新版里又没有变的其他文件。`.lua` 只有名字看得出是设置的才保留，例如 `Scripts/config.lua`，其他代码总是替换
 
-不再需要的 `.lua` 和 `.dll` 会移到备份，文件夹里其他文件保留。
+最后一种文件如果新版也改了，就换成新版，原来的移到备份，并告诉玩家。
+
+旧版带来、新版里没有的 `.lua` 和 `.dll` 会移到备份。文件夹里其他文件保留，包括模组自己写的文件。
 
 ## 冲突
 

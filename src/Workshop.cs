@@ -262,16 +262,18 @@ namespace AbyssalLauncher
         // Before the game starts: mods that were imported from an item and are on get the version Steam has downloaded since.
         public List<string> UpdateItems()
         {
-            var names = new List<string>();
+            List<string> names = new List<string>(), more = new List<string>();
             foreach (var its in Shop().Where(h => h.State == Fresh.Update && h.Mod != null && h.Old.Note != null && h.Old.Note.Item == h.Item.Id && IsOn(h.Old)).GroupBy(h => h.Item.Dir).ToList())
                 try
                 {
                     var p = Open(its);
                     Import(p, false);
                     names.AddRange(p.Mods.Select(m => m.Name));
+                    more.AddRange(swaps);
                 }
                 catch (InvalidDataException e) { App.Log("{0} 打不开：{1}", its.Key, e.Message); }
-            return names.Count == 0 ? new List<string>() : new List<string> { L.T("已更新{0}", L.List(names)) };
+            if (names.Count > 0) more.Insert(0, L.T("已更新{0}", L.List(names)));
+            return more;
         }
 
         // ---- beside WorkshopLoader ----
