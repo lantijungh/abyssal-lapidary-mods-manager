@@ -4,7 +4,7 @@
 
 ![The window of the manager with a few mods](docs/window-en.png)
 
-Installs, updates and manages mods for [Abyssal Lapidary](https://store.steampowered.com/app/3797790/) and starts the game. Made by **冬眠** and **Lanti**.
+Installs, updates and manages mods for [Abyssal Lapidary](https://store.steampowered.com/app/3797790/) and starts the game. Made by **Lanti**.
 
 **[Download the latest release](https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases/latest)**
 
