@@ -1,10 +1,10 @@
 Abyssal Lapidary Mods Manager   v{VERSION}
-by {PARTNER} × {AUTHOR}
+by {AUTHOR}
 中文说明：使用说明.txt
 
 Installs, updates and manages mods for Abyssal Lapidary and starts the game.
-Drop a downloaded mod on the window to install it. The manager puts the files in the right place and takes care of the
-UE4SS version, missing requirements and conflicts.
+Drop a downloaded mod on the window to install it. Mods that you have subscribed to on the Steam Workshop take one click.
+The manager puts the files in the right place and takes care of the UE4SS version, missing requirements and conflicts.
 UE4SS v4.0.0, which most mods need, comes with it. No mods come with the manager itself.
 If a mod reports errors or the game crashes, the manager also helps you to find out which mod it is.
 
@@ -12,11 +12,13 @@ If a mod reports errors or the game crashes, the manager also helps you to find 
 
 1. Exit the game completely and unpack the whole zip into a folder where it can stay. The exe needs the UE4SS folder
    beside it. It does not work inside the zip or on its own.
+   The manager from the Steam Workshop needs no unpacking. See 3 for how to open it.
 2. Open AbyssalLapidaryModsManager.exe. It finds the game folder by itself. If it does not, click "Change…" and pick
    GCMC.exe in the game folder, or drop the game folder on the window. It is usually
    steamapps\common\Abyssal Lapidary in your Steam library.
-3. Drop the mods you have downloaded on the window and click "Import". UE4SS is installed along with them if it is
-   missing. Mods that are in the game folder already show up in the list by themselves.
+3. Drop the mods you have downloaded on the window and click "Import". If you have subscribed to mods on the Workshop,
+   the manager asks whether to import them. UE4SS is installed along with them if it is missing. Mods that are in the
+   game folder already show up in the list by themselves.
 4. Click "Play".
 
 "Desktop shortcut" puts "Abyssal Lapidary (modded)" on your desktop. It goes straight into the game, and the manager
@@ -65,7 +67,40 @@ Zip files normally work. 7z and rar depend on your version of Windows. If one ca
 drop the folder on the window. Mods run code on your computer. Only import them from sources you trust.
 
 
-3. MANAGING MODS
+3. MODS FROM THE STEAM WORKSHOP
+
+When you subscribe to a mod, Steam only downloads it into a folder of its own. It is not in the game yet. The manager does
+the rest:
+
+- When you open the manager, it asks whether to import the mods you have newly subscribed to. You can also click
+  "Workshop" at the top at any time and import them one by one or all together. The number on the button tells how many
+  mods are not imported yet or have a new version.
+- When you import several mods at once, those that change your save for good are not ticked by default, such as Infinity
+  Workshop and Six Pages of Ore Storage. Tick them if you want them. The box that backs up your saves first is ticked
+  already.
+- When an author updates a mod, Steam downloads the new version by itself. The next time you click "Play", the manager
+  updates the mod first and then starts the game. Your settings stay. This only happens to mods that you have imported
+  from the Workshop and that are enabled. If you would rather do it yourself, untick the box below the list and click
+  "Update" when you want to.
+- If you no longer want a mod, uninstall it in the manager first, then unsubscribe on the Workshop. A mod that is in the
+  game already does not go away when you only unsubscribe.
+- The game loads jewellery designs by itself. They need no import and are not in the list.
+- WorkshopLoader can stay. It runs the mods you have subscribed to by itself, and the manager makes sure that no mod runs
+  twice and that it does not run those you have disabled. Only pak mods cannot be kept from it: it puts them back after
+  you have disabled them, and the manager tells you so. Mods that you have imported are loaded by UE4SS itself, so you
+  normally do not need WorkshopLoader any more.
+
+You can subscribe to the manager on the Workshop, too. To open it, right-click the game in your Steam library, choose
+"Manage" and "Browse local files", go up two folders to "steamapps" and open AbyssalLapidaryModsManager.exe in
+workshop\content\3797790\3860996238. The first time it asks whether to put a shortcut on your desktop. From then on
+you can open it there.
+
+- Steam cannot replace the files of the manager while it is open. Close it when you are done, so that updates get through.
+- When you unsubscribe, the manager goes away and the mods stay in the game. To remove them too, click "Uninstall all…"
+  first.
+
+
+4. MANAGING MODS
 
 The switch         Enables or disables a mod at once and keeps its files
 Click a mod        Shows its description, version, author, keys, requirements and files on the left
@@ -84,7 +119,7 @@ With the keyboard:
   Delete uninstalls it
 
 
-4. LOAD ORDER
+5. LOAD ORDER
 
 UE4SS mods load from top to bottom, and the numbers on the left show the order. Drag a mod up or down to change it, or
 use "Move up" and "Move down" in its "…" menu. The new order counts from the next start of the game.
@@ -94,13 +129,14 @@ UE4SS always loads C++ mods first and mods with a space in their folder name las
 BaseMod, pak and asi mods have no place in this order and are at the end of the list.
 
 
-5. CONFLICTS AND PROBLEMS
+6. CONFLICTS AND PROBLEMS
 
 At the top the manager shows whether there is a problem with the enabled mods. Click it to see the details. Where
 something can be repaired, there is a button for it, for example to install what is missing or to disable one of the
 mods. It looks for:
 
-- mods that use the same key
+- mods that use the same key. If a key is in the settings file of a mod, "Change the key of …" opens this file. Change it
+  there and save it
 - a mod that is installed twice, and mods that do not go together
 - pak mods that replace the same files of the game
 - missing requirements, incomplete files, and C++ mods that do not fit the UE4SS that is there
@@ -108,9 +144,9 @@ mods. It looks for:
 - mods that did not load or reported errors in the last run, from the log of UE4SS
 - a crash of the game in the last run and the mod that was running, from the crash record of the game
 
-The manager only reads the files of the mods and does not run them. It cannot read the keys in a dll or asi unless the
-author has listed them, or keys that a mod only chooses while it runs. So there can be a problem even when it says
-"No conflicts".
+The manager only reads the files of the mods and does not run them. Unless the author has listed them, it cannot tell
+the keys in a dll or asi, keys that a mod only chooses while it runs, and keys that a mod keeps looking at by itself
+instead of registering them with UE4SS. So there can be a problem even when it says "No conflicts".
 A crash record does not always tell which mod it was. The log and the crash records are only read on your computer.
 "Copy for the author" copies the versions and the error message and nothing else.
 
@@ -127,9 +163,11 @@ If you do not know which mod causes a problem, use "Not sure which mod it is? Fi
   the save may disappear while it is off. You can tick a backup of your saves before you start.
 
 
-6. WHAT THE STATES MEAN
+7. WHAT THE STATES MEAN
 
 Mod "Enabled"                     Nothing to do
+Mod "New version on the Workshop" Click "Workshop" and then "Update"
+Mod "v… is ready"                 "Play" updates it before the game starts
 UE4SS "Old" or "Two copies"       Taken care of at the next start. The old files are backed up first
 UE4SS "Newer than v4.0.0"         Kept
 UE4SS "Unknown"                   The manager asks at the start whether to switch to v4.0.0
@@ -137,11 +175,15 @@ Game "not tested"                 The manager was made for game version 1.0.7. A
                                   update by their authors. If something goes wrong, disable them and start again
 
 
-7. ONE-CLICK VERSIONS
+8. ONE-CLICK VERSIONS
 
-Some mods come as a one-click version: the same manager with the mod in the folder "built-in" beside it. Unpack the whole
+Some mods have a one-click version: the same manager with the mod in the folder "built-in" beside it. Unpack the whole
 zip, open the manager and click "Play". Missing files are installed first, then the game starts. The mod is marked
 "Included", and there is one more button, "Install only", which does not start the game.
+
+There will be no new one-click versions of Much better smart auto-sort (called Smart Auto-Sort before) and Facet Planner.
+Those you have keep working. For a newer version of these mods, import their new zip with this manager or subscribe to
+them on the Workshop. Your settings stay.
 
 - A newer one-click version updates its mod by itself. Your settings stay.
 - "Installed at the next start", "v… is ready" and "Incomplete" are taken care of by "Play" or "Install only".
@@ -153,7 +195,8 @@ zip, open the manager and click "Play". Missing files are installed first, then 
   When you open another one-click version for the first time, its mods are switched on again, and the line at the bottom
   tells you so. Switch them off if you do not want them.
 
-8. FILES AND BACKUPS
+
+9. FILES AND BACKUPS
 
 - Files that are replaced or removed are backed up in  %LOCALAPPDATA%\AbyssalLapidaryLauncher\backup
   Every action has a folder of its own there, laid out like the game folder.
@@ -172,11 +215,12 @@ zip, open the manager and click "Play". Missing files are installed first, then 
 - The log is  %LOCALAPPDATA%\AbyssalLapidaryLauncher\launcher.log
 - Ore Torch and Auction Rival Forecast find a part of theirs by a small text file. Like their own installers, the
   manager writes it into  %LOCALAPPDATA%\GCMC\Saved  and removes it when you uninstall the mod.
-- The manager does not go online and sends nothing. Only the buttons in "Feedback" and the website of a mod open your
-  browser.
+- The manager reads the folder in which Steam keeps the Workshop items of this game and never changes anything there.
+- The manager does not go online and sends nothing. Only the buttons in "Feedback", the website of a mod and the buttons
+  for its Workshop page, the Workshop or a rating open your browser or Steam.
 
 
-9. SHARING A MOD
+10. SHARING A MOD
 
 Click "…" on the mod, choose "Share…" and fill in its name, version, author and description.
 
@@ -192,16 +236,18 @@ Authors can put a mod.json into their archive that tells the name, version, requ
 "For mod authors" on the project page.
 
 
-10. IF SOMETHING GOES WRONG
+11. IF SOMETHING GOES WRONG
 
 UE4SS folder not complete       Unpack the whole zip, then open the manager in the folder you get. If you have done
                                 so, download it again.
+A mod from the Workshop is      Wait until Steam has downloaded it, then go back to the manager. Jewellery designs are not
+not in the list                 listed. The manager cannot find any if the game is not in a Steam library.
 A file cannot be written        Make sure the game is closed and that you may write to the game folder.
 The game does not start         See whether Steam is updating the game or asking something.
 The mods do not report          Open GCMC\Binaries\Win64\ue4ss\UE4SS.log and look for the names of their folders.
 An imported mod has no effect   See whether the line at the top names a problem, then read the notes of its author. It
                                 may only work with one version of the game.
-The game crashes or acts up     Click the check at the top for possible reasons, or use the step-by-step search. See 5.
+The game crashes or acts up     Click the check at the top for possible reasons, or use the step-by-step search. See 6.
 Trouble after a game update     Click "Disable all" and start again. If that does not help, click "Uninstall all…"
                                 and tick "Also remove UE4SS".
 Windows: unknown publisher      The manager has no digital signature, so Windows may say this. Please download it
@@ -213,13 +259,30 @@ Antivirus removes files         Some antivirus programs, also the one in Windows
 
 If that does not help, or if you have an idea, click "Feedback" at the bottom of the window. You can comment on the
 Steam Workshop or report it on GitHub. "Copy version info" gives you a text to paste there, which makes it easier to
-find the cause. If you like the manager, you can also rate it there.
+find the cause. If you like the manager, you can also rate it, write a review or give it a star there.
+Now and then a little gem pops up and asks for a rating, once a day at most. "Next time!" sends it away for a few days,
+"Don't ask again" for good.
 
 Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 
-11. CHANGES
+12. CHANGES
 
+v2.4.0   Mods that you have subscribed to on the Steam Workshop take one click: the manager asks when you open it, and
+         there is a new button "Workshop". When their authors update them, they are updated before the game starts.
+         Before you import mods from the Workshop, the manager tells you what they do. When you import several at once,
+         those that change your save for good are not ticked by default.
+         The manager also works from the Workshop folder and offers a shortcut on the desktop the first time.
+         Together with WorkshopLoader no mod runs twice.
+         It knows more ways of packing a mod, also those without a Scripts folder, and the new mod Auto-Sort Animation.
+         If an archive has a password or was not downloaded completely, it tells you what to do.
+         The check also finds keys that are set in a settings file, opens this file for you and tells which keys are free.
+         "Feedback" has a new button "Review". Now and then a little gem asks for a rating. Click "Don't ask again", and it
+         will not come back.
+         If an older manager is still open when you start this one, it offers to close it. Before, only the old window
+         came to the front.
+         Smart Auto-Sort is called Much better smart auto-sort now and brings its animation along. There are no new
+         one-click versions of it and of Facet Planner. Import them with the manager instead.
 v2.3.0   Requirements: if something is missing, the manager looks for it in your Downloads folder, on the desktop and in
          the Workshop folder, and installs it along with the mod.
          Problems: the manager reads the log of UE4SS and the crash record of the game, tells you which mod may be the
@@ -251,7 +314,7 @@ v2.0.0   A new window, the name Mods Manager, English and Chinese.
 v1.x     A launcher for Smart Auto-Sort and Facet Planner.
 
 
-12. COMMAND LINE (OPTIONAL)
+13. COMMAND LINE (OPTIONAL)
 
 <archive or folder> …                           open the window and offer these mods
 /play                                           install or update, start the game, then close
@@ -261,6 +324,9 @@ v1.x     A launcher for Smart Auto-Sort and Facet Planner.
 /install   [game folder] [/force]               install UE4SS and the built-in mods; /force also replaces versions the
                                                 manager does not know
 /import    <archive or folder> [game folder]    add mods
+/workshop  [game folder] [/import]              list the mods you have subscribed to on the Workshop; /import adds the new
+                                                ones, except for those that change a save for good, and
+                                                updates the others
 /uninstall [game folder] [/with-ue4ss] [/all] [/force]
                                                 remove the built-in mods; /all removes every mod and UE4SS. It stops
                                                 with a warning while the endless consumables of the All-in-One Mod

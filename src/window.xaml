@@ -18,6 +18,7 @@
     <Geometry x:Key="Blocks">M2,2 L12,2 12,11 2,11 Z M15,2 L22,2 22,14 15,14 Z M2,14 L7,14 7,22 2,22 Z M10,14 L12,14 12,22 10,22 Z M15,17 L22,17 22,22 15,22 Z</Geometry>
     <Geometry x:Key="Facets">M8,2 L16,2 22,8 22,16 16,22 8,22 2,16 2,8 Z M9.5,7 L14.5,7 17,9.5 17,14.5 14.5,17 9.5,17 7,14.5 7,9.5 Z M8,2 L9.5,7 M16,2 L14.5,7 M22,8 L17,9.5 M22,16 L17,14.5 M16,22 L14.5,17 M8,22 L9.5,17 M2,16 L7,14.5 M2,8 L7,9.5</Geometry>
     <Geometry x:Key="Plug">M7,2 L7,8 M17,2 L17,8 M4,8 L20,8 20,12 15,17 9,17 4,12 Z M12,17 L12,22</Geometry>
+    <Geometry x:Key="Mark">M6,2 L18,2 18,21 12,16 6,21 Z M9,8 L15,8</Geometry>
     <Geometry x:Key="Box">M2,7 L12,2 22,7 22,17 12,22 2,17 Z M2,7 L12,12 22,7 M12,12 L12,22 M7,4.5 L17,9.5</Geometry>
     <Geometry x:Key="Play">M7,4 L20,12 7,20 Z</Geometry>
     <Geometry x:Key="Find">M10,3 A7,7 0 1 1 9.99,3 Z M15,15 L21,21</Geometry>
@@ -286,7 +287,7 @@
             <TextBlock TextTrimming="CharacterEllipsis"><Run Text="{Binding Name, Mode=OneWay}" FontSize="15" FontWeight="Bold" Foreground="{StaticResource Light}"/><Run Text="  "/><Run Text="{Binding Version, Mode=OneWay}" Foreground="{StaticResource Muted}" FontSize="12"/><Run Text="  "/><Run Text="{Binding Author, Mode=OneWay}" Foreground="{StaticResource Gold}" FontSize="12"/></TextBlock>
             <DockPanel Margin="0,4,0,0" ToolTip="{Binding About}">
               <Path Data="M4,0 L8,4 4,8 0,4 Z" Fill="{Binding Color}" VerticalAlignment="Center" Margin="1,1,7,0"/>
-              <TextBlock TextTrimming="CharacterEllipsis" FontSize="12"><Run Text="{Binding State, Mode=OneWay}" Foreground="{Binding Color}"/><Run Text="   "/><Run Text="{Binding About, Mode=OneWay}" Foreground="{StaticResource Dim}"/></TextBlock>
+              <TextBlock TextTrimming="CharacterEllipsis" FontSize="12"><Run Text="{Binding State, Mode=OneWay}" Foreground="{Binding Color}"/><Run Text="   "/><Run Text="{Binding Short, Mode=OneWay}" Foreground="{StaticResource Dim}"/></TextBlock>
             </DockPanel>
           </StackPanel>
           <l:Cut x:Name="kinds" Grid.Column="3" Stroke="#3D585B" Size="5" VerticalAlignment="Center" Margin="0,0,14,0"><TextBlock Text="{Binding Kinds}" Foreground="{StaticResource Muted}" FontSize="11" Margin="8,2,8,3"/></l:Cut>
@@ -342,6 +343,26 @@
       </Grid>
     </DataTemplate>
 
+    <!-- the same in fewer lines, for the list of the Workshop -->
+    <DataTemplate x:Key="Subscribed">
+      <Grid Margin="0,0,0,8">
+        <l:Cut Fill="#22363A" Stroke="#3A5356" Size="10"/>
+        <DockPanel Margin="16,10,14,11">
+          <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Fixes}" VerticalAlignment="Center" Margin="4,0,0,0" Focusable="False">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate>
+              <Button Style="{StaticResource Btn}" Content="{Binding Text}" IsEnabled="{Binding Free}" Height="28" Padding="14,0" Margin="8,0,0,0"/>
+            </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Path Data="M4,0 L8,4 4,8 0,4 Z" Fill="{Binding Color}" VerticalAlignment="Top" Margin="0,6,9,0"/>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding Title}" FontWeight="Bold" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Text}" Foreground="{StaticResource Dim}" FontSize="12.5" TextWrapping="Wrap" LineHeight="19" Margin="0,2,0,0"/>
+          </StackPanel>
+        </DockPanel>
+      </Grid>
+    </DataTemplate>
+
     <!-- a mod that can be imported -->
     <DataTemplate x:Key="Offer">
       <Grid Margin="0,0,0,8">
@@ -361,6 +382,36 @@
         <DataTrigger Binding="{Binding Note}" Value=""><Setter TargetName="note" Property="Visibility" Value="Collapsed"/></DataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
+    <!-- the little gem, see Plead.cs: it jumps in, thanks, and hops when the mouse comes near. All of it ends by itself. -->
+    <Storyboard x:Key="GemHops">
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="gemUp" Storyboard.TargetProperty="Y">
+        <EasingDoubleKeyFrame KeyTime="0:0:0" Value="0"/>
+        <EasingDoubleKeyFrame KeyTime="0:0:0.17" Value="-13"><EasingDoubleKeyFrame.EasingFunction><QuadraticEase EasingMode="EaseOut"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+        <EasingDoubleKeyFrame KeyTime="0:0:0.34" Value="0"><EasingDoubleKeyFrame.EasingFunction><QuadraticEase EasingMode="EaseIn"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+        <EasingDoubleKeyFrame KeyTime="0:0:0.46" Value="0"/>
+        <EasingDoubleKeyFrame KeyTime="0:0:0.6" Value="-8"><EasingDoubleKeyFrame.EasingFunction><QuadraticEase EasingMode="EaseOut"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+        <EasingDoubleKeyFrame KeyTime="0:0:0.74" Value="0"><EasingDoubleKeyFrame.EasingFunction><QuadraticEase EasingMode="EaseIn"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+      </DoubleAnimationUsingKeyFrames>
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="gemSize" Storyboard.TargetProperty="ScaleY">
+        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0.93"/><LinearDoubleKeyFrame KeyTime="0:0:0.1" Value="1.04"/><LinearDoubleKeyFrame KeyTime="0:0:0.33" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:0.4" Value="0.9"/>
+        <LinearDoubleKeyFrame KeyTime="0:0:0.52" Value="1.03"/><LinearDoubleKeyFrame KeyTime="0:0:0.73" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:0.8" Value="0.93"/><LinearDoubleKeyFrame KeyTime="0:0:0.92" Value="1"/>
+      </DoubleAnimationUsingKeyFrames>
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="gemEyes" Storyboard.TargetProperty="ScaleY">
+        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:1.7" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:1.77" Value="0.1"/><LinearDoubleKeyFrame KeyTime="0:0:1.87" Value="1"/>
+        <LinearDoubleKeyFrame KeyTime="0:0:2.05" Value="1"/><LinearDoubleKeyFrame KeyTime="0:0:2.12" Value="0.1"/><LinearDoubleKeyFrame KeyTime="0:0:2.22" Value="1"/>
+      </DoubleAnimationUsingKeyFrames>
+      <DoubleAnimation Storyboard.TargetName="sparkles" Storyboard.TargetProperty="Opacity" From="1" To="0.25" Duration="0:0:0.45" AutoReverse="True" RepeatBehavior="4x"/>
+    </Storyboard>
+    <Storyboard x:Key="GemAsks">
+      <!-- no click can hit it by chance while it comes in -->
+      <BooleanAnimationUsingKeyFrames Storyboard.TargetName="plead" Storyboard.TargetProperty="IsHitTestVisible"><DiscreteBooleanKeyFrame KeyTime="0:0:0" Value="False"/><DiscreteBooleanKeyFrame KeyTime="0:0:0.7" Value="True"/></BooleanAnimationUsingKeyFrames>
+      <DoubleAnimation Storyboard.TargetName="plead" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.2"/>
+      <DoubleAnimation Storyboard.TargetName="pleadUp" Storyboard.TargetProperty="Y" From="60" To="0" Duration="0:0:0.5"><DoubleAnimation.EasingFunction><BackEase Amplitude="0.5" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+    </Storyboard>
+    <Storyboard x:Key="GemThanks">
+      <DoubleAnimation Storyboard.TargetName="gemTurn" Storyboard.TargetProperty="Angle" From="0" To="720" Duration="0:0:1.3"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="gemHearts" Storyboard.TargetProperty="Opacity"><LinearDoubleKeyFrame KeyTime="0:0:0.9" Value="0"/><LinearDoubleKeyFrame KeyTime="0:0:1.3" Value="1"/></DoubleAnimationUsingKeyFrames>
+    </Storyboard>
   </Window.Resources>
 
   <Grid x:Name="root">
@@ -493,18 +544,27 @@
         </Grid>
       </l:Cut>
 
-      <DockPanel Grid.Row="2" Height="34" LastChildFill="False">
+      <DockPanel Grid.Row="2" Height="34">
         <Button x:Name="import" Style="{StaticResource Btn}" Height="34" Padding="16,0" ToolTip="可以一次选多个，也可以把压缩包或文件夹拖进窗口，或者复制文件后按 Ctrl+V">
           <StackPanel Orientation="Horizontal"><Path Data="{StaticResource Down}" Style="{StaticResource LineIcon}" Width="14"/><TextBlock Text="导入模组…" Margin="9,0,0,0"/></StackPanel>
         </Button>
-        <Grid Width="220" Margin="12,0,0,0">
+        <Button x:Name="shop" Style="{StaticResource Btn}" Height="34" Padding="16,0" Margin="8,0,0,0" ToolTip="你在 Steam 创意工坊里订阅的模组：没导入的、有新版本的都在这里">
+          <StackPanel Orientation="Horizontal">
+            <Path Data="{StaticResource Mark}" Style="{StaticResource LineIcon}" Width="12"/><TextBlock Text="工坊订阅" Margin="9,0,0,0"/>
+            <Border x:Name="shopBadge" Background="{StaticResource Gold}" CornerRadius="8" MinWidth="16" Height="16" Padding="4,0" Margin="8,0,-4,0" VerticalAlignment="Center" Visibility="Collapsed">
+              <TextBlock x:Name="shopCount" Foreground="#1B2C30" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+          </StackPanel>
+        </Button>
+        <Button x:Name="pause" DockPanel.Dock="Right" Style="{StaticResource Link}" Margin="22,0,0,0" ToolTip="一次关掉所有模组，再点一下恢复"><TextBlock x:Name="pauseText"/></Button>
+        <Button x:Name="usual" DockPanel.Dock="Right" Style="{StaticResource Link}" Content="恢复默认顺序" Margin="16,0,0,0" ToolTip="按文件夹名排列"/>
+        <Grid Margin="12,0,0,0">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="1000*" MaxWidth="220"/><ColumnDefinition/></Grid.ColumnDefinitions>
           <TextBox x:Name="search" Style="{StaticResource Input}" Height="34" Padding="32,0,28,0" AutomationProperties.Name="搜索模组"/>
           <Path Data="{StaticResource Find}" Style="{StaticResource LineIcon}" Stroke="{StaticResource Muted}" Width="14" HorizontalAlignment="Left" Margin="12,0,0,0" IsHitTestVisible="False"/>
           <TextBlock x:Name="searchHint" Text="搜索模组" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="34,0,0,1" IsHitTestVisible="False"/>
           <Button x:Name="searchClear" Style="{StaticResource Cross}" HorizontalAlignment="Right" Margin="0,0,3,0" Visibility="Collapsed" ToolTip="清除（Esc）" AutomationProperties.Name="清除搜索"/>
         </Grid>
-        <Button x:Name="pause" DockPanel.Dock="Right" Style="{StaticResource Link}" Margin="22,0,0,0" ToolTip="一次关掉所有模组，再点一下恢复"><TextBlock x:Name="pauseText"/></Button>
-        <Button x:Name="usual" DockPanel.Dock="Right" Style="{StaticResource Link}" Content="恢复默认顺序" Margin="16,0,0,0" ToolTip="按文件夹名排列"/>
       </DockPanel>
 
       <ScrollViewer x:Name="scroll" Grid.Row="3" Margin="0,0,-18,6" VerticalScrollBarVisibility="Visible" Focusable="False">
@@ -532,6 +592,82 @@
           </Button>
         </StackPanel>
       </ScrollViewer>
+
+      <!-- a little gem that asks for a good rating, see Plead.cs -->
+      <Grid x:Name="plead" Grid.Row="3" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,2">
+        <Grid.RenderTransform><TranslateTransform x:Name="pleadUp"/></Grid.RenderTransform>
+        <l:Cut Margin="-5,17,-5,-5" Fill="#66070D10" Size="21"/>
+        <l:Cut Margin="0,22,0,0" Fill="#20363A" Stroke="#EDBF81" Size="16"/>
+        <Viewbox Width="144" Height="144" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="14,0,0,11">
+          <Viewbox.Triggers><EventTrigger RoutedEvent="MouseEnter"><BeginStoryboard Storyboard="{StaticResource GemHops}"/></EventTrigger></Viewbox.Triggers>
+          <Canvas Width="120" Height="116">
+            <Ellipse Canvas.Left="27" Canvas.Top="106" Width="66" Height="9" Fill="#59000000"/>
+            <Path x:Name="sparkles" Fill="#FFE7B0" Data="M14,24 Q15,31 22,32 Q15,33 14,40 Q13,33 6,32 Q13,31 14,24 Z M106,18 Q107,24 113,25 Q107,26 106,32 Q105,26 99,25 Q105,24 106,18 Z M112,78 Q113,82 117,83 Q113,84 112,88 Q111,84 107,83 Q111,82 112,78 Z"/>
+            <Canvas Width="120" Height="116" RenderTransformOrigin="0.5,0.92">
+              <Canvas.RenderTransform><TransformGroup><ScaleTransform x:Name="gemSize"/><TranslateTransform x:Name="gemUp"/></TransformGroup></Canvas.RenderTransform>
+              <Canvas Width="120" Height="116" RenderTransformOrigin="0.5,0.55">
+                <Canvas.RenderTransform><RotateTransform x:Name="gemTurn"/></Canvas.RenderTransform>
+                <Path Fill="#2E8A6E" Stroke="#1B5E4C" StrokeThickness="1.4" Data="M40,106 A8,4.6 0 1 1 56,106 A8,4.6 0 1 1 40,106 Z M64,106 A8,4.6 0 1 1 80,106 A8,4.6 0 1 1 64,106 Z"/>
+                <!-- the stone: twelve facets around the table -->
+                <Path Fill="#D6FBEE" Data="M49.1,23.4 L70.9,23.4 67.5,36 52.5,36 Z"/>
+                <Path Fill="#ABF0D6" Data="M70.9,23.4 L89.7,34.3 80.5,43.5 67.5,36 Z"/>
+                <Path Fill="#82DFBE" Data="M89.7,34.3 L100.6,53.1 88,56.5 80.5,43.5 Z"/>
+                <Path Fill="#5FC9A4" Data="M100.6,53.1 L100.6,74.9 88,71.5 88,56.5 Z"/>
+                <Path Fill="#48B08E" Data="M100.6,74.9 L89.7,93.7 80.5,84.5 88,71.5 Z"/>
+                <Path Fill="#3C9E80" Data="M89.7,93.7 L70.9,104.6 67.5,92 80.5,84.5 Z"/>
+                <Path Fill="#369276" Data="M70.9,104.6 L49.1,104.6 52.5,92 67.5,92 Z"/>
+                <Path Fill="#41A888" Data="M49.1,104.6 L30.3,93.7 39.5,84.5 52.5,92 Z"/>
+                <Path Fill="#57C09D" Data="M30.3,93.7 L19.4,74.9 32,71.5 39.5,84.5 Z"/>
+                <Path Fill="#7DDBBA" Data="M19.4,74.9 L19.4,53.1 32,56.5 32,71.5 Z"/>
+                <Path Fill="#A6EFD4" Data="M19.4,53.1 L30.3,34.3 39.5,43.5 32,56.5 Z"/>
+                <Path Fill="#C6F9E6" Data="M30.3,34.3 L49.1,23.4 52.5,36 39.5,43.5 Z"/>
+                <Path Data="M52.5,36 L67.5,36 80.5,43.5 88,56.5 88,71.5 80.5,84.5 67.5,92 52.5,92 39.5,84.5 32,71.5 32,56.5 39.5,43.5 Z">
+                  <Path.Fill><LinearGradientBrush StartPoint="0.3,0" EndPoint="0.6,1"><GradientStop Color="#C9FAE8"/><GradientStop Color="#86E2C1" Offset="1"/></LinearGradientBrush></Path.Fill>
+                </Path>
+                <Path Stroke="#1B5E4C" StrokeThickness="1.8" StrokeLineJoin="Round" Data="M49.1,23.4 L70.9,23.4 89.7,34.3 100.6,53.1 100.6,74.9 89.7,93.7 70.9,104.6 49.1,104.6 30.3,93.7 19.4,74.9 19.4,53.1 30.3,34.3 Z"/>
+                <Path Stroke="#E6FFFFFF" StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M29,47 L35,37.5 M39.5,33.2 L41,32.3"/>
+                <!-- a gem on top -->
+                <Canvas>
+                  <Canvas.RenderTransform><RotateTransform Angle="9" CenterX="60" CenterY="24"/></Canvas.RenderTransform>
+                  <Path Data="M50,11.5 L54.5,5 65.5,5 70,11.5 60,24.5 Z" Stroke="#8A5A2A" StrokeThickness="1.4" StrokeLineJoin="Round">
+                    <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FFF0C6"/><GradientStop Color="#E9A94F" Offset="1"/></LinearGradientBrush></Path.Fill>
+                  </Path>
+                  <Path Stroke="#A8742F" StrokeThickness="0.9" StrokeLineJoin="Round" Data="M50,11.5 L70,11.5 M54.5,5 L56.8,11.5 60,24.5 63.2,11.5 65.5,5"/>
+                </Canvas>
+                <Path Fill="#B3FF8CA6" Data="M31.5,78 A5.8,3.6 0 1 1 43.1,78 A5.8,3.6 0 1 1 31.5,78 Z M76.9,78 A5.8,3.6 0 1 1 88.5,78 A5.8,3.6 0 1 1 76.9,78 Z"/>
+                <Canvas x:Name="gemAsking">
+                  <Path Stroke="#1B5E4C" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M36.8,53 Q40.4,49.6 45.4,48.8 M83.2,53 Q79.6,49.6 74.6,48.8"/>
+                  <Canvas>
+                    <Canvas.RenderTransform><ScaleTransform x:Name="gemEyes" CenterY="67"/></Canvas.RenderTransform>
+                    <Path Fill="#15303A" Data="M37.6,65 A8.4,10.2 0 1 1 54.4,65 A8.4,10.2 0 1 1 37.6,65 Z M65.6,65 A8.4,10.2 0 1 1 82.4,65 A8.4,10.2 0 1 1 65.6,65 Z"/>
+                    <Path Fill="#8C7FEFE0" Data="M40.2,69.6 Q46,78.4 51.8,69.6 Q46,72.4 40.2,69.6 Z M68.2,69.6 Q74,78.4 79.8,69.6 Q74,72.4 68.2,69.6 Z"/>
+                    <Path Fill="White" Data="M39.2,60.6 A3.9,3.9 0 1 1 47,60.6 A3.9,3.9 0 1 1 39.2,60.6 Z M48.2,68 A2,2 0 1 1 52.2,68 A2,2 0 1 1 48.2,68 Z M67.2,60.6 A3.9,3.9 0 1 1 75,60.6 A3.9,3.9 0 1 1 67.2,60.6 Z M76.2,68 A2,2 0 1 1 80.2,68 A2,2 0 1 1 76.2,68 Z"/>
+                  </Canvas>
+                  <Path Stroke="#15303A" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M55.8,78.6 Q57.9,81.6 60,78.6 Q62.1,81.6 64.2,78.6"/>
+                  <!-- the hands, held together -->
+                  <Path Fill="#CFFBEA" Stroke="#1B5E4C" StrokeThickness="1.4" Data="M60.3,98.4 C54,99.6 48.6,96.6 49.4,92.6 C50.2,88.8 56,88 60.3,90.4 Z M59.7,98.4 C66,99.6 71.4,96.6 70.6,92.6 C69.8,88.8 64,88 59.7,90.4 Z"/>
+                </Canvas>
+                <Canvas x:Name="gemHappy" Visibility="Collapsed">
+                  <Path Stroke="#15303A" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M41.5,68.5 Q47.5,57 53.5,68.5 M66.5,68.5 Q72.5,57 78.5,68.5"/>
+                  <Path Fill="#B4475D" Stroke="#15303A" StrokeThickness="1.6" StrokeLineJoin="Round" Data="M52.5,75 Q60,77 67.5,75 Q66,87 60,87 Q54,87 52.5,75 Z"/>
+                  <Path Fill="#FF9DB2" Data="M56,83.4 Q60,79.8 64,83.4 Q62.4,86.2 60,86.2 Q57.6,86.2 56,83.4 Z"/>
+                  <Path Fill="#CFFBEA" Stroke="#1B5E4C" StrokeThickness="1.4" Data="M12.5,52 A5.6,7 -28 1 1 22.5,47 A5.6,7 -28 1 1 12.5,52 Z M107.5,52 A5.6,7 28 1 0 97.5,47 A5.6,7 28 1 0 107.5,52 Z"/>
+                </Canvas>
+              </Canvas>
+            </Canvas>
+            <Path x:Name="gemHearts" Opacity="0" Fill="#FF8CA6" Data="M9,22 C1,15 4,8 9,13 C14,8 17,15 9,22 Z M111,16 C104,10 106.6,4 111,8.4 C115.4,4 118,10 111,16 Z M30,14 C25,9.6 27,5.4 30,8.6 C33,5.4 35,9.6 30,14 Z"/>
+          </Canvas>
+        </Viewbox>
+        <StackPanel Margin="170,42,28,20" VerticalAlignment="Center">
+          <TextBlock x:Name="pleadTitle" FontSize="19" FontWeight="Bold" Foreground="#FFE7BE" LineHeight="26"/>
+          <TextBlock x:Name="pleadText" FontSize="12.5" Foreground="{StaticResource Dim}" Margin="0,5,0,0"/>
+          <StackPanel x:Name="pleadButtons" Orientation="Horizontal" Margin="0,15,0,0">
+            <Button x:Name="rateNow" Style="{StaticResource Main}" Height="34" Padding="20,0" Content="去好评" ToolTip="在 Steam 里打开管理器的创意工坊页面，在那里点赞"/>
+            <Button x:Name="rateLater" Style="{StaticResource Btn}" Height="34" Padding="15,0" Margin="9,0,0,0" Content="下次一定"/>
+            <Button x:Name="rateNever" Style="{StaticResource Link}" Margin="16,0,0,0" Content="别再弹了"/>
+          </StackPanel>
+        </StackPanel>
+      </Grid>
 
       <TextBlock x:Name="message" Grid.Row="4" VerticalAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="19" MaxHeight="38"/>
       <Grid Grid.Row="5" Height="3" VerticalAlignment="Top" ClipToBounds="True">
@@ -595,6 +731,23 @@
       </l:Cut>
     </Grid>
 
+    <!-- the mods the player has subscribed to -->
+    <Grid x:Name="shopPane" Grid.ColumnSpan="2" Background="#C4070D10" Visibility="Collapsed">
+      <l:Cut Width="644" Margin="0,44" Fill="#1B2C30" Stroke="#75583B" Size="18" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <DockPanel Margin="32,28,32,24">
+          <TextBlock DockPanel.Dock="Top" Text="在创意工坊订阅的模组" FontSize="18" FontWeight="Bold"/>
+          <TextBlock x:Name="shopNote" DockPanel.Dock="Top" Foreground="{StaticResource Dim}" FontSize="12.5" TextWrapping="Wrap" LineHeight="20" Margin="0,8,0,0"/>
+          <DockPanel DockPanel.Dock="Bottom" LastChildFill="False" Margin="0,14,0,0">
+            <Button x:Name="shopClose" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="关闭" MinWidth="96"/>
+            <Button x:Name="shopAll" DockPanel.Dock="Right" Style="{StaticResource Main}" Padding="20,0" Margin="12,0"/>
+            <Button x:Name="shopWeb" Style="{StaticResource Btn}" Content="打开创意工坊" Padding="16,0" ToolTip="在 Steam 里打开"/>
+          </DockPanel>
+          <CheckBox x:Name="shopAuto" DockPanel.Dock="Bottom" Style="{StaticResource Tick}" Content="有新版本时，启动游戏前自动更新" FontSize="12.5" HorizontalAlignment="Left"/>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,14,-16,12"><ItemsControl x:Name="shopRows" ItemTemplate="{StaticResource Subscribed}" Margin="0,0,16,0" Focusable="False"/></ScrollViewer>
+        </DockPanel>
+      </l:Cut>
+    </Grid>
+
     <!-- feedback, and where the manager and its mods can be rated -->
     <Grid x:Name="pages" Grid.ColumnSpan="2" Background="#C4070D10" Visibility="Collapsed">
       <l:Cut Width="644" Margin="0,44" Fill="#1B2C30" Stroke="#75583B" Size="18" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -609,7 +762,7 @@
               <Grid Margin="0,0,0,10">
                 <l:Cut Fill="#22363A" Stroke="#3A5356" Size="12"/>
                 <StackPanel Margin="18,14,18,16">
-                  <TextBlock Text="遇到问题，或者有建议" FontWeight="Bold"/>
+                  <TextBlock Text="反馈问题，或者提建议" FontWeight="Bold"/>
                   <TextBlock Text="写下你做了什么、看到了什么。贴上版本信息，更容易找到原因。" Foreground="{StaticResource Dim}" FontSize="12.5" TextWrapping="Wrap" LineHeight="20" Margin="0,4,0,0"/>
                   <WrapPanel Margin="0,4,0,0">
                     <Button x:Name="sayOnSteam" Style="{StaticResource Small}" Content="在创意工坊留言" ToolTip="用 Steam 账号就行"/>
@@ -622,7 +775,7 @@
               <Grid Margin="0,0,0,10">
                 <l:Cut Fill="#22363A" Stroke="#3A5356" Size="12"/>
                 <StackPanel Margin="18,14,18,16">
-                  <TextBlock Text="觉得好用，就给个评价" FontWeight="Bold"/>
+                  <TextBlock Text="觉得好用，就点个赞、写个评价" FontWeight="Bold"/>
                   <ItemsControl x:Name="rated" Focusable="False" Margin="0,4,0,0">
                     <ItemsControl.ItemTemplate><DataTemplate>
                       <DockPanel>

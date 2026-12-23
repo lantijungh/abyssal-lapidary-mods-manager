@@ -4,6 +4,24 @@
 
 Players can import most downloads as they are. This page tells what the manager looks for, how to describe your mod in a `mod.json`, and how to give players a download that has all they need.
 
+The two simplest ways to pass on a mod are an item on the Steam Workshop and a normal zip. Both work with the manager and need no exe. Put a `mod.json` with a `version` into the folder of the mod, so that players see its name and get updates.
+
+## On the Steam Workshop
+
+The game itself only loads jewellery designs from the Workshop. For mods, Steam downloads the item and the manager imports it with one click. A layout that works with the manager and with WorkshopLoader:
+
+```
+ue4ss/Mods/mods.txt                     YourMod : 1
+ue4ss/Mods/YourMod/mod.json
+ue4ss/Mods/YourMod/Scripts/main.lua
+```
+
+- The manager does not need the `mods.txt`, but WorkshopLoader starts only the mods that are named there. The line does not go into the game.
+- If WorkshopLoader is to install a pak as well, list the `.pak` and its `.utoc` and `.ucas` in a `paks.txt` at the top of the item, one path per line. The pak then goes to `Content\Paks`, and otherwise to `Content\Paks\~mods`.
+- Everything under [The package](#the-package) works too, also a zip inside the item.
+- When you update the item, the manager compares the `version` in the `mod.json`. Without one it goes by the date of the item. Mods that were imported from the Workshop are updated before the game starts, unless the player has switched that off.
+- WorkshopLoader starts scripts from the Workshop folder, and the manager puts them into the game folder. Do not write either path into your script. Find the folder of your mod with `debug.getinfo(1, "S").source`.
+
 ## A download with everything in it
 
 This zip has the manager, UE4SS v4.0.0 and your mod in one folder. Players unpack all of it, open the manager and click **Import**.
@@ -36,8 +54,6 @@ AbyssalLapidaryModsManager.exe /pack MyMod.zip "MyMod-OneClick.zip" /one-click
 - Files that differ although the version is the same, or that have no version, are not replaced without asking.
 - The folder of the mod may have a `manual.txt` and a `manual-en.txt`. They are added to the manual of the manager.
 - Players can use several one-click versions side by side. None of them removes the mod of another. If they have uninstalled your mod before, a new one-click version switches it on again and tells them.
-
-[Smart Auto-Sort and Facet Planner](https://github.com/lantijungh/abyssal-lapidary-mods) are made in this way.
 
 ## The package
 
@@ -116,7 +132,7 @@ Old `.lua` and `.dll` files that are no longer in the package go to the backup. 
 
 The manager reads the files without running them and finds:
 
-- Keys: `RegisterKeyBind(Key.F9, { ModifierKey.CONTROL }, …)`, also through functions and tables of your own and with key names in a config file
+- Keys: `RegisterKeyBind(Key.F9, { ModifierKey.CONTROL }, …)`, also through functions and tables of your own and with key names in a config file. If players can change a key, keep it in one of the `settings` files in a line such as `key_sort=F7`, and use the same name `key_sort` in your script. The manager then knows the key the player has chosen, and opens the file for them when another mod uses it too.
 - Changed functions of the game: `RegisterHook("/Script/GCMC.Something:Function", …)`
 - Libraries: `require("name")`. One that you only try with `pcall(require, "name")` counts as optional.
 - Files of the game that a pak replaces
@@ -140,7 +156,7 @@ apart YourMod AnotherMod
 
 | Mod | Keys |
 |---|---|
-| Smart Auto-Sort | F7, Ctrl+F7, Ctrl+Z, Ctrl+Y |
+| Much better smart auto-sort | F7, Ctrl+F7, Ctrl+Z, Ctrl+Y |
 | Facet Planner | F8, Ctrl+F8 |
 
 ## Load order
@@ -154,6 +170,24 @@ UE4SS starts C++ mods first, then the mods in `mods.txt` from top to bottom, the
 [English](#for-mod-authors) · **中文**
 
 大部分模组，玩家可以直接导入，不用你改动什么。这一页说明管理器会找什么，怎样用 `mod.json` 介绍你的模组，以及怎样做一个什么都带齐的下载。
+
+最简单的两种发布方法，是创意工坊的物品和普通的 zip，都能用管理器导入，也都不需要 exe。在模组的文件夹里放一个写了 `version` 的 `mod.json`，玩家就能看到它的名字，也能收到更新。
+
+## 发布到创意工坊
+
+游戏自己只会读取创意工坊里的首饰图纸。模组由 Steam 下载，再由管理器一键导入。下面这种放法，管理器和 WorkshopLoader 都认得：
+
+```
+ue4ss/Mods/mods.txt                     你的模组 : 1
+ue4ss/Mods/你的模组/mod.json
+ue4ss/Mods/你的模组/Scripts/main.lua
+```
+
+- 管理器不需要这个 `mods.txt`，但 WorkshopLoader 只运行里面写到的模组，名字只能用英文字母、数字和 `_ . -`。这一行不会写进游戏。
+- 想让 WorkshopLoader 也能装 pak，就在物品的最外层放一个 `paks.txt`，把 `.pak` 和同名的 `.utoc`、`.ucas` 都写上，每行一个路径。这样的 pak 会放到 `Content\Paks`，其他的放到 `Content\Paks\~mods`。
+- [压缩包](#压缩包)一节里的写法都可以用，物品里放一个 zip 也行。
+- 你更新物品以后，管理器会比较 `mod.json` 里的 `version`，没有写就看物品的日期。从创意工坊导入的模组会在启动游戏前自动更新，除非玩家关掉了这个功能。
+- WorkshopLoader 从创意工坊的文件夹里运行脚本，管理器把脚本放进游戏文件夹。所以不要在脚本里写死路径，用 `debug.getinfo(1, "S").source` 找到模组自己的文件夹。
 
 ## 什么都带齐的下载
 
@@ -187,8 +221,6 @@ AbyssalLapidaryModsManager.exe /pack 我的模组.zip "我的模组-OneClick.zip
 - 版本号相同但内容不同的文件，或者没有版本号的文件，不会自动覆盖。
 - 模组的文件夹里可以放 `manual.txt` 和 `manual-en.txt`，它们会加到管理器的使用说明后面。
 - 玩家可以同时用几个一键启动版，它们不会删掉对方的模组。如果玩家以前卸载过你的模组，新的一键启动版会重新勾上它，并提醒玩家。
-
-[智能整理和刻面估价](https://github.com/lantijungh/abyssal-lapidary-mods)就是这样做的。
 
 ## 压缩包
 
@@ -267,7 +299,7 @@ BaseMod 的模组本来就有这个文件，管理器直接读取。写成 `name
 
 管理器只读取文件，不会运行它们。它能找到：
 
-- 按键：`RegisterKeyBind(Key.F9, { ModifierKey.CONTROL }, …)`，经过你自己的函数和表，或者在设置文件里写按键的名字，也能认出来
+- 按键：`RegisterKeyBind(Key.F9, { ModifierKey.CONTROL }, …)`，经过你自己的函数和表，或者在设置文件里写按键的名字，也能认出来。玩家能改按键的话，请写在 `settings` 里的文件中，例如一行 `key_sort=F7`，脚本里也用同一个名字 `key_sort`。这样管理器就知道玩家选了哪个键，和别的模组冲突时能直接打开这个文件
 - 改动的游戏功能：`RegisterHook("/Script/GCMC.Something:Function", …)`
 - 需要的库：`require("name")`。只用 `pcall(require, "name")` 试一下的库，不算必需
 - pak 替换了哪些游戏文件
@@ -291,7 +323,7 @@ apart 你的模组 另一个模组
 
 | 模组 | 按键 |
 |---|---|
-| 智能整理 | F7、Ctrl+F7、Ctrl+Z、Ctrl+Y |
+| 更好的整理 | F7、Ctrl+F7、Ctrl+Z、Ctrl+Y |
 | 刻面估价 | F8、Ctrl+F8 |
 
 ## 加载顺序

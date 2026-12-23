@@ -9,30 +9,34 @@ Installs, updates and manages mods for [Abyssal Lapidary](https://store.steampow
 **[Download the latest release](https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases/latest)**
 
 - **Drop a mod on the window to install it.** The manager finds the mods in archives and folders and puts every file where it belongs. It knows UE4SS mods (Lua and C++), BaseMod mods, pak mods, asi plugins and mods that are a single dll.
+- **Mods from the Steam Workshop take one click.** When you subscribe to a mod, Steam only downloads it. The manager lists what you have subscribed to, tells you what the mods do, imports them all at once and updates them before the game starts when there is a new version. Mods that change your save for good are only imported if you tick them yourself. It gets along with WorkshopLoader, and no mod runs twice.
 - **What a mod needs is taken care of.** UE4SS 4.0.0 comes with the manager. Older versions of it are updated and a second copy is cleared away. If a mod needs anything else, such as BaseMod or a loader for asi plugins, the manager looks for it in your Downloads folder, on the desktop and in the Workshop folder, and offers to install it too.
 - **It finds out what is wrong.** After a crash or an error the manager reads the log of UE4SS and the crash record of the game. It tells you in plain words which mod may be the cause and has buttons to repair it.
 - **Step-by-step search.** If nobody knows which mod causes a problem, the manager switches some of them off at a time and you tell it whether the problem is still there. Ten mods take four tries at most, and everything can be put back as it was.
 - **Switch, update and uninstall** every mod on its own, or switch all of them off with one click.
-- **Conflicts.** See which mods use the same key, replace the same files, are installed twice or do not go together.
+- **Conflicts.** See which mods use the same key, replace the same files, are installed twice or do not go together. If a key can be changed in a settings file, one click opens it.
 - **Load order.** Drag the mods into the order you want.
 - **Backups.** Files that are replaced or removed go to a backup folder. Your saves are never changed.
-- **Feedback.** The button at the bottom of the window leads to the places where you can report a problem or rate the manager.
+- **Feedback.** The button at the bottom of the window leads to the places where you can report a problem, rate the manager, write a review or give it a star. Now and then a little gem in the window asks for a rating; click **Don't ask again** and it will not come back.
 - **For authors:** pack your mod together with the manager and UE4SS. Players unpack it, open the manager and are done. See [for mod authors](docs/for-mod-authors.md).
 
-It is a manager and nothing else: no mods are inside. If you are looking for a mod to begin with, [Smart Auto-Sort and Facet Planner](https://github.com/lantijungh/abyssal-lapidary-mods) by Lanti have one-click versions that come with this manager.
+It is a manager and nothing else: no mods are inside. If you are looking for mods to begin with, have a look at [Much better smart auto-sort, Facet Planner and Auto-Sort Animation](https://github.com/lantijungh/abyssal-lapidary-mods) by Lanti.
 
 ## Getting started
 
 1. Download `AbyssalLapidaryModsManager.zip` from the [releases](https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases/latest) and unpack the whole zip into a folder where it can stay. The exe needs the `UE4SS` folder beside it.
-2. Exit the game, open `AbyssalLapidaryModsManager.exe` and drop the mods you have downloaded on the window. Mods that are in the game folder already show up by themselves.
+2. Exit the game, open `AbyssalLapidaryModsManager.exe` and drop the mods you have downloaded on the window. If you have subscribed to mods on the Workshop, the manager asks whether to import them. Mods that are in the game folder already show up by themselves.
 3. Click **Play**.
 
 It is made for 64-bit Windows 10 and 11 and has only been tried on Windows 11 so far.
+
+**From the Steam Workshop:** subscribe to [the manager](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996238) and wait until Steam has downloaded it. Right-click the game in your Steam library, choose **Manage > Browse local files**, go up two folders to `steamapps` and open `AbyssalLapidaryModsManager.exe` in `workshop\content\3797790\3860996238`. The first time, the manager offers to put a shortcut on your desktop. Close it when you are done, because Steam cannot update it while it is open. If you unsubscribe, the manager goes away and the mods stay in the game.
 
 **If Windows or your antivirus complains:** the exe has no digital signature, so Windows may warn you about an unknown publisher. Some antivirus programs, Microsoft Defender among them, have also taken earlier versions for malware and removed them. Names with `!ml` at the end, such as `Wacatac.B!ml`, come from a guess by machine learning, not from a known virus. Since v2.3.0 nothing is packed into the exe any more: UE4SS lies beside it as plain files. We hope that this helps, but we cannot promise that no program will complain. Please do not switch your protection off. Compare the SHA-256 of your file with the one in the release notes to be sure that nobody has changed it, and tell us about it. All of the source code is here, and you can [build the exe yourself](#building-it-yourself).
 
 The **Manual** button in the window explains everything else.
 
+![The mods from the Steam Workshop, with buttons to import and update them](docs/workshop-en.png)
 ![The question before mods are imported, with a tick for each of them](docs/import-en.png)
 ![The problems with mods and the buttons that repair them](docs/check-en.png)
 ![The step-by-step search for the mod behind a problem](docs/search-en.png)
@@ -58,18 +62,19 @@ Outside of it:
 - `%LOCALAPPDATA%\GCMC\Saved`: for two mods, Ore Torch and Auction Rival Forecast, a small text file that tells them where a part of theirs is. Their own installers write the same files.
 - A shortcut on your desktop if you create one.
 
-It only looks into your Downloads folder, the desktop and the Workshop folder when a mod needs something that is missing. It reads the log of UE4SS and the crash records of the game to find the cause of a problem. Nothing of this leaves your computer.
+It reads the folder in which Steam keeps the Workshop items of this game, to list the mods in them, and never changes anything there. It only looks into your Downloads folder and the desktop when a mod needs something that is missing. It reads the log of UE4SS and the crash records of the game to find the cause of a problem. Nothing of this leaves your computer.
 
 It does not overwrite files of the game, does not go online, sends nothing and never runs an installer that comes with a mod. **Uninstall all…** removes every mod, and UE4SS as well if you leave the box ticked.
 
 ## Known limits
 
 - It was made for game version 1.0.7 with UE4SS v4.0.0. After a game update some mods need an update by their authors.
-- Importing, switching and uninstalling were tried with about twenty mods by other authors, of all the kinds above, in a copy of the game folder and not in the game itself. Whether a mod works in your version of the game is up to the mod.
+- Importing, switching and uninstalling were tried with more than twenty mods by other authors, of all the kinds above and seven of them from the Workshop, in a copy of the game folder and not in the game itself. Whether a mod works in your version of the game is up to the mod.
+- While WorkshopLoader is on, it puts the pak mods you have subscribed to back into the game, even if you have disabled them in the manager. The manager tells you when this happens.
 - BaseMod and other frameworks do not come with the manager, because their authors have not allowed it or could not be found. [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) is free to share, but it is not in the download either, because Microsoft Defender blocked a trial version that had it inside. Download them once, and the manager installs them with the first mod that needs them. BaseMod itself has not been tried.
 - A crash record does not always tell which mod was the cause. The step-by-step search helps then.
-- Zip files normally work. 7z and rar depend on your version of Windows. If one cannot be opened, unpack it yourself and drop the folder on the window.
-- The manager reads the files of the mods to find conflicts and does not run them. It cannot read the keys in a dll or asi unless the author has listed them, or keys that a mod only chooses while it runs.
+- Zip files normally work. 7z and rar depend on your version of Windows. If one cannot be opened or has a password, unpack it yourself and drop the folder on the window.
+- The manager reads the files of the mods to find conflicts and does not run them. Unless the author has listed them, it cannot tell the keys in a dll or asi, keys that a mod only chooses while it runs, and keys that a mod keeps looking at by itself instead of registering them with UE4SS.
 
 ## Feedback
 
@@ -104,30 +109,34 @@ This is a fan project and has no connection to the developers of the game.
 **[下载最新版](https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases/latest)**
 
 - **把模组拖进窗口就能装。** 管理器会从压缩包和文件夹里找出模组，把每个文件放到正确的位置。支持 UE4SS 模组（Lua 和 C++）、BaseMod 模组、pak 模组、asi 插件，以及只有一个 dll 的模组。
+- **创意工坊的模组一键导入。** 点了订阅，Steam 只会把模组下载下来。管理器会列出你订阅的模组，写明它们是做什么的，一次全部导入，作者更新以后，启动游戏时自动更新。会永久改动存档的模组，要你自己勾选才会导入。和 WorkshopLoader 也能一起用，同一个模组不会运行两次。
 - **前置自动补齐。** UE4SS v4.0.0 已经带上。旧版的 UE4SS 自动更新，重复的那份自动清理。模组还需要别的前置时，例如 BaseMod 或者 asi 加载器，管理器会在下载文件夹、桌面和创意工坊文件夹里找，找到就问你要不要一起装上。
 - **帮你排错。** 游戏闪退或者模组报错以后，管理器会读 UE4SS 的日志和游戏的闪退记录，用大白话告诉你可能是哪个模组的问题，旁边就有修复的按钮。
 - **逐步排查。** 不知道是哪个模组的问题时，管理器每次只开一部分模组，你告诉它问题还在不在。十个模组最多试四次，最后可以恢复原样。
 - **每个模组单独开关、更新和卸载**，也可以一次全部停用。
-- **检查冲突**，看看哪些模组用了同一个按键、替换了同样的文件、装了两份，或者不能一起用。
+- **检查冲突**，看看哪些模组用了同一个按键、替换了同样的文件、装了两份，或者不能一起用。按键能在设置文件里改的，点一下就能打开那个文件。
 - **加载顺序**，上下拖动就能调整。
 - **自动备份**，替换或移除的文件都放进备份文件夹，不改动存档。
-- **反馈和评价：** 窗口下面的按钮会带你去反馈问题、给评价的地方。
+- **反馈和评价：** 窗口下面的按钮会带你去反馈问题、去工坊点赞、写评价和到 GitHub 点星的地方。偶尔会有一颗小宝石在窗口里求好评，点「**别再弹了**」，它就不会再来。
 - **给模组作者：** 可以把你的模组和管理器、UE4SS 一起打包，玩家解压后打开就能装。见[给模组作者](docs/for-mod-authors.md#给模组作者)。
 
-这里只有管理器，不带任何模组。想先找个模组用，可以看看 Lanti 的[智能整理和刻面估价](https://github.com/lantijungh/abyssal-lapidary-mods)，它们有附带这个管理器的一键启动版。
+这里只有管理器，不带任何模组。想先找几个模组用，可以看看 Lanti 的[更好的整理、刻面估价和整理动画](https://github.com/lantijungh/abyssal-lapidary-mods)。
 
 ## 开始使用
 
 1. 从[发布页](https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases/latest)下载 `AbyssalLapidaryModsManager.zip`，全部解压到一个固定的文件夹。exe 要和旁边的 `UE4SS` 文件夹放在一起。
-2. 退出游戏，打开 `AbyssalLapidaryModsManager.exe`，把下载的模组拖进窗口。游戏里已经装好的模组会直接列出来。
+2. 退出游戏，打开 `AbyssalLapidaryModsManager.exe`，把下载的模组拖进窗口。在创意工坊订阅过模组的话，管理器会问要不要导入它们。游戏里已经装好的模组会直接列出来。
 3. 点「**一键启动**」进游戏。
 
 适用于 64 位的 Windows 10 和 11，目前只在 Windows 11 上试过。
+
+**从创意工坊安装：** 订阅[管理器](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996238)，等 Steam 下载完。在 Steam 库里右键点游戏，选「**管理 > 浏览本地文件**」，往上退两层，到 `steamapps` 文件夹，再打开 `workshop\content\3797790\3860996238` 里的 `AbyssalLapidaryModsManager.exe`。第一次打开时，它会问要不要在桌面放一个快捷方式。用完请关掉，因为它开着的时候 Steam 没法更新它。取消订阅以后，管理器会消失，已经装好的模组还在游戏里。
 
 **Windows 或杀毒软件报警时：** exe 没有数字签名，Windows 可能提示未知发布者。有些杀毒软件，包括 Windows 自带的 Defender，还曾经把以前的版本误认成木马删掉。名字最后带 `!ml` 的，例如 `Wacatac.B!ml`，来自机器学习的猜测，不是认出了某个已知的病毒。从 v2.3.0 起，exe 里不再塞别的文件，UE4SS 直接放在旁边，希望能少一些误报，但不能保证完全不报。请不要为此关掉防护。先核对文件的 SHA-256 和发布说明里的是否一样，确认文件没有被人改过，再告诉我们。全部源代码都在这里，也可以[自己编译](#自己编译)。
 
 其他用法，点窗口里的「**使用说明**」查看。
 
+![在创意工坊订阅的模组，可以一键导入和更新](docs/workshop-zh.png)
 ![导入模组之前的询问，可以逐个勾选](docs/import-zh.png)
 ![模组的问题，和修复它们的按钮](docs/check-zh.png)
 ![逐步排查，找出有问题的模组](docs/search-zh.png)
@@ -153,18 +162,19 @@ This is a fan project and has no connection to the developers of the game.
 - `%LOCALAPPDATA%\GCMC\Saved`：「手电照到什么矿」和「拍卖对手预测」这两个模组，要靠这里的一个小文本文件找到自己的一部分。它们自己的安装程序写的也是同样的文件。
 - 你创建快捷方式时，桌面上会多一个快捷方式。
 
-只有模组缺少前置时，它才会去下载文件夹、桌面和创意工坊文件夹里找。它会读 UE4SS 的日志和游戏的闪退记录来找问题的原因。这些内容都不会离开你的电脑。
+它会读 Steam 为这个游戏下载的创意工坊文件夹，列出里面的模组，不会改动那里的文件。只有模组缺少前置时，它才会去下载文件夹和桌面找。它会读 UE4SS 的日志和游戏的闪退记录来找问题的原因。这些内容都不会离开你的电脑。
 
 它不会覆盖游戏本身的文件，不联网，不上传任何东西，也不会运行模组自带的安装程序。「**全部卸载…**」会移除所有模组，保留勾选时连 UE4SS 一起移除。
 
 ## 已知的限制
 
 - 它是按游戏 1.0.7 和 UE4SS v4.0.0 做的。游戏更新后，有的模组要等作者更新。
-- 用二十个左右别人做的模组试过导入、开关和卸载，上面几种都有。试的时候用的是模拟的游戏文件夹，没有逐个进游戏试。模组支持哪个版本的游戏，要看模组本身。
+- 用二十多个别人做的模组试过导入、开关和卸载，上面几种都有，其中七个来自创意工坊。试的时候用的是模拟的游戏文件夹，没有逐个进游戏试。模组支持哪个版本的游戏，要看模组本身。
+- WorkshopLoader 开着的时候，会把你订阅的 pak 模组重新放进游戏，就算你已经在管理器里停用了它。出现这种情况时，管理器会告诉你。
 - 管理器没有带 BaseMod 之类的框架，因为作者没有允许转发，或者没有找到作者。[Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) 可以自由转发，但也没有放进来，因为带着它的试用版被 Defender 拦下了。你下载一次，管理器会在第一个需要它的模组装上时一起装好。BaseMod 本身没有试过。
 - 闪退记录不一定写着是哪个模组的问题。这时可以用逐步排查。
-- zip 一般都能打开。7z 和 rar 要看 Windows 的版本，打不开时请先解压，再把文件夹拖进窗口。
-- 检查冲突靠读取模组的文件，不会运行它们。dll 和 asi 里的按键读不出来，除非作者写明；运行时才决定的按键也看不到。
+- zip 一般都能打开。7z 和 rar 要看 Windows 的版本，打不开时请先解压，再把文件夹拖进窗口。有密码的压缩包也要先自己解压。
+- 检查冲突靠读取模组的文件，不会运行它们。有些按键读不出来，除非作者写明：dll 和 asi 里的，运行时才决定的，还有模组自己一直在查看、没有向 UE4SS 登记的。
 
 ## 反馈和评价
 

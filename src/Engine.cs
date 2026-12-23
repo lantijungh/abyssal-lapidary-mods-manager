@@ -181,7 +181,15 @@ namespace AbyssalLauncher
         public static string VersionOf(string id, Dictionary<string, byte[]> files) { return VersionIn(id, f => { byte[] b; return files.TryGetValue(f, out b) ? b : null; }); }
         // The later one of two versions, of which one can be missing.
         public static string Later(string a, string b) { return a == "" || IsOlder(a, b) ? b : a; }
-        public static bool IsOlder(string a, string than) { Version x, y; return Version.TryParse(a, out x) && Version.TryParse(than, out y) && x < y; }
+        public static bool IsOlder(string a, string than) { Version x = Number(a), y = Number(than); return x != null && y != null && x < y; }
+        // 1.2 and 1.2.0 are the same, and what follows the numbers, as in 1.2-beta, does not count.
+        static Version Number(string version)
+        {
+            var m = Regex.Match(version ?? "", @"^\d{1,9}(\.\d{1,9}){0,3}(?!\d)");
+            if (!m.Success) return null;
+            var n = m.Value.Split('.').Select(int.Parse).Concat(new[] { 0, 0, 0 }).ToArray();
+            return new Version(n[0], n[1], n[2], n[3]);
+        }
 
         // How an installed mod compares with the one that belongs to this copy.
         public ModState Mod(string id)
@@ -450,6 +458,7 @@ namespace AbyssalLauncher
                 SetEnabled(id, true);
                 if (st != ModState.Missing) did.Add(new[] { "已启用{0}", NameOf(id) });
             }
+            Guard();
             done.AddRange(did.GroupBy(d => d[0]).Select(g => L.T(g.Key, L.List(g.Select(d => d[1])))));
             foreach (var d in done) App.Log(d);
             return done;

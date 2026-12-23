@@ -130,6 +130,7 @@ namespace AbyssalLauncher
         static string One(Dictionary<string, object> all, int max, params string[] names)
         {
             var s = string.Join(", ", Many(all, names));
+            if (max < 1000) s = Regex.Replace(s, @"\s+", " "); // only a description can have several lines
             return s.Length > max ? s.Substring(0, max) + "…" : s;
         }
 
@@ -169,6 +170,8 @@ namespace AbyssalLauncher
         public readonly List<string> Parts = new List<string>(), Files = new List<string>(); // the main part first; the files of a part that is nothing but files
         public readonly Dictionary<string, string> Given = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); // settings files as they came with the mod: path and hash
         public string Title = "", Version = "";
+        public string Item = ""; public long ItemTime; // the item of the Workshop it was imported from, and when its author had last changed it
+        public readonly List<string> Started = new List<string>(); // the names under which WorkshopLoader would run it from there
         public byte[] Json, Icon;
 
         static string Place(string id) { return Path.Combine(Folder, Regex.Replace(id, "[\\\\/:*?\"<>|]", "+")); }
@@ -186,7 +189,8 @@ namespace AbyssalLauncher
                     var is_ = line.IndexOf('=');
                     if (is_ < 1) continue;
                     var value = line.Substring(is_ + 1);
-                    switch (line.Substring(0, is_)) { case "part": n.Parts.Add(value); break; case "file": n.Files.Add(value); break; case "given": n.Given[value.Substring(0, value.LastIndexOf('|'))] = value.Substring(value.LastIndexOf('|') + 1); break; case "title": n.Title = value; break; case "version": n.Version = value; break; }
+                    switch (line.Substring(0, is_)) { case "part": n.Parts.Add(value); break; case "file": n.Files.Add(value); break; case "given": n.Given[value.Substring(0, value.LastIndexOf('|'))] = value.Substring(value.LastIndexOf('|') + 1); break; case "title": n.Title = value; break; case "version": n.Version = value; break;
+                        case "item": var its = value.Split('|'); n.Item = its[0]; if (its.Length > 1) long.TryParse(its[1], out n.ItemTime); if (its.Length > 2) n.Started.AddRange(its[2].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)); break; }
                 }
                 n.Json = Maybe(dir + "\\mod.json"); n.Icon = Maybe(dir + "\\icon.png");
                 if (n.Parts.Count > 0) all.Add(n);
@@ -199,7 +203,7 @@ namespace AbyssalLauncher
         {
             var dir = Place(Parts[0]);
             Directory.CreateDirectory(dir);
-            var lines = new[] { "title=" + Title, "version=" + Version }.Concat(Parts.Select(p => "part=" + p)).Concat(Files.Select(f => "file=" + f)).Concat(Given.Select(g => "given=" + g.Key + "|" + g.Value));
+            var lines = new[] { "title=" + Title, "version=" + Version }.Concat(Item == "" ? new string[0] : new[] { "item=" + Item + "|" + ItemTime + "|" + string.Join(",", Started) }).Concat(Parts.Select(p => "part=" + p)).Concat(Files.Select(f => "file=" + f)).Concat(Given.Select(g => "given=" + g.Key + "|" + g.Value));
             File.WriteAllLines(dir + "\\note.txt", lines, new UTF8Encoding(false));
             foreach (var f in new[] { new { Name = "\\mod.json", Data = Json }, new { Name = "\\icon.png", Data = Icon } })
                 if (f.Data != null) File.WriteAllBytes(dir + f.Name, f.Data); else File.Delete(dir + f.Name);

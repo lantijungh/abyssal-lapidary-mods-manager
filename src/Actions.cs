@@ -56,7 +56,7 @@ namespace AbyssalLauncher
             var ctrl = with == ModifierKeys.Control;
             if (key == Key.Escape)
             {
-                if (asking != null) Answer(-1); else if (IsOpen("checks")) Panel(false); else if (IsOpen("pages")) Pages(false); else if (search.Text != "") search.Text = ""; else if (selected != null) Select(null); else return false;
+                if (asking != null) Answer(-1); else if (IsOpen("checks")) Panel(false); else if (IsOpen("pages")) Pages(false); else if (IsOpen("shopPane")) ShopPane(false); else if (search.Text != "") search.Text = ""; else if (selected != null) Select(null); else if (IsOpen("plead")) RateLater(); else return false;
                 return true;
             }
             if (asking != null) return false;
@@ -87,9 +87,9 @@ namespace AbyssalLauncher
 
         static void Open(string p) { Process.Start(new ProcessStartInfo(p) { UseShellExecute = true }); }
         // Text files of any kind. Windows would run some of them when they are opened, such as .lua.
-        static void Edit(string file)
+        void Edit(string file)
         {
-            if (new[] { ".txt", ".ini", ".log" }.Contains(Path.GetExtension(file).ToLowerInvariant())) Open(file);
+            if (new[] { ".txt", ".ini", ".log" }.Contains(Path.GetExtension(file).ToLowerInvariant())) openPage(file);
             else Process.Start(new ProcessStartInfo("notepad.exe", "\"" + file + "\"") { UseShellExecute = false });
         }
         static void ShowFile(string file) { Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + file + "\"") { UseShellExecute = false }); }
@@ -138,7 +138,13 @@ namespace AbyssalLauncher
                     swap = a == 0;
                 }
             }
-            if (!await Work("正在检查并安装模组…", () => eng.Apply(wanted, swap, false), "模组都已就绪，没有需要改动的文件。") || !start) return;
+            var update = UpdatesItself;
+            if (!await Work("正在检查并安装模组…", () =>
+            {
+                var done = eng.Apply(wanted, swap, false);
+                if (update) done.AddRange(eng.UpdateItems());
+                return done;
+            }, "模组都已就绪，没有需要改动的文件。") || !start) return;
             started = DateTime.UtcNow; sawGame = false; starting = true;
             Game.Start(eng.Root);
             Say(T("正在启动游戏…"), Paint.Good);
@@ -151,7 +157,7 @@ namespace AbyssalLauncher
             if (engine == null) return;
             var running = Game.IsRunning(engine.Root);
             if (starting) Watch(running);
-            if (running == facts.Running) return;
+            if (running == facts.Running) { Plead(); return; }
             await Refresh();
             if (running || starting) return;
             if (hunt != null && !hunt.Over && asking == null) { Say(T("游戏已退出，问题还在吗？"), Paint.Gold); Panel(true); }
@@ -405,7 +411,8 @@ namespace AbyssalLauncher
         {
             if (!await LeaveStacks(id, true)) return;
             var name = NameOf(id);
-            if (await Ask(T("卸载{0}？", name), T("文件会移到备份文件夹，存档不受影响。"), "卸载", "取消") != 0) return;
+            var stays = facts.Shop.Any(h => h.Old != null && h.Old.Id == id);
+            if (await Ask(T("卸载{0}？", name), T("文件会移到备份文件夹，存档不受影响。") + (stays ? "\n" + T("你还在创意工坊订阅着它。以后想用，点“工坊订阅”再导入就行。") : ""), "卸载", "取消") != 0) return;
             var eng = engine;
             await Work("正在卸载…", () => { var m = eng.Find(id); if (m != null) eng.Remove(m); return Done(T("已卸载{0}", name), T("原文件在备份里")); }, "");
         }
@@ -554,7 +561,7 @@ namespace AbyssalLauncher
         async void Dropped(string[] paths)
         {
             if (busy || asking != null) return;
-            Panel(false); Pages(false);
+            Panel(false); Pages(false); ShopPane(false);
             var first = Path.GetFullPath(paths[0]).TrimEnd('\\');
             var root = Game.Normalize(first);
             if (root != null && (Same(first, root) || Same(Path.GetDirectoryName(first), root))) await Use(root); // the game folder, or GCMC.exe in it
@@ -574,11 +581,12 @@ namespace AbyssalLauncher
         }
 
         // The mods that came with this copy of the manager to be offered, see Share.cs.
-        void OfferBrought()
+        bool OfferBrought()
         {
-            if (engine == null || facts.Running) return;
+            if (engine == null || facts.Running) return false;
             var paths = App.NotOffered().ToArray();
             if (paths.Length > 0) Do(() => Import(paths, true));
+            return paths.Length > 0;
         }
         // What the player opened with the manager while this window was there already.
         void TakeHanded()
@@ -598,7 +606,8 @@ namespace AbyssalLauncher
 
         // Reads everything, asks once, then installs the mods and what they need of UE4SS.
         // brought: they came with this copy of the manager; nothing is asked when they are there already, and they are not offered again.
-        async Task Import(string[] paths, bool brought = false)
+        // shop: only these mods of items that the player has subscribed to. byItself: nobody has clicked anything, the window has just opened.
+        async Task Import(string[] paths, bool brought = false, List<Held> shop = null, bool byItself = false)
         {
             var eng = engine;
             var all = new Package();
@@ -608,7 +617,8 @@ namespace AbyssalLauncher
             {
                 foreach (var path in paths)
                 {
-                    var file = Path.GetFileName(path.TrimEnd('\\'));
+                    var item = Workshop.Of(path);
+                    var file = item != null ? item.Title : Path.GetFileName(path.TrimEnd('\\'));
                     Say(T("正在读取 {0}…", file)); Show();
                     try
                     {
@@ -620,6 +630,8 @@ namespace AbyssalLauncher
                 }
             }
             finally { busy = reading = false; Show(); }
+            Func<NewMod, Held> held = m => shop == null || m.Item == null ? null : shop.FirstOrDefault(h => h.Item.Id == m.Item.Id && Same(h.Mod.Id, m.Id));
+            if (shop != null) all.Mods.RemoveAll(m => held(m) == null);
             var skipped = string.Join(L.English ? "; " : "；", not);
             bool newer = false, needs = false;
             List<Pick> picks = null;
@@ -633,7 +645,10 @@ namespace AbyssalLauncher
                     {
                         newer = eng.BringsNewer(all);
                         needs = newer && eng.NeedsIts(all);
-                        picks = eng.Picks(all);
+                        picks = eng.Picks(all, shop != null && shop.Count > 1);
+                        foreach (var p in picks.Where(p => held(p.Mod) != null))
+                            if (shop.Count > 1 && held(p.Mod).State == Fresh.Other) p.Take = false;
+                            else if (held(p.Mod).State == Fresh.Update && p.Note == T("替换已装的版本")) p.Note = T("有新版本");
                         lacking = new List<string>(); lame = new List<string>();
                         var taken = all.Only(picks.Where(p => p.Take).Select(p => p.Mod));
                         foreach (var m in taken.Mods)
@@ -657,7 +672,7 @@ namespace AbyssalLauncher
                 }
             }
             finally { busy = reading = false; Say(""); Show(); }
-            Action settled = () => { if (brought) App.Offered(paths); };
+            Action settled = () => { if (brought) App.Offered(paths); if (shop != null) HaveAsked(shop.Select(h => h.Item.Id)); };
             if (all.Mods.Count == 0)
             {
                 settled();
@@ -675,36 +690,42 @@ namespace AbyssalLauncher
             if (brought && picks.All(p => p.There || p.Old)) { settled(); Hint(); return; }
 
             var old = L.List(picks.Where(p => p.Old).Select(p => p.Mod.Name)); // the next start would replace them by the ones that come with the manager
-            var q = new Question { Buttons = new[] { "导入", "取消" } };
-            q.Mods.AddRange(picks.Where(p => !p.Old).OrderBy(p => p.Take ? 0 : 1).Select(p => new Offer { Pick = p, Others = q.Mods, Name = p.Mod.Name + (all.Mods.Count(m => m.Id == p.Mod.Id) > 1 && !Known.Of("form").Any(l => Same(l[1], p.Mod.Id)) ? T("（{0}）", p.Mod.Source) : ""), Note = p.Note == "" ? p.Mod.Why : p.Note, About = About(p.Mod.Id, p.Mod.Meta),
+            var updates = shop != null && shop.All(h => h.State == Fresh.Update);
+            var q = new Question { Buttons = new[] { updates ? "更新" : "导入", byItself ? "先不导入" : "取消" } };
+            q.Mods.AddRange(picks.Where(p => !p.Old).OrderBy(p => p.Lasting ? 0 : p.Take ? 1 : 2).Select(p => new Offer { Pick = p, Others = q.Mods, Name = p.Mod.Name + (all.Mods.Count(m => m.Id == p.Mod.Id) > 1 && !Known.Of("form").Any(l => Same(l[1], p.Mod.Id)) ? T("（{0}）", p.Mod.Source) : ""), Note = p.Note == "" ? p.Mod.Why : p.Note, About = About(p.Mod.Id, p.Mod.Meta),
                 Line = string.Join("　", new[] { Numbered(p.Mod.Given), Author(p.Mod.Id, p.Mod.Meta), Kinds(p.Mod.Parts.Select(x => x.Id), id => !all[id].Keys.Any(f => f.StartsWith("Scripts/", StringComparison.OrdinalIgnoreCase))) }.Where(x => x != "")) }));
             if (q.Mods.Count == 0) { Say(T("{0}不用导入，管理器自带的更新。", old), Paint.Warn); return; }
             if (q.Mods.Count == 1) q.Mods[0].Alone = q.Mods[0].Take = true;
-            q.Title = q.Mods.Count > 3 ? T("导入 {0} 个模组？", q.Mods.Count) : T("导入{0}？", L.List(q.Mods.Select(o => o.Name)));
+            q.Title = q.Mods.Count > 3 ? T(updates ? "更新 {0} 个模组？" : shop != null ? "导入你订阅的 {0} 个工坊模组？" : "导入 {0} 个模组？", q.Mods.Count) : T(updates ? "更新{0}？" : shop != null ? "导入你订阅的{0}？" : "导入{0}？", L.List(q.Mods.Select(o => o.Name)));
             var warned = false; // about what a new mod does to the save
             if (lacking.Count > 0) q.Text.Add(T("还缺少前置 {0}，没有它，{1} 可能无法运行。下载文件夹和桌面里也没有找到。请下载它，之后也导入。", L.List(lacking), L.List(lame)));
             if (libraries.Count > 0) q.Text.Add(T("会一起装好前置 {0}。", L.List(libraries)));
             if (old != "") q.Text.Add(T("没有列出{0}，管理器自带的更新。", old));
-            if (all.HasUe4ss && !newer) q.Text.Add(T(facts.Runtime == RuntimeState.Missing ? "里面自带的 UE4SS 不用装，管理器会装好 v4.0.0。" : "里面自带的 UE4SS 不用装，游戏里已经有了。"));
+            if (all.HasUe4ss && !newer && shop == null) q.Text.Add(T(facts.Runtime == RuntimeState.Missing ? "里面自带的 UE4SS 不用装，管理器会装好 v4.0.0。" : "里面自带的 UE4SS 不用装，游戏里已经有了。"));
             if (all.Left.Count > 0) q.Text.Add(T("不知道该放在哪里、所以不会安装的文件：{0}。", Few(all.Left.Select(f => f.Substring(f.LastIndexOf('/') + 1)).Distinct().ToList())));
+            if (all.Shut.Count > 0) q.Text.Add(T("打不开的压缩包：{0}。它们可能有密码，或者没有下载完整，里面的模组不会安装。", Few(all.Shut.Distinct().ToList())));
             foreach (var w in all.Wrong.Distinct()) q.Text.Add(T("作者写的说明读不出来（{0}），不影响安装。", w));
             foreach (var o in q.Mods.Where(o => o.Pick.New))
             {
                 var warnings = Known.Of("warn").Where(l => App.Same(l[1], o.Pick.Mod.Id)).Select(l => T(l[3])).ToList();
                 if (warnings.Count == 0) continue;
                 warned = true;
-                if (q.Mods.Count == 1) q.Text.AddRange(warnings); else o.Note = warnings[0];
+                if (q.Mods.Count == 1) q.Text.AddRange(warnings); else o.Note = (o.Pick.Lasting ? T("没有默认勾选。") + (L.English ? " " : "") : "") + warnings[0];
             }
             if (not.Count > 0) q.Text.Add(T("不会导入：{0}。", skipped));
+            if (shop != null && !updates && UpdatesItself) q.Text.Add(T("以后作者更新了它们，启动游戏前会自动换成新版本。"));
             q.Text.Add(T("模组能在你的电脑上运行代码，请只导入信任的来源。"));
             var tick = SaveTicks(warned || App.Chosen("SavesFirst") != "0");
             q.Ticks.AddRange(tick);
             var its = new Tick { Text = T(needs ? "换成里面自带的 UE4SS（比现在的新，这个模组需要它）" : "换成里面自带的 UE4SS（比现在的新）"), On = needs };
-            if (newer) q.Ticks.Add(its);
+            if (newer && (needs || shop == null)) q.Ticks.Add(its); // most items bring some UE4SS, which is nothing to choose from
+            var link = new Tick { Text = T("在桌面放一个管理器的快捷方式"), On = true };
+            if (byItself && OffersShortcut) q.Ticks.Add(link);
 
             var answer = await Ask(q);
             settled();
-            if (answer != 0) { Say(""); return; }
+            if (answer != 0) { Say(byItself ? T("想导入的时候，点“工坊订阅”。") : ""); return; }
+            if (q.Ticks.Contains(link)) { App.Choose("ShopShortcut", link.On ? "1" : "0"); if (link.On) PutShortcut(); }
             if (tick.Count > 0 && !warned) App.Choose("SavesFirst", tick[0].On ? "1" : "0");
             var ids = q.Mods.Where(o => o.Take).Select(o => o.Pick.Mod.Id).ToList();
             var left = new List<string>();
@@ -767,7 +788,7 @@ namespace AbyssalLauncher
                 return;
             }
             var name = T("地渊珠宝匠（模组版）");
-            Shortcut.Create(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), name + ".lnk"), App.Exe, "/play", T("检查模组并启动游戏"));
+            Shortcut.Create(Path.Combine(App.Desktop, name + ".lnk"), App.Exe, "/play", T("检查模组并启动游戏"));
             Say(T("已在桌面创建“{0}”，双击它直接进游戏。移动管理器后需要重新创建。", name), Paint.Good);
         }
     }

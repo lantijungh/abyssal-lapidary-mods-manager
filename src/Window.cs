@@ -31,6 +31,7 @@ namespace AbyssalLauncher
         public List<Card> Cards = new List<Card>();
         public List<KeyRow> Keys = new List<KeyRow>();
         public List<Finding> Findings;            // null: could not be checked
+        public List<Held> Shop = new List<Held>(); // the mods in the items of the Workshop
     }
 
     // The window and what it shows. What the player can do in it is in Actions.cs.
@@ -76,7 +77,7 @@ namespace AbyssalLauncher
 
             if (L.English) Get<TextBlock>("small").Text = "地 渊 珠 宝 匠";
             Get<TextBlock>("version").Text = "Mods Manager  v" + App.Version;
-            Get<TextBlock>("signature").Text = T("{0} × {1} 制作", Signature.Partner, Signature.Author);
+            Get<TextBlock>("signature").Text = T("{0} 制作", Signature.Author);
             Get<TextBlock>("creditPartner").Text = T("{0}　原安装器与界面设计", Signature.Partner);
             Get<TextBlock>("creditAuthor").Text = T("{0}　管理器", Signature.Author);
             Get<Button>("language").Content = L.English ? "中文" : "English";
@@ -87,6 +88,11 @@ namespace AbyssalLauncher
             Click("removeAll", () => Do(RemoveAll));
             Click("import", () => Do(PickMod));
             Click("importHere", () => Do(PickMod));
+            Click("shop", () => ShopPane(true));
+            Click("shopClose", () => ShopPane(false));
+            Click("shopAll", () => { var all = facts.Shop.Where(h => h.Mod != null && h.State != Fresh.Current).ToList(); Do(() => ImportShop(all)); });
+            Click("shopWeb", () => openPage(ShopPage));
+            Click("shopAuto", () => { App.Choose("ShopUpdate", Get<CheckBox>("shopAuto").IsChecked == true ? "1" : "0"); Do(() => Task.FromResult(0), false); });
             Click("usual", () => Do(() => { var eng = engine; return Reorder(() => eng.UsualOrder()); }));
             Click("pause", () => Do(() => cards.Any(c => c.On) ? Pause() : Resume()));
             Click("check", () => Panel(true));
@@ -107,10 +113,13 @@ namespace AbyssalLauncher
             Click("log", () => { if (!File.Exists(App.LogFile)) App.Log("日志开始"); Edit(App.LogFile); });
             Click("feedback", () => Pages(true));
             Click("pagesClose", () => Pages(false));
-            Click("sayOnSteam", () => openPage(PageOf("Manager", "workshop").Replace("/?id=", "/comments/")));
+            Click("sayOnSteam", () => openPage(Comments(PageOf("Manager", "workshop"))));
             Click("sayOnGitHub", () => openPage(App.Home + "/issues/new?template=feedback.yml"));
             Click("copyVersions", CopyVersions);
-            Get<UIElement>("rated").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((s, e) => { try { openPage(((Page)((FrameworkElement)e.OriginalSource).DataContext).Address); } catch (Exception x) { Fail("操作没有完成", x); } }));
+            Click("rateNow", Rate);
+            Click("rateLater", RateLater);
+            Click("rateNever", RateNever);
+            Get<UIElement>("rated").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((s, e) => { try { Visit((Page)((FrameworkElement)e.OriginalSource).DataContext); } catch (Exception x) { Fail("操作没有完成", x); } }));
             Click("language", SwitchLanguage);
             Click("minimize", () => Window.WindowState = WindowState.Minimized);
             Click("maximize", () => Window.WindowState = Window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
@@ -121,7 +130,7 @@ namespace AbyssalLauncher
                 var card = (Card)b.DataContext;
                 if ((string)b.Tag == "switch") Do(() => Switch(card.Id, !card.On)); else Menu(card, b);
             }));
-            foreach (var where in new[] { "findings", "detail" })
+            foreach (var where in new[] { "findings", "detail", "shopRows" })
                 Get<UIElement>(where).AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((s, e) => { var fix = ((FrameworkElement)e.OriginalSource).DataContext as Fix; if (fix != null) Do(fix.Act, fix.Changes); }));
 
             Card pressed = null;
@@ -152,7 +161,7 @@ namespace AbyssalLauncher
                 var f = e.Data.GetData(DataFormats.FileDrop) as string[];
                 if (f != null && f.Length > 0) Window.Dispatcher.BeginInvoke(new Action(() => Dropped(f)));
             };
-            Window.Activated += async (s, e) => { if (busy || asking != null || held != null) return; await Refresh(); TakeHanded(); };
+            Window.Activated += async (s, e) => { if (busy || asking != null || held != null) return; await Refresh(); TakeHanded(); if (shopping && engine != null && !facts.Running && !busy && asking == null) await LookAtShelf(); };
             Window.Closing += (s, e) => { if (busy && !reading) { e.Cancel = true; Say(T("正在处理文件，请等它完成。"), Paint.Warn); } else KeepSize(); };
             Window.StateChanged += (s, e) => Get<Button>("maximize").Content = Window.FindResource(Window.WindowState == WindowState.Maximized ? "Restore" : "Maximize");
             Window.SourceInitialized += (s, e) => HwndSource.FromHwnd(new WindowInteropHelper(Window).Handle).AddHook(Hook);
@@ -171,7 +180,7 @@ namespace AbyssalLauncher
 
         void Click(string name, Action action)
         {
-            Get<Button>(name).Click += (s, e) => { try { action(); } catch (Exception x) { Fail("操作没有完成", x); } };
+            Get<ButtonBase>(name).Click += (s, e) => { try { action(); } catch (Exception x) { Fail("操作没有完成", x); } };
         }
 
         // ---- the size of the window ----
@@ -243,7 +252,9 @@ namespace AbyssalLauncher
             watch.Start();
             if (autoPlay && engine != null) Do(() => Run(true));
             else if (engine != null && open.Count > 0) { var paths = open.ToArray(); open.Clear(); Dropped(paths); }
-            else OfferBrought();
+            else if (!OfferBrought() && engine != null) await OfferShop();
+            shopping = true;
+            if (due == null) due = !autoPlay && IsDue(DateTime.Today);
         }
 
         List<string> back = new List<string>(); // mods that the player had uninstalled and that this copy would install again
@@ -276,7 +287,7 @@ namespace AbyssalLauncher
 
         // ---- reading the game folder ----
 
-        static Facts Read(Engine e)
+        static Facts Read(Engine e, bool shopping)
         {
             var f = new Facts();
             if (e == null) return f;
@@ -293,8 +304,9 @@ namespace AbyssalLauncher
             catch (UnauthorizedAccessException x) { App.Log("检查冲突没有完成：{0}", x.Message); }
             f.Usual = e.InOrder().SequenceEqual(e.UsualOrder());
 
+            if (shopping) f.Shop = e.Shop();
             var mods = e.Mods();
-            foreach (var m in mods) f.Cards.Add(CardOf(e, m, f.Findings ?? new List<Finding>()));
+            foreach (var m in mods) f.Cards.Add(CardOf(e, m, f.Findings ?? new List<Finding>(), f.Shop.FirstOrDefault(h => h.State == Fresh.Update && h.Old != null && h.Old.Id == m.Id)));
             var n = 0;
             foreach (var c in f.Cards.Where(c => c.Movable && c.On)) c.Order = (++n).ToString();
             foreach (var id in Payload.Mods.Where(id => !mods.Any(m => App.Same(m.Id, id))))
@@ -307,35 +319,40 @@ namespace AbyssalLauncher
 
             foreach (var c in f.Cards.Where(c => c.Installed && c.On))
             {
-                var uses = Known.Of("use").Where(l => c.Mod.Parts.Contains(l[1])).ToList();
-                f.Keys.AddRange(uses.Count > 0 ? uses.Select(l => new KeyRow { Key = Check.Shown(l[2]), Text = T(l[3]) }) : c.Keys.Take(3).Select(k => new KeyRow { Key = k, Text = c.Name }));
+                var uses = Check.Uses(e, c.Mod);
+                f.Keys.AddRange(uses.Count > 0 ? uses.Select(l => new KeyRow { Key = Check.Shown(l.Key), Text = T(l.Value) }) : c.Keys.Take(3).Select(k => new KeyRow { Key = k, Text = c.Name }));
             }
             return f;
         }
 
-        static Card CardOf(Engine e, Mod m, List<Finding> findings)
+        // newer: the later version of it in the Workshop, or null
+        static Card CardOf(Engine e, Mod m, List<Finding> findings, Held newer)
         {
             var c = new Card { Id = m.Id, Mod = m, BuiltIn = m.BuiltIn, Name = m.Name, Installed = true, On = e.IsOn(m), Now = m.BuiltIn ? e.Mod(m.Id) : ModState.Current, Movable = Engine.KindOf(m.Id) == Kind.Ue4ss, NeedsUe4ss = e.NeedsUe4ss(m) };
             string ours = m.BuiltIn ? Engine.BundledVersion(m.Id) : "", have = e.VersionOf(m);
             c.Version = Numbered(have);
             c.Kinds = m.BuiltIn ? T("自带") : Kinds(m.Parts, e.IsCpp);
             c.Author = Author(m.Id, m.Meta);
-            c.Keys = Known.Of("use").Where(l => m.Parts.Contains(l[1])).Select(l => l[2]).Union(Check.Ordered(Check.KeysOf(e, m))).Select(Check.Shown).ToList();
+            c.Keys = Check.Uses(e, m).Select(l => l.Key).Union(Check.Ordered(Check.KeysOf(e, m))).Select(Check.Shown).ToList();
             var about = About(m.Id, m.Meta);
-            c.About = about != "" ? about
-                : c.Keys.Count > 0 ? T("自己安装的模组 · 按键 {0}", L.List(c.Keys)) : T("自己安装的模组");
+            var item = m.Note == null ? "" : m.Note.Item;
+            var from = T(item == "" ? "自己安装的模组" : "从创意工坊导入");
+            c.About = about != "" ? about : c.Keys.Count > 0 ? T("{0} · 按键 {1}", from, L.List(c.Keys)) : from;
             c.Needs = L.List(Check.Needs(m));
             c.Places = Engine.PlacesOf(m);
             c.Problems = findings.Where(x => c.On && x.Mods.Contains(m.Id)).Select(Brief).ToList();
             c.Settings = e.SettingsOf(m);
-            c.Home = m.Meta.Home == "" ? null : m.Meta.Home;
+            c.Home = m.Meta.Home != "" ? m.Meta.Home : item != "" ? Workshop.Page(item) : null;
             c.Picture = e.IconOf(m);
 
             var note = c.On ? findings.Where(x => x.Notes.ContainsKey(m.Id)).Select(x => x.Notes[m.Id]).FirstOrDefault() : null;
-            if (!c.On) Set(c, T("已停用"), Paint.Muted);
+            if (!c.On && findings.Any(x => x.Anyway && x.Notes.ContainsKey(m.Id))) Set(c, T("已停用，但还会运行"), Paint.Warn);
+            else if (!c.On) Set(c, T(newer == null ? "已停用" : "已停用 · 创意工坊有新版本"), Paint.Muted);
             else if (c.Now == ModState.Outdated) Set(c, ours != "" && ours != have ? T("可以更新到 v{0}，启动时会更新", ours) : T("有新版本，启动时会更新"), Paint.Warn);
             else if (c.Now == ModState.Broken) Set(c, T("文件不全，启动时会修复"), Paint.Warn);
             else if (note != null) Set(c, T("已启用 · {0}", note), Paint.Warn);
+            else if (newer != null && !ComesItself(newer)) Set(c, T("创意工坊有新版本"), Paint.Gold);
+            else if (newer != null) Set(c, newer.Mod.Given != "" && newer.Mod.Given != have ? T("可以更新到 v{0}，启动时会更新", newer.Mod.Given) : T("有新版本，启动时会更新"), Paint.Warn);
             else if (!m.BuiltIn) Set(c, T("已启用"), Paint.Good);
             else if (c.Now == ModState.Different && Engine.IsOlder(ours, have)) Set(c, T("已启用 · 比自带的版本新"), Paint.Good);
             else if (c.Now == ModState.Different) Set(c, T("已启用 · 和自带的版本不同，保留不动"), Paint.Gold);
@@ -360,7 +377,8 @@ namespace AbyssalLauncher
             var e = engine;
             try
             {
-                var f = await Task.Run(() => Read(e));
+                var look = shopping;
+                var f = await Task.Run(() => Read(e, look));
                 if (e == engine) facts = f;
             }
             catch (Exception x) { Fail("读取游戏目录失败", x); }
@@ -438,8 +456,10 @@ namespace AbyssalLauncher
             Get<ItemsControl>("keys").ItemsSource = facts.Keys;
             Visible("noKeys", facts.Keys.Count == 0);
             ShowFindings(on);
+            ShowShop();
             Filter();
             Moving(busy || starting);
+            if (!Calm) Visible("plead", false);
         }
 
         void Fact(string name, string text, Brush color, string tip) { var t = Get<TextBlock>(name); t.Text = text; t.Foreground = color; t.ToolTip = tip; }
@@ -453,6 +473,7 @@ namespace AbyssalLauncher
                 new { Verb = "修复{0}", Mod = ModState.Broken, Runtime = RuntimeState.Broken } })
             {
                 var names = cards.Where(c => c.BuiltIn && c.On && c.Now == kind.Mod).Select(c => c.Name).ToList();
+                if (kind.Mod == ModState.Outdated) names.AddRange(facts.Shop.Where(h => ComesItself(h) && cards.Any(c => c.On && c.Id == h.Old.Id)).Select(h => h.Mod.Name));
                 if (cards.Any(c => c.On && c.NeedsUe4ss) && facts.Runtime == kind.Runtime) names.Insert(0, "UE4SS");
                 if (names.Count > 0) todo.Add(T(kind.Verb, L.List(names)));
             }
@@ -542,7 +563,9 @@ namespace AbyssalLauncher
             foreach (var l in Known.Of("get").Where(l => f.Lacking.Contains(l[1], StringComparer.OrdinalIgnoreCase))) Add(r, T("打开下载页"), () => { openPage(l[2]); return Task.FromResult(0); }, false);
             foreach (var id in f.Enable) Add(r, T("启用{0}", NameOf(id)), () => Switch(id, true));
             if (f.Serious) foreach (var id in f.Mods.Where(id => !Engine.IsBuiltIn(id))) Add(r, T("停用{0}", NameOf(id)), () => Switch(id, false));
+            foreach (var c in f.Change) Add(r, T("改{0}的按键", c.Key), () => { Edit(c.Value); return Task.FromResult(0); }, false);
             if (f.Again != null) Add(r, T("重新导入"), () => Fetch(new List<string> { f.Again }));
+            if (f.Twice) Add(r, T("只运行管理器装的"), () => { var eng = engine; return Work("正在处理…", () => { eng.Guard(); return Done(T("WorkshopLoader 不会再运行它们")); }, ""); });
             if (f.Crash != null)
             {
                 Add(r, T("逐步排查"), StartHunt);
@@ -587,14 +610,16 @@ namespace AbyssalLauncher
         // ---- feedback ----
 
         static string PageOf(string mod, string site) { return Known.Of("page").First(l => l[1] == mod && l[2] == site)[3]; }
+        static string Comments(string page) { return page.Replace("/?id=", "/comments/"); } // of an item of the Workshop, where players write what they think of it
 
         void Pages(bool open)
         {
             Visible("pages", open);
             if (!open) return;
             Get<Button>("copyVersions").Content = T("复制版本信息");
-            Get<ItemsControl>("rated").ItemsSource = Known.Of("page").GroupBy(l => l[1]).Where(g => g.Key == "Manager" || cards.Any(c => c.Id == g.Key)).Select(g => new Rated { Name = g.Key == "Manager" ? App.Title : NameOf(g.Key), Pages = g.Select(l => l[2] == "workshop"
-                ? new Page { Text = T("创意工坊点赞"), Tip = T("在 Steam 创意工坊点赞、收藏或留言"), Address = l[3] } : new Page { Text = T("GitHub 点星标"), Tip = T("项目主页：新版本、源码和星标"), Address = l[3] }).ToList() }).ToList();
+            Get<ItemsControl>("rated").ItemsSource = Known.Of("page").GroupBy(l => l[1]).Where(g => g.Key == "Manager" || cards.Any(c => c.Id == g.Key)).Select(g => new Rated { Name = g.Key == "Manager" ? App.Title : NameOf(g.Key), Pages = g.SelectMany(l => l[2] == "workshop"
+                ? new[] { new Page { Text = T("工坊点赞"), Tip = T("打开它的创意工坊页面，在那里点赞或收藏"), Address = l[3] }, new Page { Text = T("写评价"), Tip = T("在它的创意工坊页面留言，说说你觉得怎么样"), Address = Comments(l[3]) } }
+                : new[] { new Page { Text = T("GitHub 点星"), Tip = T("打开项目主页，点右上角的 Star。新版本和源码也在那里"), Address = l[3] } }).ToList() }).ToList();
             Window.Dispatcher.BeginInvoke(new Action(() => Get<Button>("pagesClose").Focus()), DispatcherPriority.Input);
         }
 

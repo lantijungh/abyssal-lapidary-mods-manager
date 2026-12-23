@@ -15,6 +15,7 @@ namespace AbyssalLauncher
         public string Id;
         public Dictionary<string, byte[]> Files;
         internal string At, From, Root; // where it lay; the folder it came from, without folders that only stand for a place in the game; its own folder
+        internal string Wrap; // the name of the script it was packed into, which does nothing but put it in place
         internal int Rank { get { return Engine.Rank(Id, Files.ContainsKey("Scripts/main.lua")); } }
         internal bool HasCode { get { return Rank < 5 || Files.Keys.Any(Engine.IsLoaded); } }
     }
@@ -27,9 +28,21 @@ namespace AbyssalLauncher
         public byte[] Json, Icon;
         public string Why = ""; // it is offered although the player has not asked for it
         public string Title = "", Version = "", Source = ""; // from the name of the package, where the mod itself tells nothing
+        public Item Item;                                      // the item of the Workshop it comes from
+        public string Wrapper = "";                            // see Part.Wrap
+        public List<string> Started = new List<string>();      // the names under which WorkshopLoader would run it from its item
         public string Id { get { return Parts[0].Id; } }
         public string Name { get { return Engine.NameOf(Id, Meta, Title); } }
         public string Given { get { return Meta.Version != "" ? Meta.Version : Engine.Later(Engine.KindOf(Id) == Kind.Ue4ss ? Engine.VersionOf(Id, Parts[0].Files) : "", Version); } }
+
+        // The same without what is in its files, to be kept for long.
+        public NewMod Light()
+        {
+            var m = (NewMod)MemberwiseClone();
+            m.Version = Given;
+            m.Parts = Parts.Select(p => new Part { Id = p.Id, Files = p.Files.Keys.ToDictionary(f => f, f => new byte[0], StringComparer.OrdinalIgnoreCase) }).ToList();
+            return m;
+        }
 
         public bool Same(NewMod m)
         {
@@ -46,14 +59,17 @@ namespace AbyssalLauncher
         public string LoaderName;
         public byte[] Loader;
         public bool HasUe4ss;
-        public readonly List<string> Left = new List<string>(), Wrong = new List<string>(); // files with code in them that have no place; what is wrong with a mod.json
+        public readonly List<string> Left = new List<string>(), Wrong = new List<string>(), Shut = new List<string>(); // files with code in them that have no place; what is wrong with a mod.json; archives inside that cannot be opened
         public string Why = Nothing; // there is nothing to install; {0}: the name of the file
-        const string Nothing = "{0} 里没有认得出的模组。管理器能装 UE4SS、BaseMod、pak、asi 和 dll 模组", NoInstaller = "{0} 是安装程序或单独的工具，读不出里面的模组。管理器不会运行它。请找压缩包版本，或者自己运行它，它装进游戏的模组管理器会认出来";
+        const string Nothing = "{0} 里没有认得出的模组。管理器能装 UE4SS、BaseMod、pak、asi 和 dll 模组", NoInstaller = "{0} 是安装程序或单独的工具，读不出里面的模组。管理器不会运行它。请找压缩包版本，或者自己运行它，它装进游戏的模组管理器会认出来",
+            OwnInstaller = "{0} 要用它自带的安装程序来装。管理器不会运行它，请打开它的文件夹自己运行，它装进游戏的模组管理器会认出来",
+            Locked = "{0} 有密码。请先用密码解压，再把解压出来的文件夹拖进来", Broken = "{0} 可能没有下载完整。请重新下载，或者先自己解压，再把文件夹拖进来", Strange = "{0} 解压不了。请先用 7-Zip 之类的软件解压，再把文件夹拖进来";
+        Item item; // when the package is an item of the Workshop
 
         class Entry { public string Name; public long Size; public Func<byte[]> Data; public bool Used; }
         static readonly string[] Ue4ssLibraries = { "Types.lua", "types", "UEHelpers", "jsbProfiler" };
         // Folders that stand for a place in the game, or for nothing at all, but not for a mod.
-        static readonly string[] Places = "GCMC Binaries Win64 ue4ss Mods BaseMod BaseMods Content Paks ~mods LogicMods plugins scripts mod pak paks asi dll dlls lua files ModFiles payload loader proxy".Split(' ');
+        static readonly string[] Places = "GCMC Binaries Win64 ue4ss Mods BaseMod BaseMods Content Paks ~mods LogicMods plugins scripts mod pak paks asi dll dlls lua script files ModFiles payload loader proxy".Split(' ');
         const RegexOptions I = RegexOptions.IgnoreCase;
 
         public Package() { }
@@ -61,12 +77,30 @@ namespace AbyssalLauncher
         {
             path = path.TrimEnd('\\');
             var name = Path.GetFileNameWithoutExtension(path);
-            if (Directory.Exists(path)) Take(Files(path), Path.GetFileName(path), 2, true);
+            if (Workshop.IsAll(path)) foreach (var dir in Directory.GetDirectories(path).Where(d => Workshop.Of(d) != null)) Add(new Package(dir)); // each of them is a package of its own
+            else if ((item = Workshop.Of(path)) != null) TakeItem();
+            else if (Directory.Exists(path)) Take(Files(path), Path.GetFileName(path), 2, true);
             else if (Regex.IsMatch(path, @"\.(pak|utoc|ucas|sig|asi)$", I)) // one file of a mod: the others lie beside it
                 Take(new DirectoryInfo(Path.GetDirectoryName(Path.GetFullPath(path))).GetFiles(name + ".*").Select(f => new Entry { Name = f.Name, Size = f.Length, Data = () => File.ReadAllBytes(f.FullName) }).ToList(), name, 0, false);
             else if (Regex.IsMatch(path, @"\.(zip|7z|rar|tar|tgz|gz|xz|exe)$", I)) using (var f = File.OpenRead(path)) Open(f, name, 2);
             else if (Regex.IsMatch(path, @"\.(msi|cmd|bat|ps1|vbs)$", I)) Why = NoInstaller;
-            else Why = "{0} 不是压缩包，也不是文件夹";
+            else Why = "{0} 不是压缩包，也不是文件夹。如果它是模组里的一个文件，请把装着它的整个文件夹拖进来";
+        }
+
+        // An item can be packed for WorkshopLoader, which also runs a main.lua that lies in no Scripts folder. UE4SS does not, so it gets one, with what lies beside it.
+        void TakeItem()
+        {
+            var files = Files(item.Dir);
+            starts = Workshop.Starts(item.Dir);
+            foreach (var lone in starts.Where(s => s.Lone)) IntoScripts(files.Where(f => !starts.Any(o => o.At.Length > lone.At.Length && In(f, o.At))), lone.At);
+            Take(files, item.Folder, 2, false);
+            if (Mods.Count == 0 && files.Any(f => Regex.IsMatch(f.Name, @"\.(exe|msi|bat|cmd|ps1)$", I))) Why = OwnInstaller;
+        }
+        const string BesideScripts = @"^(mods|enabled|paks)\.txt$|^mod\.json$|^[^/]*(read[-_ ]?me|licen[sc]e|preview|说明)[^/]*$|\.(pak|utoc|ucas|sig|asi|dll|exe|bat|cmd|ps1|zip|7z|rar|png|jpe?g|gif|webp|gcmdesign)$";
+        List<Workshop.Start> starts = new List<Workshop.Start>();
+        static void IntoScripts(IEnumerable<Entry> files, string at)
+        {
+            foreach (var f in files.Where(f => In(f, at) && !Regex.IsMatch(f.Name.Substring(at.Length), BesideScripts, I)).ToList()) f.Name = at + "Scripts/" + f.Name.Substring(at.Length);
         }
 
         // Several packages at once.
@@ -77,7 +111,7 @@ namespace AbyssalLauncher
             if (Ue4ss.Count == 0) foreach (var f in p.Ue4ss) Ue4ss[f.Key] = f.Value;
             if (Loader == null) { Loader = p.Loader; LoaderName = p.LoaderName; }
             HasUe4ss |= p.HasUe4ss;
-            Left.AddRange(p.Left); Wrong.AddRange(p.Wrong);
+            Left.AddRange(p.Left); Wrong.AddRange(p.Wrong); Shut.AddRange(p.Shut);
         }
         // Only these mods of another package, with the libraries and the loader beside them.
         public void Add(Package p, IEnumerable<NewMod> mods)
@@ -106,8 +140,16 @@ namespace AbyssalLauncher
         void Open(Stream s, string name, int more)
         {
             var head = new byte[4];
-            s.Read(head, 0, 4); s.Position = 0;
-            if (Encoding.ASCII.GetString(head) == "PK\x3\x4") { Unzip(s, name, more); return; }
+            if (s.Read(head, 0, 4) == 0 || head[0] == '<') { Why = Broken; return; } // nothing, or a web page that came instead of it
+            s.Position = 0;
+            if (Encoding.ASCII.GetString(head) == "PK\x3\x4")
+            {
+                bool locked, rare;
+                Look(s, out locked, out rare);
+                if (locked) Why = Locked;
+                else if (!(rare ? Untar(s, name, more) : Unzip(s, name, more))) Why = rare ? Strange : Broken;
+                return;
+            }
             var exe = head[0] == 'M' && head[1] == 'Z';
             if (exe)
             {
@@ -118,19 +160,47 @@ namespace AbyssalLauncher
                 {
                     s.Position = 0;
                     var carried = Share.Carried(s);
-                    if (carried != null) Unzip(new MemoryStream(carried), name, more); else Why = "{0} 是这个管理器，不用导入";
+                    if (carried == null) Why = "{0} 是这个管理器，不用导入"; else if (!Unzip(new MemoryStream(carried), name, more)) Why = Broken;
                     return;
                 }
                 var before = Mods.Count;
                 foreach (var zip in Zips(all)) Unzip(new MemoryStream(zip), name, 0);
                 if (Mods.Count > before) return;
             }
-            if (!Untar(s, name, more) && Mods.Count == 0) Why = exe ? NoInstaller : "{0} 解压不了。请先用 7-Zip 之类的软件解压，再把文件夹拖进来";
+            if (!Untar(s, name, more)) Why = exe ? NoInstaller : Strange;
         }
 
-        void Unzip(Stream s, string name, int more) { using (var zip = OpenZip(s)) Take(Files(zip), name, more, false); }
-        static ZipArchive OpenZip(Stream s) { return new ZipArchive(s, ZipArchiveMode.Read, false, Encoding.GetEncoding("GB18030")); } // names without the mark for UTF-8 come from Chinese Windows
-        static List<Entry> Files(ZipArchive zip) { return zip.Entries.Select(e => new Entry { Name = e.FullName.Replace('\\', '/'), Size = e.Length, Data = () => Payload.Bytes(e) }).Where(f => !f.Name.EndsWith("/")).ToList(); }
+        class Damaged : IOException { }
+        bool Unzip(Stream s, string name, int more)
+        {
+            try { using (var zip = OpenZip(s)) Take(Files(zip), name, more, false); return true; }
+            catch (Damaged) { return false; }
+        }
+        static ZipArchive OpenZip(Stream s) { return Zipped(() => new ZipArchive(s, ZipArchiveMode.Read, false, Encoding.GetEncoding("GB18030"))); } // names without the mark for UTF-8 come from Chinese Windows
+        static List<Entry> Files(ZipArchive zip) { return Zipped(() => zip.Entries).Select(e => new Entry { Name = e.FullName.Replace('\\', '/'), Size = e.Length, Data = () => Zipped(() => Payload.Bytes(e)) }).Where(f => !f.Name.EndsWith("/")).ToList(); }
+        static T Zipped<T>(Func<T> read) { try { return read(); } catch (InvalidDataException) { throw new Damaged(); } }
+
+        // Is a file in the zip locked with a password, or packed in a way that only tar knows? The list of names at the end says so.
+        static void Look(Stream s, out bool locked, out bool rare)
+        {
+            locked = rare = false;
+            var r = new BinaryReader(s);
+            var tail = (int)Math.Min(s.Length, 65557);
+            s.Position = s.Length - tail;
+            var b = r.ReadBytes(tail);
+            var end = tail - 22;
+            while (end >= 0 && BitConverter.ToInt32(b, end) != 0x06054B50) end--;
+            for (long n = end < 0 ? 0 : BitConverter.ToUInt16(b, end + 10), at = end < 0 ? 0 : BitConverter.ToUInt32(b, end + 16); n > 0 && at + 46 <= s.Length; n--)
+            {
+                s.Position = at;
+                var h = r.ReadBytes(46);
+                if (BitConverter.ToInt32(h, 0) != 0x02014B50) break;
+                locked |= (h[8] & 1) != 0;
+                rare |= h[10] != 0 && h[10] != 8 && h[10] != 9;
+                at += 46 + BitConverter.ToUInt16(h, 28) + BitConverter.ToUInt16(h, 30) + BitConverter.ToUInt16(h, 32);
+            }
+            s.Position = 0;
+        }
 
         // The files in a zip or a folder.
         public static Dictionary<string, byte[]> Unpacked(string path)
@@ -167,7 +237,14 @@ namespace AbyssalLauncher
             try
             {
                 using (var f = File.Create(Path.Combine(dir, "in"))) s.CopyTo(f);
-                using (var p = Process.Start(new ProcessStartInfo(tar, "-xf in -C out") { WorkingDirectory = dir, UseShellExecute = false, CreateNoWindow = true })) { p.WaitForExit(); if (p.ExitCode != 0) return false; }
+                using (var p = Process.Start(new ProcessStartInfo(tar, "-xf in -C out") { WorkingDirectory = dir, UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardError = true }))
+                {
+                    p.StandardInput.Close(); // or it waits for a password there
+                    var said = p.StandardError.ReadToEnd();
+                    p.WaitForExit();
+                    if (Regex.IsMatch(said, "passphrase|encrypt(ed|ion)", I)) { Why = Locked; return true; }
+                    if (p.ExitCode != 0) return false;
+                }
                 if (HasLinks(to)) return false; // they could lead out of this folder
                 Take(Files(to), name, more, false);
                 return true;
@@ -195,12 +272,19 @@ namespace AbyssalLauncher
             Sort(files, name);
             if (more > 0 && (all || Mods.Count == before))
             {
-                var inner = files.Where(f => !f.Used && f.Size < 300000000 && Regex.IsMatch(f.Name, @"\.(zip|7z|rar|exe)$", I)).Take(80).ToList();
+                var inner = files.Where(f => !f.Used && f.Size < 300000000 && Regex.IsMatch(f.Name, item == null ? @"\.(zip|7z|rar|exe)$" : @"\.(zip|7z|rar)$", I)).Take(80).ToList(); // the program in an item is its own installer
+                var shut = Shut.Count;
                 foreach (var f in inner)
+                {
+                    var had = Mods.Count;
+                    Why = Nothing;
                     try { Open(new MemoryStream(f.Data()), Path.GetFileNameWithoutExtension(f.Name), more - 1); }
+                    catch (Damaged) { throw; } // the archive around it
                     catch (InvalidDataException e) { App.Log("{0} 打不开：{1}", f.Name, e.Message); }
                     catch (IOException e) { App.Log("{0} 打不开：{1}", f.Name, e.Message); }
-                if (inner.Count > 1) Why = Nothing; // what is wrong with one of them says little about the whole
+                    if (Mods.Count == had && (Why == Locked || Why == Broken || Why == Strange)) { Shut.Add(Last(f.Name)); App.Log(Why, f.Name); }
+                }
+                if (inner.Count > 1 && Shut.Count - shut < inner.Count) Why = Nothing; // what is wrong with one of them says little about the whole
             }
             if (Mods.Count == 0 && HasUe4ss) Why = "{0} 里只有 UE4SS，不用导入，管理器会自己装好 UE4SS";
             else if (Mods.Count == 0 && Loader != null) Why = "{0} 里只有加载 asi 的 dll，还没有模组需要它。导入 asi 模组时，管理器会自己来找它";
@@ -216,17 +300,42 @@ namespace AbyssalLauncher
 
             // folders with a mod in them, but no copy inside another mod
             var roots = files.Select(f => Folder.Match(f.Name)).Where(m => m.Success).Select(m => m.Value).Where(r => !Regex.IsMatch(r, "(^|/)ue4ss/BaseMod/$", I)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            roots = roots.Where(r => !roots.Any(o => o.Length < r.Length && r.StartsWith(o, StringComparison.OrdinalIgnoreCase))).ToList();
+            // nothing but a main.lua that lies in no Scripts folder, where UE4SS would not find it
+            if (roots.Count == 0 && item == null)
+                foreach (var at in files.Where(f => Regex.IsMatch(f.Name, @"^(?!(.*/)?(shared|BaseMod)/)(.*/)?main\.lua$", I)).Select(f => Above(f.Name)).OrderBy(a => a.Length).ToList())
+                {
+                    if (roots.Any(r => at.StartsWith(r, StringComparison.OrdinalIgnoreCase))) continue;
+                    if (!UsesBase(files, at)) IntoScripts(files, at);
+                    roots.Add(at);
+                }
+            // a script that only puts the mods in its payload in place: these are taken out of it
+            var wraps = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var r in roots.ToList())
+            {
+                var inner = roots.Where(o => o.StartsWith(r + "payload/", StringComparison.OrdinalIgnoreCase)).ToList();
+                if (inner.Count == 0 || !files.Any(f => f.Name.Equals(r + "Scripts/main.lua", StringComparison.OrdinalIgnoreCase) && Regex.IsMatch(Meta.Text(f.Data()), "payload") && Regex.IsMatch(Meta.Text(f.Data()), @"mods\.txt"))) continue;
+                roots.Remove(r);
+                foreach (var f in files.Where(f => In(f, r) && !inner.Any(i => In(f, i)))) f.Used = true;
+                foreach (var i in inner) wraps[i] = r == "" ? Plain(ownName, true) : Last(r);
+            }
+            roots = roots.Where(r => starts.Any(s => App.Same(s.At, r)) || !roots.Any(o => o.Length < r.Length && r.StartsWith(o, StringComparison.OrdinalIgnoreCase))).ToList();
             foreach (var root in roots)
             {
                 var name = root == "" ? Plain(ownName, true) : Plain(Last(root), false);
+                var within = files.Where(f => In(f, root) && !roots.Any(o => o.Length > root.Length && o.StartsWith(root, StringComparison.OrdinalIgnoreCase) && In(f, o))).ToList(); // an item can have a script at its top and other mods in folders
                 var bare = root != "" && !Regex.IsMatch(root, "(^|/)(Base)?Mods/[^/]+/$", I) && Places.Contains(Last(root), StringComparer.OrdinalIgnoreCase); // payload/mod: only its installer knows the name
-                if (bare || root == "" && name.Any(c => c > 127)) name = OwnName(files.Where(f => f.Name.Equals(root + "Scripts/main.lua", StringComparison.OrdinalIgnoreCase)).Select(f => f.Data()).FirstOrDefault()) ?? (bare ? Plain(ownName, true) : name);
+                if (bare || root == "" && (name.Any(c => c > 127) || IsNumber(name)))
+                {
+                    var code = files.Where(f => f.Name.Equals(root + "Scripts/main.lua", StringComparison.OrdinalIgnoreCase)).Select(f => f.Data()).FirstOrDefault();
+                    name = OwnName(code) ?? (item == null ? null : OwnFolder(code)) ?? (bare ? Plain(ownName, true) : name);
+                }
                 var based = Regex.IsMatch(root, "(^|/)BaseMods/[^/]+/$", I) || !Regex.IsMatch(root, "(^|/)Mods/[^/]+/$", I) && UsesBase(files, root);
-                foreach (var f in files.Where(f => In(f, root))) f.Used = true;
+                foreach (var f in within) f.Used = true;
                 if (!based && Engine.IsBuiltIn(name)) continue;
                 var ours = based ? null : Payload.Mods.FirstOrDefault(m => App.Same(m, name));
-                parts.Add(new Part { Id = Safe((based ? "BaseMods/" : "") + (ours ?? name)), Files = Under(files.Where(f => !IsPak(f.Name) && !Regex.IsMatch(f.Name, @"\.asi$", I)), root), At = root, Root = root, From = Home(Above(root)) });
+                string wrap;
+                wraps.TryGetValue(root, out wrap);
+                parts.Add(new Part { Id = Safe((based ? "BaseMods/" : "") + (ours ?? name)), Files = Under(within.Where(f => !IsPak(f.Name) && !Regex.IsMatch(f.Name, root == "" && item != null ? @"\.(asi|exe|bat|cmd|ps1|zip|7z|rar)$|^(mods|enabled|paks)\.txt$|^preview\.\w+$" : @"\.asi$", I)), root), At = root, Root = root, From = Home(Above(root)), Wrap = wrap });
                 if (root == "" || based) continue;
                 if (bare) Beside(files, root, parts.Last());
                 var beside = Above(root) + "shared/";
@@ -235,12 +344,13 @@ namespace AbyssalLauncher
             }
             Func<string, Part> around = at => parts.FirstOrDefault(p => p.Root != null && at.StartsWith(p.Root, StringComparison.OrdinalIgnoreCase));
 
-            // paks with the files that go with them
+            // paks with the files that go with them; those named in a paks.txt go beside the paks of the game, where WorkshopLoader puts them too
+            var direct = files.Where(f => Last(f.Name).Equals("paks.txt", StringComparison.OrdinalIgnoreCase)).SelectMany(f => Workshop.Lines(f.Data()).Select(l => Above(f.Name) + l.Replace('\\', '/'))).ToList();
             foreach (var pak in files.Where(f => f.Name.EndsWith(".pak", StringComparison.OrdinalIgnoreCase)).ToList())
             {
                 var stem = pak.Name.Substring(0, pak.Name.Length - 4);
                 var m = Regex.Match(stem, @"^(?<pre>(?:.*/)?)(?:Content/Paks/(?<sub>(?:[^/]+/)*)|(?<sub>(?:~mods|LogicMods)/(?:[^/]+/)*))[^/]+$", I);
-                var sub = m.Success ? m.Groups["sub"].Value : "~mods/";
+                var sub = m.Success ? m.Groups["sub"].Value : direct.Contains(pak.Name, StringComparer.OrdinalIgnoreCase) ? "" : "~mods/";
                 if (Engine.IsGamePak(sub + Last(stem))) continue;
                 var its = files.Where(f => IsPak(f.Name) && f.Name.StartsWith(stem + ".", StringComparison.OrdinalIgnoreCase) || sub.StartsWith("LogicMods/", StringComparison.OrdinalIgnoreCase) && f.Name.Equals(Above(stem) + "config.lua", StringComparison.OrdinalIgnoreCase)).ToList();
                 var mod = around(pak.Name);
@@ -285,7 +395,7 @@ namespace AbyssalLauncher
             var own = dlls.Count == 0 ? null : OwnName(dlls[0].Data());
             if (own != null && Known.Of("folder").Any(l => App.Same(l[1], own))) id = own; // the names of downloads change, this one stays
             else if (Regex.IsMatch(said, @"^[\w .()+-]{1,60}$")) id = said;
-            else if (own != null && id.Any(c => c > 127)) id = own;
+            else if (own != null && (id.Any(c => c > 127) || IsNumber(id))) id = own;
             Loose(files, parts, @"^(?<pre>(?:.*/)?)(?<rel>ue4ss/BaseMod/(?!BaseMods(\.off)?/).+)$", "files/BaseMod");
             Loose(files, parts, @"^(?<pre>(?:.*/)?)(?<rel>ue4ss/Mods/(?!(?:shared|" + string.Join("|", Engine.BuiltIn) + @")/)[^/]+/.+)$", "files/" + id); // more for a mod that is not in the package itself
             foreach (var f in files.Where(f => Regex.IsMatch(f.Name, @"(^|/)(ue4ss/|dwmapi\.dll$|UE4SS[^/]*$)", I))) f.Used = true;
@@ -330,7 +440,7 @@ namespace AbyssalLauncher
                 var mods = new List<List<Part>>();
                 foreach (var p in from.OrderBy(p => p.Rank))
                 {
-                    var with = mods.FirstOrDefault(m => m[0].Root != null && p.Root == null && p.At.StartsWith(m[0].Root, StringComparison.OrdinalIgnoreCase)) ?? mods.FirstOrDefault(m => m.Any(o => Engine.Kin(o.Id, o.Rank, p.Id, p.Rank)));
+                    var with = mods.FirstOrDefault(m => p.Wrap != null && m[0].Wrap == p.Wrap) ?? mods.FirstOrDefault(m => m[0].Root != null && p.Root == null && p.At.StartsWith(m[0].Root, StringComparison.OrdinalIgnoreCase)) ?? mods.FirstOrDefault(m => m.Any(o => Engine.Kin(o.Id, o.Rank, p.Id, p.Rank)));
                     if (with == null && p.Rank > 4 && mods.Count(m => m[0].HasCode) == 1) with = mods.First(m => m[0].HasCode); // paks and files beside the only mod with code
                     if (with == null) mods.Add(new List<Part> { p }); else with.Add(p);
                 }
@@ -355,6 +465,10 @@ namespace AbyssalLauncher
             // The version in the name of the package counts more than an older one that was forgotten in the script. A number without a v can be the version of the game.
             if (alone && m.Meta.Version == "") m.Version = VersionIn(source);
             if (m.Version != "" && !Regex.IsMatch(source, "(?<![a-z0-9])v" + Regex.Escape(m.Version), I) && Engine.IsOlder(m.Given, m.Version)) m.Version = "";
+            m.Item = item;
+            m.Wrapper = parts.Select(p => p.Wrap).FirstOrDefault(w => w != null) ?? "";
+            m.Started = starts.Where(s => App.Same(s.Name, m.Wrapper) || parts.Any(p => App.Same(p.Id, s.Name) || p.Root != null && App.Same(p.Root, s.At))).Select(s => s.Name).ToList();
+            if (m.Title == "" && m.Name == Engine.Bare(m.Id)) m.Title = m.Wrapper; // a name of its own is better than none
             Add(m);
         }
 
@@ -417,12 +531,21 @@ namespace AbyssalLauncher
             var text = Encoding.GetEncoding(28591).GetString(code);
             foreach (var t in new[] { text, Encoding.Unicode.GetString(code) })
             {
-                var m = Regex.Match(t, @"\bprint\s*\(\s*[""']\[([A-Za-z][\w-]{2,39})\]");
-                if (!m.Success) m = Regex.Match(t, @"(?<![\w-])([A-Za-z][\w-]{2,39})\.log(?![\w])");
-                if (m.Success) return m.Groups[1].Value;
+                var name = Regex.Matches(t, @"\bprint\s*\(\s*[""']\[([A-Za-z][\w -]{1,38}\w)\]").Cast<Match>().Concat(Regex.Matches(t, @"(?<![\w-])([A-Za-z][\w-]{2,39})\.log(?![\w])").Cast<Match>())
+                    .Select(m => m.Groups[1].Value.Replace(" ", "")).FirstOrDefault(n => !Regex.IsMatch(n, "^(error|warn(ing)?|info|debug|trace|fatal|log|test|lua|mods?|ue4ss)$", I));
+                if (name != null) return name;
             }
             return null;
         }
+
+        // The folder under Mods where a script looks for its own files, when it names only one.
+        static string OwnFolder(byte[] code)
+        {
+            var names = code == null ? new List<string>() : Regex.Matches(Meta.Text(code), @"\bMods[\\/]+(\w[\w .-]*?)[\\/]", I).Cast<Match>().Select(m => m.Groups[1].Value).Where(n => !Engine.IsBuiltIn(n)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            return names.Count == 1 ? names[0] : null;
+        }
+        // The name for an item that nobody knows, see Item.Folder.
+        static bool IsNumber(string name) { return Regex.IsMatch(name, @"^item_\d+$"); }
 
         // The folders beside a mod that lies in a folder without a name of its own: its installer would put them somewhere too, here they go into the folder of the mod.
         static void Beside(List<Entry> files, string root, Part part)

@@ -18,7 +18,7 @@ foreach ($f in Get-ChildItem -LiteralPath $PSScriptRoot -Filter *.cs) {
 }
 foreach ($m in [regex]::Matches([IO.File]::ReadAllText("$PSScriptRoot\window.xaml", $utf8), '(?<==")[^"]*[\u3000-\uffef][^"]*(?=")')) { if ($plain -notcontains $m.Value) { $used.Add($m.Value) } }
 foreach ($l in [IO.File]::ReadAllLines("$PSScriptRoot\known.txt", $utf8)) {
-  if ($l -notmatch '^(#|author |ready )' -and $l -match $zh) { $s = $l.Split([char[]]' ', 4)[3]; if (-not $s.StartsWith($plain[4])) { $used.Add($s) } }
+  if ($l -notmatch '^(#|author |ready |was )' -and $l -match $zh) { $s = $l.Split([char[]]' ', 4)[3]; if (-not $s.StartsWith($plain[4])) { $used.Add($s) } }
 }
 $used = @($used | Select-Object -Unique)
 if ($List) { $used; return }

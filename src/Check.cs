@@ -35,6 +35,13 @@ namespace AbyssalLauncher
             return name != null && (codes.TryGetValue(name, out code) || int.TryParse(name, out code)) && shown.TryGetValue(code, out show) ? show : null;
         }
 
+        // The same for what a settings file or a script has as the name of a key; null when it is none. A plain number can be anything.
+        public static string Chosen(string text)
+        {
+            var last = text == null ? "" : text.Split('+').Last().Trim().Replace(' ', '_');
+            return codes.Keys.Any(k => k.Equals(last, StringComparison.OrdinalIgnoreCase)) ? Written(text) : null;
+        }
+
         // The same for a key as people write it in a mod.json: ctrl+f6, NUM_5, Space.
         public static string Written(string key)
         {
@@ -49,9 +56,12 @@ namespace AbyssalLauncher
 
     class Finding
     {
+        public Dictionary<string, string> Change = new Dictionary<string, string>(); // mods whose keys can be changed, with the file for it
         public bool Serious = true; // false: only a hint, nothing has to be done
         public string Title, Text, Said, Crash; // Said: an error in the words of the program; Crash: the crash that this is about
         public string Again;                    // the mod that may help when it is imported once more
+        public bool Twice;                      // WorkshopLoader would start these mods as well
+        public bool Anyway;                     // these mods are off and run all the same
         public List<string> Lacking = new List<string>(); // what has to be found and imported
         public List<string> Mods = new List<string>(), Enable = new List<string>(); // the player can switch these off, or on
         public Dictionary<string, string> Notes = new Dictionary<string, string>(); // what the card of a mod says about it
@@ -85,13 +95,21 @@ namespace AbyssalLauncher
                 if (m.Has(Kind.Plugin) && !e.HasPluginLoader()) One(found, m, L.T("{0} 缺少前置：{1}", Name(m), Engine.AsiLoader), L.T("asi 插件要靠这个加载器才能运行。请从作者 ThirteenAG 的页面下载 Ultimate-ASI-Loader_x64.zip，不用解压，再点“帮我找”，或者拖进窗口。"), L.T("缺少前置 {0}", Engine.AsiLoader), f => f.Lacking.Add(Engine.AsiLoader));
                 foreach (var need in Needs(m))
                 {
-                    if (need.Equals("UE4SS", StringComparison.OrdinalIgnoreCase) || need == "BaseMod" && e.HasBaseMod()) continue;
+                    if (need.Equals("UE4SS", StringComparison.OrdinalIgnoreCase) || need.Equals(Workshop.Loader, StringComparison.OrdinalIgnoreCase) || need == "BaseMod" && e.HasBaseMod()) continue;
                     var other = every.FirstOrDefault(o => o.Id != m.Id && Called(need, o.Meta, o.Parts));
                     if (other != null && e.IsOn(other)) continue;
                     One(found, m, L.T(other == null ? "{0} 缺少前置：{1}" : "{0} 需要 {1}，它现在是停用的", Name(m), other == null ? need : Name(other)),
                         other != null ? L.T("没有它，{0} 可能无法运行。", Name(m)) : need == "BaseMod" ? L.T("BaseMod 是另一位作者做的模组框架，要先装好它，这个模组才会运行。请下载 BaseMod，把它的压缩包也导入。") : L.T("它的作者写明需要这个模组。请把那个压缩包也导入。"), L.T("缺少前置 {0}", other == null ? need : Name(other)), f => { if (other != null) f.Enable.Add(other.Id); else f.Lacking.Add(need); });
                 }
             }
+
+            // started from the Workshop as well
+            var doubled = e.Doubled(every);
+            foreach (var g in doubled.GroupBy(e.IsOn))
+                found.Add(new Finding { Twice = true, Anyway = !g.Key, Title = L.T(g.Key ? "{0} 会运行两次" : "{0} 停用了，但还会运行", L.List(g.Select(Name))), Text = L.T("WorkshopLoader 会直接从创意工坊的文件夹里运行你订阅的模组，不管管理器有没有装它们。"), Notes = g.ToDictionary(m => m.Id, m => L.T("会运行两次")) });
+            var back = e.Restored(every);
+            if (back.Count > 0)
+                found.Add(new Finding { Anyway = true, Title = L.T("{0} 停用了，但还会运行", L.List(back.Select(Name))), Text = L.T("WorkshopLoader 会把创意工坊里的 pak 文件重新放进游戏。不想用这个模组，就到创意工坊取消订阅，或者停用 WorkshopLoader。"), Notes = back.ToDictionary(m => m.Id, m => ""), Mods = { Workshop.Loader } });
 
             // the same mod twice, and mods that are known not to get along
             foreach (var pair in Pairs(mods))
@@ -124,6 +142,12 @@ namespace AbyssalLauncher
                 var f = new Finding { Title = L.T("{0}：{1} 都在用", which, L.List(users.Select(Name))), Serious = quiet == null, Mods = users.Select(m => m.Id).ToList(),
                     Text = L.T(quiet ?? "按下去，它们会同时有反应。可以停用其中一个；如果某个模组能换按键，换一个键也行。") };
                 if (quiet == null) foreach (var m in users) f.Notes[m.Id] = L.T("和 {0} 都用 {1}", L.List(users.Where(u => u != m).Select(Name)), which);
+                if (quiet == null) foreach (var m in users.Where(m => Changed(e, m).Values.Any(v => g.Any(k => k.Key == v)))) f.Change[Name(m)] = e.SettingsOf(m);
+                if (f.Change.Count > 0)
+                {
+                    var free = Enumerable.Range(1, 9).Select(n => "F" + n).Where(k => !every.Any(m => KeysOf(e, m).Contains(k))).Take(3).ToList();
+                    f.Text = L.T("按下去，它们会同时有反应。{0}的按键写在它的设置文件里，可以改。", L.List(f.Change.Keys)) + (free.Count > 0 ? (L.English ? " " : "") + L.T("没有模组用的键：{0}。", L.List(free)) : "");
+                }
                 found.Add(f);
             }
 
@@ -167,10 +191,32 @@ namespace AbyssalLauncher
         static IEnumerable<string> Hooks(Engine e, Mod m) { return Lua(m).SelectMany(p => e.ScriptOf(p).Hooks).Distinct(); }
         static IEnumerable<string> Paks(Engine e, Mod m) { return m.Parts.Where(p => Engine.KindOf(p) == Kind.Pak); }
 
-        // The keys a mod uses, as far as its scripts, its mod.json and known.txt tell.
+        // The keys a mod uses, as far as its scripts, its settings, its mod.json and known.txt tell.
         public static HashSet<string> KeysOf(Engine e, Mod m)
         {
-            return new HashSet<string>(Lua(m).SelectMany(p => e.ScriptOf(p).Keys).Concat(Known.Of("key").Where(l => m.Parts.Contains(l[1])).Select(l => l[2])).Concat(m.Meta.Keys.Select(Known.Written)));
+            var now = Changed(e, m);
+            return new HashSet<string>(Lua(m).SelectMany(p => e.ScriptOf(p).Keys).Concat(Known.Of("key").Where(l => m.Parts.Contains(l[1])).Select(l => l[2])).Concat(m.Meta.Keys.Select(Known.Written)).Select(k => Now(k, now)).Concat(now.Values));
+        }
+        // The keys that are worth showing, with what they do.
+        public static List<KeyValuePair<string, string>> Uses(Engine e, Mod m)
+        {
+            var now = Changed(e, m);
+            return Known.Of("use").Where(l => m.Parts.Contains(l[1])).Select(l => new KeyValuePair<string, string>(Now(l[2], now), l[3])).ToList();
+        }
+        // The keys in the settings of a mod, by the ones it uses without them: "key_sort=F9" in its settings, and "F7" under the same name in its script.
+        static Dictionary<string, string> Changed(Engine e, Mod m)
+        {
+            var now = new Dictionary<string, string>();
+            var choices = Lua(m).Select(e.ScriptOf).SelectMany(s => s.Choices).ToList();
+            if (choices.Count > 0) foreach (var l in e.KeyLines(m)) foreach (var c in choices.Where(c => App.Same(c.Key, l.Key))) now[c.Value] = l.Value;
+            return now;
+        }
+        static string Now(string key, Dictionary<string, string> now)
+        {
+            string other;
+            if (now.TryGetValue(key, out other)) return other;
+            var at = key.LastIndexOf('+', Math.Max(0, key.Length - 2)) + 1; // Ctrl+F7 goes along with F7
+            return at > 0 && now.TryGetValue(key.Substring(at), out other) ? key.Substring(0, at) + other : key;
         }
         // Can it use keys that nobody knows about? Code in a dll does not tell.
         public static bool Hides(Engine e, Mod m) { return m.Meta.Keys.Count == 0 && m.Parts.Any(p => (Engine.KindOf(p) == Kind.Plugin || Engine.KindOf(p) == Kind.Ue4ss && e.IsCpp(p)) && Known.Of("key").All(k => k[1] != p) && Known.Of("nokey").All(k => k[1] != p)); }

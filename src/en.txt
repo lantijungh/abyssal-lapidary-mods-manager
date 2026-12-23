@@ -10,17 +10,23 @@ All-in-One Mod
 每日拍卖、无限耐久和消耗品、矿石与遗物设置、原创剧情
 Daily auction, endless items, story (in Chinese)
 
-智能整理
-Smart Auto-Sort
+更好的整理
+Much better smart auto-sort
 
-仓库自动整理、撤销重做、购买时自动腾位
-Sorts your storage, makes room for new ore
+自动整理带动画，能撤销重做，放不下时自动腾位
+Tidy sorting with animation, makes room for new ore
 
 刻面估价
 Facet Planner
 
 刻面台按售价排列矿石和切法
 Ranks ores and cuts by price
+
+整理动画
+Auto-Sort Animation
+
+点原版的自动整理，矿石会滑到新位置。「更好的整理」已自带
+Ore slides when sorting. In Much better smart auto-sort too
 
 # ---- mods of other authors ----
 
@@ -95,8 +101,8 @@ Forecast for the Catalysis Stele
 地渊珠宝匠
 Abyssal Lapidary
 
-{0} × {1} 制作
-by {0} × {1}
+{0} 制作
+by {0}
 
 {0}　原安装器与界面设计
 {0}: original installer and design
@@ -188,8 +194,8 @@ Feedback
 说说遇到的问题、给个评价，或者看看有没有新版本
 Report a problem, rate the manager or look for a new version
 
-遇到问题，或者有建议
-A problem or an idea
+反馈问题，或者提建议
+Report a problem or share an idea
 
 写下你做了什么、看到了什么。贴上版本信息，更容易找到原因。
 Write what you did and what you saw. With the version info it is easier to find the cause.
@@ -218,20 +224,26 @@ Not copied, click again
 版本信息里只有管理器、Windows、游戏、UE4SS 和模组的版本，还有冲突检查的结果，没有文件路径和个人信息。
 The version info names the versions of the manager, Windows, the game, UE4SS and your mods, and the conflicts that were found. There are no paths and nothing about you in it.
 
-觉得好用，就给个评价
-If you like it, please rate it
+觉得好用，就点个赞、写个评价
+If you like it, please rate or review it
 
-创意工坊点赞
+工坊点赞
 Rate on Workshop
 
-在 Steam 创意工坊点赞、收藏或留言
-Rate it, add it to your favorites or leave a comment on the Steam Workshop
+打开它的创意工坊页面，在那里点赞或收藏
+Opens its page on the Steam Workshop, where you can rate it or add it to your favorites
 
-GitHub 点星标
+写评价
+Review
+
+在它的创意工坊页面留言，说说你觉得怎么样
+Leave a comment on its Workshop page and say what you think of it
+
+GitHub 点星
 Star on GitHub
 
-项目主页：新版本、源码和星标
-Project page: new versions, source code and stars
+打开项目主页，点右上角的 Star。新版本和源码也在那里
+Opens the project page. "Star" is at the top right. New versions and the source code are there too
 
 别的模组请找它们的作者：在列表里点开模组，再点“主页”。
 For other mods, please ask their authors: click the mod in the list, then "Website".
@@ -349,6 +361,38 @@ Maximize
 
 启用{0}
 Enable {0}
+
+# ---- the little gem that asks for a good rating ----
+
+球球你了给个好评吧！！
+Pretty please, with a gem on top…↵Give me a thumbs-up!!
+
+（小宝石眼巴巴地看着你）
+(The little gem is giving you puppy eyes)
+
+去好评
+Thumbs up!
+
+在 Steam 里打开管理器的创意工坊页面，在那里点赞
+Opens the manager's Workshop page in Steam, where you can rate it
+
+下次一定
+Next time!
+
+别再弹了
+Don't ask again
+
+谢谢你！！
+Thank you!!
+
+（小宝石开心得转圈圈）
+(The little gem is spinning with joy)
+
+说好了哦，过几天再来找你。
+It's a promise! See you in a few days.
+
+好的，不会再弹了。想评价的时候，点下面的“反馈和评价”。
+OK, it won't come back. To rate the manager later, click "Feedback" below.
 
 # ---- the details of a mod ----
 
@@ -513,8 +557,8 @@ No mods enabled
 
 # ---- the state of a mod ----
 
-自己安装的模组 · 按键 {0}
-Added by you · keys: {0}
+{0} · 按键 {1}
+{0} · keys: {1}
 
 自己安装的模组
 Added by you
@@ -675,6 +719,15 @@ Checks the mods and starts the game
 
 已在桌面创建“{0}”，双击它直接进游戏。移动管理器后需要重新创建。
 “{0}” is on your desktop and starts the game with the mods. Create it again if you move the manager.
+
+旧版管理器 v{0} 还开着。要关掉它，换成这个 v{1} 吗？
+Version {0} of the manager is still open. Close it and use this one (v{1}) instead?
+
+它还没有关掉，可能正在处理文件。等它做完，关掉它，再打开这个。
+It has not closed yet and may still be working on files. Wait until it is done, close it and open this one again.
+
+另一份管理器 v{0} 还开着。要关掉它，换成刚打开的这一份吗？
+Another copy of the manager v{0} is still open. Close it and use the one you have just opened?
 
 出了问题：{0}↵↵详细信息在 {1}
 Something went wrong: {0}↵↵Details are in {1}
@@ -871,8 +924,17 @@ Reading {0}…
 {0} 打不开：{1}
 {0} could not be opened: {1}
 
-{0} 不是压缩包，也不是文件夹
-{0} is neither an archive nor a folder
+{0} 不是压缩包，也不是文件夹。如果它是模组里的一个文件，请把装着它的整个文件夹拖进来
+{0} is neither an archive nor a folder. If it is a file of a mod, please drop the whole folder that it is in
+
+{0} 可能没有下载完整。请重新下载，或者先自己解压，再把文件夹拖进来
+{0} may not have been downloaded completely. Please download it again, or unpack it yourself and drop the folder here
+
+{0} 有密码。请先用密码解压，再把解压出来的文件夹拖进来
+{0} has a password. Please unpack it with the password first and drop the unpacked folder here
+
+打不开的压缩包：{0}。它们可能有密码，或者没有下载完整，里面的模组不会安装。
+Archives that could not be opened: {0}. They may have a password or an incomplete download. The mods in them are not installed.
 
 {0} 解压不了。请先用 7-Zip 之类的软件解压，再把文件夹拖进来
 {0} could not be unpacked. Please unpack it with a tool such as 7-Zip and drop the folder here
@@ -979,6 +1041,9 @@ Goes from v{0} to v{1}
 同一个模组的另一种版本，只能选一个
 The same mod in another form. Only one of them can be used
 
+比 v{0} 旧，只能选一个
+Older than v{0}. Only one of them can be used
+
 {0} 是这个管理器，不用导入
 {0} is this manager, so there is nothing to import
 
@@ -1064,6 +1129,15 @@ does not go together with {0}
 
 {0}：{1} 都在用
 {0}: used by {1}
+
+按下去，它们会同时有反应。{0}的按键写在它的设置文件里，可以改。
+Each of them reacts to it. {0} has its key in its settings file, where you can change it.
+
+没有模组用的键：{0}。
+Keys that no mod uses: {0}.
+
+改{0}的按键
+Change the key of {0}
 
 按下去，它们会同时有反应。可以停用其中一个；如果某个模组能换按键，换一个键也行。
 Each of them reacts to it. Disable one, or give it another key if it lets you.
@@ -1207,6 +1281,242 @@ Command line failed: {0}
 
 出错：{0}
 Error: {0}
+
+# ---- the Workshop ----
+
+创意工坊
+the Steam Workshop
+
+工坊物品 {0}
+Workshop item {0}
+
+酸液不伤矿
+Acid Does Not Hurt Ore
+
+工坊 Mod 框架，直接运行创意工坊里的模组
+Runs mods straight from the Workshop folder
+
+会永久改动存档
+changes your save for good
+
+没有默认勾选。
+Not ticked by default.
+
+它会把存档里已有的材料都补到 999,999,999，停用以后也不会变回来。想保留现在的进度，请先备份存档。
+It fills the materials in your save up to 999,999,999, and they stay like that after you disable it. Back up your saves first if you want to keep your progress as it is.
+
+作者注明这是半成品，请谨慎使用。
+Its author calls it half-finished. Use it with care.
+
+喷酸液不会腐蚀矿石，按 F8 开关。粉碎机一天出结果，没有破损
+Acid does not harm ore, F8 switches it. The crusher takes one day and breaks nothing
+
+刻面机自动连切，完成评分加 50
+The faceting machine keeps cutting by itself, and the final score gets 50 points more
+
+矿石仓储从 3 页扩到 6 页
+Six pages of ore storage instead of three
+
+在游戏的设置里开关和调整支持它的模组
+Puts switches for the mods that support it into the game's settings
+
+按 R 收起工作台上的碎矿，入库时列出每颗宝石敲坏了多少
+R collects the loose pieces on the workbench. When you store them, it lists how much you have damaged each gem
+
+工具和耗材用不完，已有的材料补到 999,999,999
+Tools and consumables never run out, and your materials are filled up to 999,999,999
+
+矿石放大 1.6 倍，宝石 5 倍，商人桌上会挤。仓库、重量和价格不变
+Ores 1.6x, gems 5x, so the merchant's table gets crowded. Storage, weight and price stay the same
+
+6 页矿石仓储
+Six Pages of Ore Storage
+
+半自动刻面机
+Semi-Automatic Faceting
+
+MOD 配置器
+Mod Settings Page
+
+无损工坊
+Infinity Workshop
+
+矿物透视
+Mineral X-Ray
+
+渊光工坊
+Yuanguang Workshop
+
+放大矿石与宝石
+Bigger Ores and Gems
+
+只导入它的脚本看不到画面，还要装它自带的程序。请打开它的文件夹，双击里面的“一键安装_OreXray.bat”
+Its script alone shows nothing, its own program is needed as well. Open its folder and double-click the file whose name ends with _OreXray.bat (one-click install)
+
+它把仓库扩到 6 页，存档也会变成 6 页的格式。以后想停用它，请先备份存档。
+It gives the storage six pages and writes the saves in a format for six pages. Back up your saves before you switch it off again.
+
+工坊订阅
+Workshop
+
+你在 Steam 创意工坊里订阅的模组：没导入的、有新版本的都在这里
+The mods you have subscribed to on the Steam Workshop: the ones to import and the ones with a new version are here
+
+在创意工坊订阅的模组
+Your mods from the Workshop
+
+打开创意工坊
+Open the Workshop
+
+在 Steam 里打开
+Opens in Steam
+
+有新版本时，启动游戏前自动更新
+Update them by itself before the game starts
+
+Steam 已经下载好的模组。首饰图纸由游戏自己读取，不在这里列出。
+The mods that Steam has downloaded. Jewellery designs are not listed here, the game reads them itself.
+
+还没有订阅模组。在创意工坊里点“订阅”，等 Steam 下载好，它就会出现在这里，点一下就能导入。
+You have not subscribed to any mod yet. Click Subscribe on the Workshop: once Steam has downloaded the mod it appears here, one click away from the game.
+
+这个游戏文件夹不在 Steam 的游戏库里，所以找不到你订阅的模组。
+This game folder is not in a Steam library, so the mods you have subscribed to cannot be found.
+
+全部导入（{0} 个）
+Import all ({0})
+
+全部更新（{0} 个）
+Update all ({0})
+
+还没有导入
+Not imported yet
+
+已经导入
+Imported
+
+1 个已经导入
+1 is imported
+
+{0} 个已经导入
+{0} are imported
+
+有新版本
+There is a new version
+
+有新版本，下次启动游戏时会更新
+There is a new version. It comes with the next start of the game
+
+更新
+Update
+
+和已经装的不一样，看不出哪一个更新
+It is not the same as the installed one, and nothing tells which of them is newer
+
+换成这一个
+Use this one
+
+作者又更新了它，等 Steam 下载好就能换
+Its author has changed it again: the new version can be used once Steam has downloaded it
+
+工坊页面
+Workshop page
+
+创意工坊有新版本
+New version on the Workshop
+
+已停用 · 创意工坊有新版本
+Disabled · new version on the Workshop
+
+从创意工坊导入
+Imported from the Workshop
+
+新订阅了 {0}，点“工坊订阅”就能导入。
+New subscription: {0}. Click “Workshop” to import it.
+
+导入你订阅的{0}？
+Import {0} from the Workshop?
+
+导入你订阅的 {0} 个工坊模组？
+Import {0} mods you have subscribed to?
+
+更新{0}？
+Update {0}?
+
+更新 {0} 个模组？
+Update {0} mods?
+
+先不导入
+Not now
+
+想导入的时候，点“工坊订阅”。
+To import them later, click “Workshop”.
+
+以后作者更新了它们，启动游戏前会自动换成新版本。
+When their authors update them, the new versions are put in place before the game starts.
+
+你还在创意工坊订阅着它。以后想用，点“工坊订阅”再导入就行。
+You are still subscribed to it on the Workshop. To use it again, click “Workshop” and import it.
+
+在桌面放一个快捷方式？
+Put a shortcut on the desktop?
+
+管理器在创意工坊的文件夹里，要翻很多层才能找到。放一个快捷方式，以后双击它就能打开。
+The manager lies many folders deep, where Steam keeps the Workshop. With a shortcut, a double-click on the desktop opens it.
+
+放一个
+Yes, please
+
+不用
+No
+
+在桌面放一个管理器的快捷方式
+Put a shortcut to the manager on the desktop
+
+已在桌面创建“{0}”。
+“{0}” is on your desktop now.
+
+导入和管理《地渊珠宝匠》的模组
+Imports and manages mods for Abyssal Lapidary
+
+{0} 会运行两次
+{0} would run twice
+
+{0} 停用了，但还会运行
+{0} is off, but would run all the same
+
+会运行两次
+would run twice
+
+已停用，但还会运行
+Disabled, but still runs
+
+WorkshopLoader 会把创意工坊里的 pak 文件重新放进游戏。不想用这个模组，就到创意工坊取消订阅，或者停用 WorkshopLoader。
+WorkshopLoader puts the pak file from the Workshop back into the game. If you do not want this mod, unsubscribe from it on the Workshop, or disable WorkshopLoader.
+
+WorkshopLoader 会直接从创意工坊的文件夹里运行你订阅的模组，不管管理器有没有装它们。
+WorkshopLoader runs the mods you have subscribed to straight from the Workshop folder, whether the manager has installed them or not.
+
+只运行管理器装的
+Only run what the manager installed
+
+正在处理…
+Working on it…
+
+WorkshopLoader 不会再运行它们
+WorkshopLoader will not run them any more
+
+不用装它，管理器自己就能导入你订阅的模组
+You do not need it: the manager itself can import the mods you have subscribed to
+
+文件太大，管理器没有自动打开它。要导入的话，把它的文件夹拖进来
+It is very large, so the manager has not opened it by itself. To import it, drag its folder into this window
+
+打不开：{0}
+It cannot be opened: {0}
+
+{0} 要用它自带的安装程序来装。管理器不会运行它，请打开它的文件夹自己运行，它装进游戏的模组管理器会认出来
+{0} has an installer of its own. The manager does not run it: open its folder and run it yourself, and the manager will recognize the mods it puts into the game
 
 # ---- finding what is missing ----
 

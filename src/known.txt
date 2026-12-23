@@ -2,6 +2,7 @@
 # The parts of mods are named as in Mods.cs.
 # name <part> - <name>   for a part whose files do not tell the name of the mod
 # author, about          the same for who made it and what it does
+# was <mod> - <name>     what an older version of it calls itself, now it has the name above
 # with <part> <part>     belong to one mod although their names do not show it
 # same <part> <part>     the same mod in two forms
 # key <mod> <key>        a key that it uses in its dll, from its own instructions
@@ -10,6 +11,7 @@
 # apart <mod> <mod>      not to be used together
 # ready <mod> - <text>   what it writes to UE4SS.log behind [<mod>] once it runs
 # warn <mod> - <text>    shown when the player imports it for the first time; the saves are then backed up unless the player says no
+# lasting <mod>          it changes a save for good: not ticked beforehand when several mods of the Workshop are imported at once
 # settings <mod> <file>  the player's settings in the folder of the mod, never overwritten
 # page <mod> <site> <address>   where players can rate it and say something about it: workshop or github. The first one is the manager itself
 # folder <mod> <text>    the folder of a mod whose package does not name it, known by a text in its script or dll
@@ -17,6 +19,8 @@
 # point <mod> <file> <part of the mod>   a file beside the saves that has the path of this part in it; the mod starts it from there
 # get <name> <address>  where the author of something that mods need offers it for download
 # list <mod>             switched by its line in mods.txt alone, and started before the others
+# item <id> <folder of its mod, or -> <name>   an item of the Workshop: Steam keeps no names with what it downloads
+# hand <mod> - <text>    not to be imported, as the files alone do not make it run
 # vk <number in Windows> <name in UE4SS> <shown as>
 page Manager workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3860996238
 page Manager github https://github.com/lantijungh/abyssal-lapidary-mods-manager
@@ -24,15 +28,22 @@ page StorageArranger workshop https://steamcommunity.com/sharedfiles/filedetails
 page StorageArranger github https://github.com/lantijungh/abyssal-lapidary-mods
 page FacetPlanner workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316
 page FacetPlanner github https://github.com/lantijungh/abyssal-lapidary-mods
+page SortAnimation github https://github.com/lantijungh/abyssal-lapidary-mods
 get Ultimate-ASI-Loader https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest
-name StorageArranger - 智能整理
-about StorageArranger - 仓库自动整理、撤销重做、购买时自动腾位
+name StorageArranger - 更好的整理
+was StorageArranger - 智能整理
+was StorageArranger - Smart Auto-Sort
+about StorageArranger - 自动整理带动画，能撤销重做，放不下时自动腾位
 author StorageArranger - Lanti
 ready StorageArranger - ready
 name FacetPlanner - 刻面估价
 about FacetPlanner - 刻面台按售价排列矿石和切法
 author FacetPlanner - Lanti
 ready FacetPlanner - ready
+name SortAnimation - 整理动画
+about SortAnimation - 点原版的自动整理，矿石会滑到新位置。「更好的整理」已自带
+author SortAnimation - Lanti
+ready SortAnimation - ready
 name DailyAuction - 综合模组
 about DailyAuction - 每日拍卖、无限耐久和消耗品、矿石与遗物设置、原创剧情
 author DailyAuction - 冬眠
@@ -76,6 +87,8 @@ point AuctionPredict AuctionOracle_overlay_path.txt overlay/auction-overlay.ps1
 form Paks/~mods/A_acid_repair_P protect 酸液不伤宝石
 form Paks/~mods/A_acid_repair_P repair 酸液修复宝石
 with BaseMods/FangtangLathe Paks/~mods/AbyssalLatheMod_P
+with StorageLab GcmcStorage
+with ModSettingsPage ModCVars
 same plugins/AbyssalQoL BaseMods/FangtangCatalysis
 same plugins/AbyssalLathe BaseMods/FangtangLathe
 same files/AbyssalQoLMod BaseMods/FangtangCatalysis
@@ -101,6 +114,32 @@ key ToolGuard F8
 key ToolGuard F6
 quiet DailyAuction F7 综合模组在这个键上只往日志写几行诊断信息，不影响使用。
 apart DailyAuction InoriModCollection
+item 3860996286 StorageArranger 更好的整理
+item 3860996316 FacetPlanner 刻面估价
+item 3856570885 GCMCHelper 酸液不伤矿
+about WorkshopLoader - 工坊 Mod 框架，直接运行创意工坊里的模组
+item 3856670940 WorkshopLoader WorkshopLoader
+item 3857533284 StorageLab 6 页矿石仓储
+item 3858164415 FacetTweak 半自动刻面机
+item 3858631597 ModSettingsPage MOD 配置器
+item 3858735830 OreHelper OreHelper
+item 3859444950 AbyssalLapidaryInfinity 无损工坊
+item 3860223874 OreXray 矿物透视
+item 3860840871 - 渊光工坊
+item 3861737743 GcmcBigOre 放大矿石与宝石
+hand OreXray - 只导入它的脚本看不到画面，还要装它自带的程序。请打开它的文件夹，双击里面的“一键安装_OreXray.bat”
+warn StorageLab - 它把仓库扩到 6 页，存档也会变成 6 页的格式。以后想停用它，请先备份存档。
+warn AbyssalLapidaryInfinity - 它会把存档里已有的材料都补到 999,999,999，停用以后也不会变回来。想保留现在的进度，请先备份存档。
+warn ModSettingsPage - 作者注明这是半成品，请谨慎使用。
+lasting StorageLab
+lasting AbyssalLapidaryInfinity
+about GCMCHelper - 喷酸液不会腐蚀矿石，按 F8 开关。粉碎机一天出结果，没有破损
+about FacetTweak - 刻面机自动连切，完成评分加 50
+about StorageLab - 矿石仓储从 3 页扩到 6 页
+about ModSettingsPage - 在游戏的设置里开关和调整支持它的模组
+about OreHelper - 按 R 收起工作台上的碎矿，入库时列出每颗宝石敲坏了多少
+about AbyssalLapidaryInfinity - 工具和耗材用不完，已有的材料补到 999,999,999
+about GcmcBigOre - 矿石放大 1.6 倍，宝石 5 倍，商人桌上会挤。仓库、重量和价格不变
 vk 1 LEFT_MOUSE_BUTTON 鼠标左键
 vk 2 RIGHT_MOUSE_BUTTON 鼠标右键
 vk 4 MIDDLE_MOUSE_BUTTON 鼠标中键

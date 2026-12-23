@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace AbyssalLauncher
 {
@@ -40,6 +41,17 @@ namespace AbyssalLauncher
         public static string Exe { get { return Assembly.GetExecutingAssembly().Location; } }
         // What comes with the manager lies beside it as plain files: UE4SS, the manual, and mods if somebody has added them, see Share.cs.
         public static string Dir { get { return Path.GetDirectoryName(Exe); } }
+        // Has Steam downloaded it as an item of the Workshop?
+        public static bool InWorkshop { get { return Regex.IsMatch(Exe, @"\\steamapps\\workshop\\content\\" + SteamAppId + @"\\", RegexOptions.IgnoreCase); } }
+        // Tests with a data folder of their own have a desktop of their own too.
+        public static string Desktop
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ABYSSAL_LAUNCHER_DATA"))) return Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                return Directory.CreateDirectory(Path.Combine(DataDir, "desktop")).FullName;
+            }
+        }
         public static string BuiltInDir { get { return Path.Combine(Dir, "built-in"); } }
         public static Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
 
@@ -120,7 +132,7 @@ namespace AbyssalLauncher
         // Should a mod that belongs to this copy be installed at the next start? Every copy of the manager writes down what the player has uninstalled,
         // so that no other copy brings it back.
         public static bool Wanted(string id) { return Chosen(id) != "0"; }
-        public static void Want(string id, bool on) { if (!new[] { "Crash", "Hunt", "Language", "Maximized", "Offered", "Paused", "SavesFirst", "Window" }.Contains(id, StringComparer.OrdinalIgnoreCase)) Choose(id, on ? "1" : "0"); }
+        public static void Want(string id, bool on) { if (!new[] { "Crash", "Hunt", "Language", "Maximized", "Offered", "Paused", "Rate", "SavesFirst", "Shop", "ShopShortcut", "ShopUpdate", "Window" }.Contains(id, StringComparer.OrdinalIgnoreCase)) Choose(id, on ? "1" : "0"); }
         // A one-click version that the player has not opened yet.
         public static bool IsNew { get { return Payload.Mods.Count > 0 && !Stamps().Contains(Stamp(BuiltInDir)); } }
         // Whoever opens a new one-click version wants these mods, even after uninstalling them some time ago. installed: is one of them still there?

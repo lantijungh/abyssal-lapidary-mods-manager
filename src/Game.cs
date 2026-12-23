@@ -73,6 +73,8 @@ namespace AbyssalLauncher
                 if (!string.IsNullOrEmpty(v)) steam.Add(v.Replace('/', '\\'));
             }
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var here = Regex.Match(App.Exe, @"^(.+)\\steamapps\\workshop\\content\\", RegexOptions.IgnoreCase); // this manager was downloaded from the Workshop: the game is in the same library
+            if (here.Success && seen.Add(here.Groups[1].Value)) yield return here.Groups[1].Value;
             foreach (var s in steam)
             {
                 if (seen.Add(s)) yield return s;

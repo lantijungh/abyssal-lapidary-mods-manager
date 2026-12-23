@@ -14,8 +14,8 @@ using System.Windows;
 [assembly: AssemblyCompany(AbyssalLauncher.Signature.Partner + " × " + AbyssalLauncher.Signature.Author)]
 [assembly: AssemblyCopyright("© 2026 " + AbyssalLauncher.Signature.Partner + ", " + AbyssalLauncher.Signature.Author)]
 [assembly: AssemblyDescription("Installs, updates and manages mods for Abyssal Lapidary and starts the game")]
-[assembly: AssemblyVersion("2.3.0.0")]
-[assembly: AssemblyFileVersion("2.3.0.0")]
+[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyFileVersion("2.4.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 namespace AbyssalLauncher
@@ -29,6 +29,8 @@ namespace AbyssalLauncher
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowExW(IntPtr parent, IntPtr after, string kind, string title);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr window, StringBuilder name, int max);
+        [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr window, out int process);
+        [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr window, int message, IntPtr w, IntPtr l);
 
         const string Help =
 @"  (no arguments)                    open the window
@@ -42,6 +44,9 @@ namespace AbyssalLauncher
                                     versions it does not know
   /import    <archive or folder> [game folder]
                                     add the mods in it: zip, 7z, rar, exe that can be read as an archive, pak, asi
+  /workshop  [game folder] [/import]
+                                    list the mods in the Steam Workshop items that Steam has downloaded; /import adds the new
+                                    ones, except for those that change a save for good, and updates the others
   /uninstall [game folder] [/with-ue4ss] [/all] [/force]
                                     remove the mods that belong to this copy; /all removes every mod and UE4SS;
                                     /force also while the All-in-One Mod holds the consumables at 999
@@ -72,12 +77,13 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
             bool first;
             using (var one = new Mutex(true, App.Single, out first))
             {
-                if (!first)
+                if (!first && !Replaces(one))
                 {
                     if (open.Count == 0) open = App.NotOffered();
                     if (open.Count == 0 && Needed()) open.Add(App.BuiltInDir);
                     if (open.Count > 0) App.Hand(open);
-                    ShowOther();
+                    var other = Other();
+                    if (other != IntPtr.Zero) { ShowWindow(other, 9); SetForegroundWindow(other); }
                     return 0;
                 }
                 try
@@ -100,18 +106,48 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
             return Payload.Mods.Where(id => App.IsNew || App.Wanted(id)).Select(e.Mod).Any(s => s != ModState.Current && s != ModState.Different);
         }
 
-        // Brings the window that is already open to the front. Explorer can show a folder with the same name, so it has to be a window of WPF.
-        static void ShowOther()
+        // An older manager that is still open, or another build of this version, would only come to the front, and the player would go on with it without noticing. Offers to close it.
+        static bool Replaces(Mutex one)
+        {
+            var other = Other();
+            var old = other == IntPtr.Zero ? null : Older(other);
+            if (old == null || MessageBox.Show(old == App.Version ? L.T("另一份管理器 v{0} 还开着。要关掉它，换成刚打开的这一份吗？", old) : L.T("旧版管理器 v{0} 还开着。要关掉它，换成这个 v{1} 吗？", old, App.Version), App.Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return false;
+            PostMessageW(other, 0x10, IntPtr.Zero, IntPtr.Zero); // as if the player had closed it: it refuses while it works on files
+            try { if (one.WaitOne(8000)) return true; }
+            catch (AbandonedMutexException) { return true; }
+            MessageBox.Show(L.T("它还没有关掉，可能正在处理文件。等它做完，关掉它，再打开这个。"), App.Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return false;
+        }
+
+        // The version of the manager with this window, if it is older than this one or another file
+        static string Older(IntPtr window)
+        {
+            try
+            {
+                int id;
+                GetWindowThreadProcessId(window, out id);
+                using (var p = System.Diagnostics.Process.GetProcessById(id))
+                {
+                    var v = p.MainModule.FileVersionInfo;
+                    var version = v.FileMajorPart + "." + v.FileMinorPart + "." + v.FileBuildPart;
+                    var other = version == App.Version && !System.IO.File.ReadAllBytes(p.MainModule.FileName).SequenceEqual(System.IO.File.ReadAllBytes(typeof(Program).Assembly.Location));
+                    return (v.ProductName ?? "").Contains("Abyssal Lapidary") && (other || Engine.IsOlder(version, App.Version)) ? version : null;
+                }
+            }
+            catch (Exception) { return null; } // it runs as administrator, or has just been closed
+        }
+
+        // The window that is already open, or zero. Explorer can show a folder with the same name, so it has to be a window of WPF.
+        static IntPtr Other()
         {
             foreach (var title in App.Titles)
                 for (var w = FindWindowExW(IntPtr.Zero, IntPtr.Zero, null, title); w != IntPtr.Zero; w = FindWindowExW(IntPtr.Zero, w, null, title))
                 {
                     var kind = new StringBuilder(256);
                     GetClassNameW(w, kind, kind.Capacity);
-                    if (!kind.ToString().StartsWith("HwndWrapper[")) continue;
-                    ShowWindow(w, 9); SetForegroundWindow(w);
-                    return;
+                    if (kind.ToString().StartsWith("HwndWrapper[")) return w;
                 }
+            return IntPtr.Zero;
         }
 
         static void Sorry(Exception e)
@@ -130,11 +166,14 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
             var flags = rest.Where(a => a.StartsWith("/")).Select(a => a.ToLowerInvariant()).ToList();
             var import = cmd == "/import" ? given.FirstOrDefault() : null;
             if (import != null) given.RemoveAt(0);
-            if (!new[] { "/detect", "/status", "/check", "/install", "/uninstall" }.Contains(cmd) && import == null) { Console.WriteLine(Help); return 1; }
+            if (!new[] { "/detect", "/status", "/check", "/install", "/uninstall", "/workshop" }.Contains(cmd) && import == null) { Console.WriteLine(Help); return 1; }
             var root = given.Count > 0 ? Game.Normalize(given[0]) : Game.Find();
             if (root == null) { Console.WriteLine("game folder not found"); return 2; }
             if (cmd == "/detect") { Console.WriteLine(root); return 0; }
             var e = new Engine(root);
+            var shop = cmd == "/workshop" ? e.Shop() : new List<Held>();
+            foreach (var h in shop) Console.WriteLine(h.Item.Id + " " + (h.Mod == null ? h.Item.Title + ": " + h.Why : h.Mod.Name + (h.Mod.Given == "" ? "" : " v" + h.Mod.Given) + ": " + h.State + (h.Item.Waiting ? ", Steam has a newer version to download" : "")));
+            if (cmd == "/workshop" && !flags.Contains("/import")) return 0;
             if (cmd != "/status" && cmd != "/check")
             {
                 if (Game.IsRunning(root)) { Console.WriteLine("the game is running"); return 3; }
@@ -146,21 +185,14 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
                     Console.WriteLine("nothing was removed; add /force to do it anyway");
                     return 1;
                 }
+                var fresh = shop.Where(h => h.State == Fresh.New || h.State == Fresh.Update).ToList();
+                if (cmd == "/workshop" && !fresh.Any(h => h.Mod != null)) return 0;
                 if (cmd == "/uninstall") e.Uninstall(all, all || flags.Contains("/with-ue4ss"));
+                else if (cmd == "/workshop") Import(e, e.Open(fresh), "", fresh.Count > 1);
                 else if (import == null)
                     // C++ mods made for the UE4SS that is there decide against replacing it, unless it is asked for
                     e.Apply(Payload.Mods, force ? true : (bool?)null, force);
-                else
-                {
-                    var p = new Package(import);
-                    if (p.Mods.Count == 0) { Console.WriteLine(L.T(p.Why, System.IO.Path.GetFileName(import.TrimEnd('\\')))); return 1; }
-                    var picks = e.Picks(p);
-                    foreach (var k in picks.Where(k => !k.Take)) Console.WriteLine("not taken: " + k.Mod.Name + " " + k.Mod.Given + " (" + k.Note + ")");
-                    var skipped = new List<string>();
-                    if (picks.Any(k => k.Take)) foreach (var done in e.Import(p.Only(picks.Where(k => k.Take).Select(k => k.Mod)), false, skipped)) Console.WriteLine(done);
-                    foreach (var f in p.Left.Concat(skipped)) Console.WriteLine("left out: " + f);
-                    foreach (var w in p.Wrong) Console.WriteLine("mistake: " + w);
-                }
+                else if (!Import(e, new Package(import), System.IO.Path.GetFileName(import.TrimEnd('\\')))) return 1;
             }
             if (cmd == "/check") foreach (var f in Check.Run(e)) Console.WriteLine((f.Serious ? "! " : "- ") + f.Title + "\n  " + f.Text);
             else
@@ -172,6 +204,19 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
                 foreach (var id in Payload.Mods.Where(id => !mods.Any(m => App.Same(m.Id, id)))) Console.WriteLine(id + " Missing off");
             }
             return 0;
+        }
+
+        static bool Import(Engine e, Package p, string name, bool careful = false)
+        {
+            if (p.Mods.Count == 0) { Console.WriteLine(L.T(p.Why, name)); return false; }
+            var picks = e.Picks(p, careful);
+            foreach (var k in picks.Where(k => !k.Take)) Console.WriteLine("not taken: " + k.Mod.Name + " " + k.Mod.Given + " (" + k.Note + ")");
+            var skipped = new List<string>();
+            if (picks.Any(k => k.Take)) foreach (var done in e.Import(p.Only(picks.Where(k => k.Take).Select(k => k.Mod)), false, skipped)) Console.WriteLine(done);
+            foreach (var f in p.Left.Concat(skipped)) Console.WriteLine("left out: " + f);
+            foreach (var f in p.Shut) Console.WriteLine("not opened: " + f);
+            foreach (var w in p.Wrong) Console.WriteLine("mistake: " + w);
+            return true;
         }
 
         static int Pack(string from, string to, bool builtIn)

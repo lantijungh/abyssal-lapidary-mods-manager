@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+
+namespace AbyssalLauncher
+{
+    // The part of the window for the mods that the player has subscribed to in the Steam Workshop. What it knows of them is in Workshop.cs.
+    partial class Manager
+    {
+        const string ShopPage = "steam://url/SteamWorkshopPage/" + App.SteamAppId, ItemPage = "steam://url/CommunityFilePage/";
+        bool shopping;                                    // the first look into many items takes a moment, so the window comes first
+        DateTime shelf;                                   // when Steam last wrote its list
+        readonly HashSet<string> told = new HashSet<string>(); // items that the player has seen or heard of since the window is open
+
+        // The items the player was asked about. They are not offered again without being asked for.
+        static List<string> Asked { get { return (App.Chosen("Shop") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).ToList(); } }
+        static void HaveAsked(IEnumerable<string> ids) { App.Choose("Shop", string.Join(",", Asked.Union(ids))); }
+        static bool UpdatesItself { get { return App.Chosen("ShopUpdate") != "0"; } }
+        // Will the next start replace the installed mod by this one?
+        static bool ComesItself(Held h) { return h.State == Fresh.Update && UpdatesItself && h.Old.Note != null && h.Old.Note.Item == h.Item.Id; }
+        static bool IsReady(Held h) { return h.Mod != null && (h.State == Fresh.New || h.State == Fresh.Update); }
+        List<Held> Unasked() { var asked = Asked; return facts.Shop.Where(h => h.Mod != null && h.State == Fresh.New && !asked.Contains(h.Item.Id)).ToList(); }
+
+        // When the window opens: mods that were subscribed to since the last time.
+        async Task<bool> OfferShop()
+        {
+            shopping = true;
+            shelf = Workshop.Changed(engine.Root);
+            await Refresh();
+            var fresh = Unasked();
+            told.UnionWith(facts.Shop.Select(h => h.Item.Id));
+            if (facts.Running || busy || asking != null) return false;
+            if (fresh.Count > 0) Do(() => ImportShop(facts.Shop.Where(h => h.State == Fresh.Update && h.Mod != null).Concat(fresh).ToList(), true));
+            else if (OffersShortcut) Do(OfferShortcut, false);
+            else return false;
+            return true;
+        }
+        // While it is open: Steam has downloaded something.
+        async Task LookAtShelf()
+        {
+            var now = Workshop.Changed(engine.Root);
+            if (now != shelf) { shelf = now; await Refresh(); }
+            var more = Unasked().Where(h => told.Add(h.Item.Id)).Select(h => h.Mod.Name).ToList();
+            if (more.Count > 0) Say(T("新订阅了 {0}，点“工坊订阅”就能导入。", Few(more)), Paint.Gold);
+        }
+
+        Task ImportShop(List<Held> which, bool byItself = false)
+        {
+            ShopPane(false);
+            return Import(which.Select(h => h.Item.Dir).Distinct().ToArray(), false, which, byItself);
+        }
+
+        // ---- the list of them ----
+
+        void ShopPane(bool open)
+        {
+            Visible("shopPane", open);
+            if (!open) return;
+            Panel(false); Pages(false);
+            HaveAsked(facts.Shop.Where(h => h.Mod == null).Select(h => h.Item.Id));
+            ShowShop();
+            Window.Dispatcher.BeginInvoke(new Action(() => (Get<Button>("shopAll").IsVisible && Get<Button>("shopAll").IsEnabled ? Get<Button>("shopAll") : Get<Button>("shopClose")).Focus()), DispatcherPriority.Input);
+        }
+
+        void ShowShop()
+        {
+            var ready = facts.Shop.Where(IsReady).ToList();
+            Visible("shopBadge", ready.Count > 0);
+            Get<TextBlock>("shopCount").Text = ready.Count.ToString();
+            Get<Button>("shop").IsEnabled = engine != null && !busy;
+            if (!IsOpen("shopPane")) return;
+
+            var none = facts.Shop.Count == 0;
+            Get<TextBlock>("shopNote").Text = Workshop.Folder(engine.Root) == null ? T("这个游戏文件夹不在 Steam 的游戏库里，所以找不到你订阅的模组。")
+                : none ? T("还没有订阅模组。在创意工坊里点“订阅”，等 Steam 下载好，它就会出现在这里，点一下就能导入。") : T("Steam 已经下载好的模组。首饰图纸由游戏自己读取，不在这里列出。");
+            Visible("shopAll", ready.Count > 0);
+            Get<Button>("shopAll").IsEnabled = Free;
+            Get<Button>("shopAll").Content = ready.All(h => h.State == Fresh.Update) ? T("全部更新（{0} 个）", ready.Count) : T("全部导入（{0} 个）", ready.Count);
+            Get<CheckBox>("shopAuto").IsChecked = UpdatesItself;
+            Visible("shopAuto", !none);
+            Get<ItemsControl>("shopRows").ItemsSource = facts.Shop.Where(h => h.Mod == null || h.State != Fresh.Current || h.Item.Waiting).OrderBy(h => h.Mod == null ? 3 : h.State == Fresh.Update ? 0 : h.State == Fresh.New ? 1 : 2).Select(RowOf).Concat(Here()).ToList();
+        }
+        // Those that are fine take one line together.
+        IEnumerable<Row> Here()
+        {
+            var names = facts.Shop.Where(h => h.Mod != null && h.State == Fresh.Current && !h.Item.Waiting).Select(h => h.Mod.Name).ToList();
+            if (names.Count > 0) yield return new Row { Title = T(names.Count == 1 ? "1 个已经导入" : "{0} 个已经导入", names.Count), Text = L.List(names), Color = Paint.Good, Fixes = new List<Fix>() };
+        }
+        Row RowOf(Held h)
+        {
+            var r = new Row { Title = h.Mod == null ? h.Item.Title : (h.Mod.Name + "  " + Numbered(h.Mod.Given)).TrimEnd(), Color = IsReady(h) ? Paint.Gold : Paint.Muted, Fixes = new List<Fix>() };
+            var one = new List<Held> { h };
+            if (h.Mod == null) { var why = h.Why.StartsWith(r.Title) ? h.Why.Substring(r.Title.Length).TrimStart() : h.Why; r.Text = why == "" ? "" : char.ToUpper(why[0]) + why.Substring(1); }
+            else if (h.State == Fresh.New) { r.Text = T("还没有导入"); Add(r, T("导入"), () => ImportShop(one)); }
+            else if (h.State == Fresh.Update) { r.Text = T(ComesItself(h) && cards.Any(c => c.On && c.Id == h.Old.Id) ? "有新版本，下次启动游戏时会更新" : "有新版本"); Add(r, T("更新"), () => ImportShop(one)); }
+            else if (h.State == Fresh.Other) { r.Text = T("和已经装的不一样，看不出哪一个更新"); Add(r, T("换成这一个"), () => ImportShop(one)); }
+            else r.Text = T("已经导入");
+            if (h.Item.Waiting) r.Text = L.Sentences(new[] { r.Text, T("作者又更新了它，等 Steam 下载好就能换") });
+            if (h.Mod == null) Add(r, T("打开文件夹"), () => { openPage(h.Item.Dir); return Task.FromResult(0); }, false);
+            if (h.Mod == null || h.State != Fresh.Current) Add(r, T("工坊页面"), () => { openPage(ItemPage + h.Item.Id); return Task.FromResult(0); }, false);
+            return r;
+        }
+
+        // ---- a manager that lies among the items of the Workshop itself ----
+
+        // It is many folders deep there, so a shortcut is offered once.
+        static bool OffersShortcut { get { return App.InWorkshop && App.Chosen("ShopShortcut") == null; } }
+        async Task OfferShortcut()
+        {
+            var a = await Ask(T("在桌面放一个快捷方式？"), T("管理器在创意工坊的文件夹里，要翻很多层才能找到。放一个快捷方式，以后双击它就能打开。"), "放一个", "不用");
+            App.Choose("ShopShortcut", a == 0 ? "1" : "0");
+            if (a == 0) Say(PutShortcut(), Paint.Good); else Say("");
+        }
+        // Opens the manager, unlike the one for playing, see MakeShortcut.
+        static string PutShortcut()
+        {
+            Shortcut.Create(Path.Combine(App.Desktop, App.Title + ".lnk"), App.Exe, "", T("导入和管理《地渊珠宝匠》的模组"));
+            return T("已在桌面创建“{0}”。", App.Title);
+        }
+    }
+}

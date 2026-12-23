@@ -33,7 +33,7 @@ namespace AbyssalLauncher
     class Pick
     {
         public NewMod Mod;
-        public bool Take = true, Old, There, New; // Old: this copy itself brings a newer one; There: its files are there already; New: the player did not have it before
+        public bool Take = true, Old, There, New, Lasting; // Old: this copy itself brings a newer one; There: its files are there already; New: the player did not have it before; Lasting: left out as it changes a save for good
         public string Note = "";
         public void Leave(string why) { Take = false; Note = why; }
     }
@@ -67,10 +67,12 @@ namespace AbyssalLauncher
 
         public static string NameOf(string id, Meta meta, string title)
         {
-            if (meta.Title != "") return meta.Title;
-            var known = Known.Of("name").FirstOrDefault(l => Same(l[1], id));
-            if (known != null && (L.English || title == "" || title.Length > 20)) return L.T(known[3]);
-            return title != "" ? title : KindOf(id) == Kind.Pak ? Plain(id) : Bare(id);
+            var was = Known.Of("was").Any(l => Same(l[1], id) && l[3] == meta.Title); // an older version, with the name that it had then
+            if (meta.Title != "" && !was) return meta.Title;
+            var number = Regex.Match(id, @"^item_(\d+)$").Groups[1].Value; // see Item.Folder
+            var known = Known.Of("name").FirstOrDefault(l => Same(l[1], id)) ?? Known.Of("item").FirstOrDefault(l => Same(l[2], id) || l[1] == number);
+            if (known != null && (was || L.English || title == "" || title.Length > 20)) return L.T(known[3]);
+            return title != "" ? title : number != "" ? L.T("工坊物品 {0}", number) : KindOf(id) == Kind.Pak && !id.StartsWith("Paks/GCMC-", StringComparison.OrdinalIgnoreCase) ? Plain(id) : Bare(id);
         }
         // Of a mod that belongs to this copy.
         public static string NameOf(string id) { return NameOf(id, Payload.MetaOf(id), ""); }
@@ -100,8 +102,8 @@ namespace AbyssalLauncher
         // The same mod once more, under a name that differs only in its version or in what a download adds to it.
         public static bool SameName(string a, string b) { return KindOf(a) == KindOf(b) && Same(Package.Plain(Plain(a), true), Package.Plain(Plain(b), true)); }
 
-        // The files of the game itself.
-        public static bool IsGamePak(string name) { return Regex.IsMatch(name, @"^(GCMC-|global$|pakchunk\d+-Windows$)", RegexOptions.IgnoreCase); }
+        // The files of the game itself. A patch of its own would have a number before the _P, as in GCMC-Windows_0_P.
+        public static bool IsGamePak(string name) { return Regex.IsMatch(name, @"^(GCMC-(?!.*\D_P$)|global$|pakchunk\d+-Windows$)", RegexOptions.IgnoreCase); }
 
         // ---- files ----
 
@@ -321,6 +323,15 @@ namespace AbyssalLauncher
             }
             return null;
         }
+        // The lines in it that name a key, such as key_sort=F7 or "hotkey": "Ctrl+F8",
+        static readonly Regex KeyLine = new Regex(@"^\s*[""']?([A-Za-z_]\w*)[""']?\s*[=:]\s*[""']?([A-Za-z]\w*(?:\s*\+\s*\w+)*)[""']?\s*[,;]?\s*(?:(?:#|;|--|//).*)?$", RegexOptions.Compiled);
+        public Dictionary<string, string> KeyLines(Mod m)
+        {
+            var file = SettingsOf(m);
+            if (file == null || new FileInfo(file).Length > 1000000) return new Dictionary<string, string>();
+            return Once("keys|" + file, new[] { new FileInfo(file) }, () => Meta.Text(Bytes(file)).Split('\n').Select(l => KeyLine.Match(l.TrimEnd('\r'))).Where(l => l.Success)
+                .Select(l => new { Name = l.Groups[1].Value, Key = Known.Chosen(l.Groups[2].Value) }).Where(l => l.Key != null).GroupBy(l => l.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.Last().Key, StringComparer.OrdinalIgnoreCase));
+        }
         // A file in a folder; null when the name leads out of it or is none.
         static string InFolder(string dir, string name)
         {
@@ -342,6 +353,7 @@ namespace AbyssalLauncher
                 if (KindOf(part) == Kind.Files && part != m.Id) continue; // files beside a mod do nothing without it
                 else if (on || !Shared(part, m, all, true)) Switch(part, m.Note, on);
             if (on && m.Parts.Any(IsLogic)) LetPaksRun();
+            Guard();
             App.Log(on ? "启用 {0}" : "停用 {0}", m.Name);
         }
         void Switch(string part, Note note, bool on)
@@ -384,6 +396,7 @@ namespace AbyssalLauncher
                 Remove(part, m.Note);
             }
             if (m.Note != null) m.Note.Delete();
+            if (RunsItems()) Bar(StartedByItems().Intersect(m.Parts.Concat(m.Note == null ? new List<string>() : m.Note.Started), StringComparer.OrdinalIgnoreCase));
             foreach (var l in Pointers(m.Id)) if (File.Exists(l.Key) && Payload.Equal(File.ReadAllBytes(l.Key), Encoding.Default.GetBytes(l.Value))) File.Delete(l.Key);
             App.Log("移除 {0}", m.Name);
         }
@@ -434,8 +447,8 @@ namespace AbyssalLauncher
             return old.Count > 0 && old.All(f => Payload.IsKnownOld(f.Rel, f.Hash));
         }
 
-        // Which mods of a package to take when nobody decides otherwise, and why.
-        public List<Pick> Picks(Package p)
+        // Which mods of a package to take when nobody decides otherwise, and why. careful: one click takes them all, so none that changes a save for good.
+        public List<Pick> Picks(Package p, bool careful = false)
         {
             var all = Mods();
             var picks = new List<Pick>();
@@ -448,6 +461,8 @@ namespace AbyssalLauncher
                 else if (old != null && !Same(old.Id, m.Id) && Clash(m, old) != null) pick.Note = L.T("会换掉 {0}：它们都要用 {1}，只能装一个", old.Name, Clash(m, old));
                 else if (old != null)
                     pick.Note = (pick.There = IsThere(m)) ? L.T("和已装的相同") : have == "" || brings == "" || have == brings ? L.T("替换已装的版本") : L.T(IsOlder(brings, have) ? "从 v{0} 退回更旧的 v{1}" : "从 v{0} 换成 v{1}", have, brings);
+                if (pick.Take && Needless(m, old) != null) pick.Leave(Needless(m, old));
+                if (careful && pick.Take && pick.New && Known.Of("lasting").Any(l => Same(l[1], m.Id))) { pick.Lasting = true; pick.Leave(L.T("会永久改动存档")); }
                 picks.Add(pick);
             }
             var hasBase = HasBaseMod() || BringsBaseMod(p);
@@ -455,7 +470,11 @@ namespace AbyssalLauncher
                 foreach (var b in picks.SkipWhile(x => x != a).Skip(1))
                 {
                     if (!a.Take || !b.Take) continue;
-                    if (Same(a.Mod.Id, b.Mod.Id)) b.Leave(L.T("同一个模组的另一种版本，只能选一个"));
+                    if (Same(a.Mod.Id, b.Mod.Id))
+                    {
+                        if (IsOlder(a.Mod.Given, b.Mod.Given)) a.Leave(L.T("比 v{0} 旧，只能选一个", b.Mod.Given));
+                        else b.Leave(IsOlder(b.Mod.Given, a.Mod.Given) ? L.T("比 v{0} 旧，只能选一个", a.Mod.Given) : L.T("同一个模组的另一种版本，只能选一个"));
+                    }
                     else if (Clash(a.Mod, b.Mod) != null) b.Leave(L.T("和 {0} 都要用 {1}，只能装一个", a.Mod.Name, Clash(a.Mod, b.Mod)));
                     else if (Check.SameMod(a.Mod.Parts.Select(x => x.Id), a.Mod.Meta, b.Mod.Parts.Select(x => x.Id), b.Mod.Meta))
                     {
@@ -473,7 +492,7 @@ namespace AbyssalLauncher
             var all = Mods();
             var lacking = Missing(p, only);
             foreach (var m in p.Mods.Where(m => only == null || m == only))
-                lacking.AddRange(Check.Needs(m.Meta, KindOf(m.Id) == Kind.BaseMod).Where(n => !Same(n, "UE4SS") && !(n == "BaseMod" && (HasBaseMod() || BringsBaseMod(p)))
+                lacking.AddRange(Check.Needs(m.Meta, KindOf(m.Id) == Kind.BaseMod).Where(n => !Same(n, "UE4SS") && !Same(n, Workshop.Loader) && !(n == "BaseMod" && (HasBaseMod() || BringsBaseMod(p)))
                     && !all.Any(o => Check.Called(n, o.Meta, o.Parts)) && !p.Mods.Any(o => Check.Called(n, o.Meta, o.Parts.Select(x => x.Id)))));
             if (p.Mods.Any(m => (only == null || m == only) && m.Parts.Any(x => KindOf(x.Id) == Kind.Plugin)) && !HasPluginLoader() && !HasLoader(p)) lacking.Add(AsiLoader);
             // one of the mods takes the place of the loader, and that one works under no other name
@@ -498,6 +517,7 @@ namespace AbyssalLauncher
                 var all = Mods();
                 var old = Replaces(m, all);
                 var note = new Note { Title = m.Title, Version = m.Version, Json = m.Json, Icon = m.Icon };
+                if (m.Item != null) { note.Item = m.Item.Id; note.ItemTime = m.Item.Time; note.Started.AddRange(m.Started); }
                 // one that is off goes to the backup as a whole, as its files get other names now
                 if (old != null) foreach (var part in old.Parts.Where(o => KindOf(o) != Kind.Ue4ss && !IsOn(o, old.Note)))
                     foreach (var f in FilesOf(part, old.Note)) Keep(Now(f));
@@ -514,7 +534,8 @@ namespace AbyssalLauncher
                     if (old.Note != null) old.Note.Delete();
                 }
                 foreach (var o in all.Where(o => o != old && o.Note != null && o.Parts.All(x => KindOf(x) == Kind.Loader || note.Parts.Contains(x, StringComparer.OrdinalIgnoreCase)))) o.Note.Delete(); // it is a part of this mod now
-                if (m.Parts.Count > 1 || !Payload.Has(m.Id) && (m.Title != "" || m.Version != "" || m.Json != null || m.Icon != null || note.Files.Count > 0 || note.Given.Count > 0)) note.Save();
+                if (m.Wrapper != "" && Directory.Exists(FolderOf(m.Wrapper))) Remove(m.Wrapper); // it would put its own copies in place again at every start
+                if (m.Item != null || m.Parts.Count > 1 || !Payload.Has(m.Id) && (m.Title != "" || m.Version != "" || m.Json != null || m.Icon != null || note.Files.Count > 0 || note.Given.Count > 0)) note.Save();
                 names.Add(m.Name);
             }
             if (p.Loader != null && p.Mods.Count == 0 || p.Parts.Any(x => KindOf(x.Id) == Kind.Plugin) || loader != null && Named(Plugins, SearchOption.TopDirectoryOnly, ".asi").Any()) PutLoader(p, room, skipped ?? new List<string>());
@@ -522,6 +543,7 @@ namespace AbyssalLauncher
             var installed = Mods().Where(m => p.Mods.Any(n => Same(n.Id, m.Id))).ToList();
             var done = installed.Any(NeedsUe4ss) || p.Mods.Count == 0 && itsUe4ss ? Prepare(null) : new List<string>(); // before switching them on, as it may bring mods.txt
             foreach (var m in installed) Switch(m, true);
+            Guard();
             Point();
             var twice = Mods().Where(o => IsOn(o) && !installed.Any(m => Same(m.Id, o.Id)) && installed.Any(m => Check.SameMod(m.Parts, m.Meta, o.Parts, o.Meta))).ToList();
             foreach (var o in twice) { Switch(o, false); done.Add(L.T("已停用{0}，它是同一个模组的另一种版本", o.Name)); }

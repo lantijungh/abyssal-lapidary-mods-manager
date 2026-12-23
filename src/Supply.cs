@@ -31,10 +31,9 @@ namespace AbyssalLauncher
         {
             var beside = from.Select(p => Path.GetDirectoryName(Path.GetFullPath(p).TrimEnd('\\')));
             var given = Environment.GetEnvironmentVariable("ABYSSAL_LAUNCHER_PLACES");
-            var steamapps = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(e.Root).TrimEnd('\\')) ?? "");
             var usual = !string.IsNullOrEmpty(given) ? given.Split(';') : !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ABYSSAL_LAUNCHER_DATA")) ? new string[0]
-                : new[] { Downloads(), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), string.IsNullOrEmpty(steamapps) ? null : Path.Combine(steamapps, "workshop", "content", App.SteamAppId) };
-            return beside.Concat(usual).Where(d => !string.IsNullOrEmpty(d) && Directory.Exists(d)).Select(d => Path.GetFullPath(d).TrimEnd('\\')).Distinct(StringComparer.OrdinalIgnoreCase);
+                : new[] { Downloads(), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) };
+            return beside.Concat(usual).Concat(new[] { Workshop.Folder(e.Root) }).Where(d => !string.IsNullOrEmpty(d) && Directory.Exists(d)).Select(d => Path.GetFullPath(d).TrimEnd('\\')).Distinct(StringComparer.OrdinalIgnoreCase);
         }
 
         static List<FileSystemInfo> In(string dir)
@@ -117,6 +116,6 @@ namespace AbyssalLauncher
         }
 
         // The folder a package was found in, as the player knows it.
-        public static string Where(string path) { return Path.GetFileName(Path.GetDirectoryName(path)); }
+        public static string Where(string path) { return Workshop.Of(path) != null || Workshop.Of(Path.GetDirectoryName(path)) != null ? L.T("创意工坊") : Path.GetFileName(Path.GetDirectoryName(path)); }
     }
 }

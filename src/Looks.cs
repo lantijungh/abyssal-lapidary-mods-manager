@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -81,6 +82,7 @@ namespace AbyssalLauncher
         public string Version { get; set; }
         public string Author { get; set; }
         public string About { get; set; }
+        public string Short { get { return Regex.Replace(About, @"\s+", " "); } } // in one line, for the row
         public string State { get; set; }
         public string Kinds { get; set; }      // Lua + C++, pak and so on
         public Brush Color { get; set; }
