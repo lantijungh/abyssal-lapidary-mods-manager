@@ -41,6 +41,8 @@ page OreMarks workshop https://steamcommunity.com/sharedfiles/filedetails/?id=38
 page OreMarks github https://github.com/lantijungh/abyssal-lapidary-mods
 page JewelryLock workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3862526695
 page JewelryLock github https://github.com/lantijungh/abyssal-lapidary-mods
+page Gramophone workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3862564004
+page Gramophone github https://github.com/lantijungh/abyssal-lapidary-mods
 get Ultimate-ASI-Loader https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest
 name StorageArranger - 更好的整理
 was StorageArranger - 智能整理
@@ -162,6 +164,7 @@ item 3860996316 FacetPlanner 刻面估价
 item 3861979150 SortAnimation 整理动画
 item 3862146615 OreMarks 矿石标记
 item 3862526695 JewelryLock 首饰上锁
+item 3862564004 Gramophone 留声机
 item 3856570885 GCMCHelper 酸液不伤矿
 about WorkshopLoader - 工坊 Mod 框架，直接运行创意工坊里的模组
 item 3856670940 WorkshopLoader WorkshopLoader
