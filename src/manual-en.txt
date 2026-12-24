@@ -296,8 +296,8 @@ v2.7.0   "Log" opens the mod logs of the last five runs, for you or for the auth
          The window is quicker when you have many mods.
          Fixed: the manager could fail to open while Steam or an antivirus program was using a file. On a full disk its
          window could refuse to close, and your choices could get lost.
-v2.6.1   The manager knows Stonewhisper and Commission Reward Boost and describes them in your language.
-         When you uninstall Commission Reward Boost, you are told first that commissions with a raised reward keep it.
+v2.6.1   The manager knows more mods. If the author has not described a mod in your language, it uses its own words.
+         Some mods leave something behind in the game when you uninstall them. Now you are told first.
          The line that says when a mod will be updated is shorter, so that more of the description fits behind it.
 v2.6.0   There is a button beside the state of UE4SS at the top of the window. One click downloads UE4SS from GitHub
          (8.4 MB) and installs it, even before you have any mods. If the download fails, or if you click "Skip", the copy
