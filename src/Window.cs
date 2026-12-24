@@ -32,6 +32,7 @@ namespace AbyssalLauncher
         public List<KeyRow> Keys = new List<KeyRow>();
         public List<Finding> Findings;            // null: could not be checked
         public List<Held> Shop = new List<Held>(); // the mods in the items of the Workshop
+        public List<Mod> Dropped = new List<Mod>(); // installed mods from items that the player no longer subscribes to
     }
 
     // The window and what it shows. What the player can do in it is in Actions.cs.
@@ -103,6 +104,8 @@ namespace AbyssalLauncher
             Click("detailOpen", () => OpenFolder(Selected));
             Click("detailSettings", () => Edit(Selected.Settings));
             Click("detailHome", () => Open(Selected.Home));
+            Click("detailKeys", () => { var id = selected; Do(() => ChangeKeys(id)); });
+            Get<UIElement>("askKeys").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((s, e) => { var k = ((FrameworkElement)e.OriginalSource).DataContext as KeyEdit; foreach (var o in edited) o.Wait(o == k && !o.Waits); }));
             Click("detailShare", () => { var id = selected; Do(() => ShareMod(id), false); });
             Click("browse", Browse);
             Click("openGame", () => Open(engine.Root));
@@ -141,7 +144,7 @@ namespace AbyssalLauncher
             list.LostMouseCapture += (s, e) => Release();
             search.TextChanged += (s, e) => Filter();
             Get<ScrollViewer>("scroll").SizeChanged += (s, e) => Invite();
-            Window.PreviewKeyDown += (s, e) => e.Handled = Pressed(e.Key == Key.System ? e.SystemKey : e.Key, Keyboard.Modifiers, Keyboard.FocusedElement is TextBox);
+            Window.PreviewKeyDown += (s, e) => e.Handled = Pressed(e.Key == Key.System ? e.SystemKey : e.Key == Key.ImeProcessed && !(Keyboard.FocusedElement is TextBox) ? e.ImeProcessedKey : e.Key, Keyboard.Modifiers, Keyboard.FocusedElement is TextBox);
 
             DragEventHandler over = (s, e) =>
             {
@@ -306,6 +309,7 @@ namespace AbyssalLauncher
 
             if (shopping) f.Shop = e.Shop();
             var mods = e.Mods();
+            if (shopping) f.Dropped = e.Dropped(mods, f.Shop);
             foreach (var m in mods) f.Cards.Add(CardOf(e, m, f.Findings ?? new List<Finding>(), f.Shop.FirstOrDefault(h => h.State == Fresh.Update && h.Old != null && h.Old.Id == m.Id)));
             var n = 0;
             foreach (var c in f.Cards.Where(c => c.Movable && c.On)) c.Order = (++n).ToString();
@@ -320,7 +324,9 @@ namespace AbyssalLauncher
             foreach (var c in f.Cards.Where(c => c.Installed && c.On))
             {
                 var uses = Check.Uses(e, c.Mod);
-                f.Keys.AddRange(uses.Count > 0 ? uses.Select(l => new KeyRow { Key = Check.Shown(l.Key), Text = T(l.Value) }) : c.Keys.Take(3).Select(k => new KeyRow { Key = k, Text = c.Name }));
+                var labels = e.ChoicesOf(c.Mod).Where(k => k.What != "").Take(4).ToList();
+                f.Keys.AddRange(uses.Count > 0 ? uses.Select(l => new KeyRow { Key = Check.Shown(l.Key), Text = T(l.Value) }) : labels.Count > 0 ? labels.Select(k => new KeyRow { Key = Check.Shown(k.Now), Text = c.Name + " · " + k.What })
+                    : c.Keys.Take(3).Select(k => new KeyRow { Key = k, Text = c.Name }));
             }
             return f;
         }
@@ -342,6 +348,7 @@ namespace AbyssalLauncher
             c.Places = Engine.PlacesOf(m);
             c.Problems = findings.Where(x => c.On && x.Mods.Contains(m.Id)).Select(Brief).ToList();
             c.Settings = e.SettingsOf(m);
+            c.Rebind = e.ChoicesOf(m).Count > 0;
             c.Home = m.Meta.Home != "" ? m.Meta.Home : item != "" ? Workshop.Page(item) : null;
             c.Picture = e.IconOf(m);
 
@@ -439,7 +446,7 @@ namespace AbyssalLauncher
             int on = cards.Count(c => c.On && c.Installed), all = cards.Count(c => c.Installed);
             Get<TextBlock>("modFact").Text = !found ? T("模组") : all > 0 ? T("已启用 {0} 个，共 {1} 个", on, all) : T("还没有安装模组");
 
-            foreach (var b in new[] { "play", "install", "import", "importHere", "usual" }) Get<Button>(b).IsEnabled = Free;
+            foreach (var b in new[] { "play", "install", "import", "importHere", "usual", "detailKeys" }) Get<Button>(b).IsEnabled = Free;
             Visible("usual", !facts.Usual);
             var paused = Paused();
             Get<TextBlock>("pauseText").Text = cards.Any(c => c.On) || paused.Count == 0 ? T("全部停用") : T("恢复停用的 {0} 个", paused.Count);
@@ -550,6 +557,7 @@ namespace AbyssalLauncher
             Visible("detailHome", c.Home != null);
             Get<Button>("detailHome").ToolTip = c.Home;
             Visible("detailShare", c.Installed && !c.BuiltIn);
+            Visible("detailKeys", c.Rebind);
         }
 
         // ---- the check ----
@@ -562,9 +570,12 @@ namespace AbyssalLauncher
             if (f.Lacking.Count > 0) Add(r, T("帮我找 {0}", L.List(f.Lacking)), () => Fetch(f.Lacking));
             foreach (var l in Known.Of("get").Where(l => f.Lacking.Contains(l[1], StringComparer.OrdinalIgnoreCase))) Add(r, T("打开下载页"), () => { openPage(l[2]); return Task.FromResult(0); }, false);
             foreach (var id in f.Enable) Add(r, T("启用{0}", NameOf(id)), () => Switch(id, true));
+            foreach (var c in f.Change)
+                if (f.To.ContainsKey(c.Mod)) Add(r, T("{0}改用 {1}", NameOf(c.Mod), Check.Shown(c.With(f.To[c.Mod]))), () => { var eng = engine; return Work("正在更改…", () => { eng.SetKey(c, f.To[c.Mod]); return Done(T("{0}的按键从 {1} 换成了 {2}", NameOf(c.Mod), Check.Shown(c.Now), Check.Shown(c.With(f.To[c.Mod])))); }, ""); });
+                else Add(r, T("更改{0}的按键…", NameOf(c.Mod)), () => ChangeKeys(c.Mod));
             if (f.Serious) foreach (var id in f.Mods.Where(id => !Engine.IsBuiltIn(id))) Add(r, T("停用{0}", NameOf(id)), () => Switch(id, false));
-            foreach (var c in f.Change) Add(r, T("改{0}的按键", c.Key), () => { Edit(c.Value); return Task.FromResult(0); }, false);
             if (f.Again != null) Add(r, T("重新导入"), () => Fetch(new List<string> { f.Again }));
+            if (f.Astray) Add(r, T("放到正确的位置"), () => { var eng = engine; return Work("正在处理…", () => Done(T("{0} 已放到正确的位置", L.List(eng.PutRight()))), ""); });
             if (f.Twice) Add(r, T("只运行管理器装的"), () => { var eng = engine; return Work("正在处理…", () => { eng.Guard(); return Done(T("WorkshopLoader 不会再运行它们")); }, ""); });
             if (f.Crash != null)
             {
@@ -593,10 +604,12 @@ namespace AbyssalLauncher
             Visible("hunt", hunt == null && on > 0);
             Get<Button>("hunt").IsEnabled = Free;
             Get<TextBlock>("checkTitle").Text = hunt != null ? T("逐步排查") : failed ? T("没有检查成功") : bad > 0 ? T(bad == 1 ? "有 1 个问题" : "有 {0} 个问题", bad) : T("没有发现冲突");
-            var hidden = cards.Where(c => c.On && c.Installed && Check.Hides(engine, c.Mod)).Select(c => c.Name).ToList();
+            var hides = cards.Where(c => c.On && c.Installed && Check.Hides(engine, c.Mod)).ToList();
+            List<string> hidden = hides.Where(c => c.Keys.Count == 0).Select(c => c.Name).ToList(), partly = hides.Where(c => c.Keys.Count > 0).Select(c => c.Name).ToList(); // a script tells some of its keys, a dll does not
             Visible("checkNote", hunt == null || !hunt.Over);
             Get<TextBlock>("checkNote").Text = hunt != null ? T("排查时先不要导入模组，也不要自己开关它们。") : (failed ? T("有文件正在被别的程序使用。请过一会儿再打开管理器。") : T("检查了 {0} 个启用的模组：按键、改动的游戏功能和文件、重复安装、缺少的前置、和 UE4SS 是否匹配，还有上次运行的日志和闪退记录。", on))
-                + (hidden.Count > 0 ? "\n" + T("{0} 的代码在 dll 里，查不到它用哪些按键。", L.List(hidden)) : "");
+                + (hidden.Count > 0 ? "\n" + T("{0} 的代码在 dll 里，查不到它用哪些按键。", L.List(hidden)) : "")
+                + (partly.Count > 0 ? "\n" + T("{0} 有一部分代码在 dll 里，可能还有查不到的按键。", L.List(partly)) : "");
             Get<ItemsControl>("findings").ItemsSource = hunt != null ? new List<Row> { HuntRow() } : all.Select(RowOf).ToList();
             if (!able) Panel(false);
         }
@@ -653,7 +666,7 @@ namespace AbyssalLauncher
         Task<int> Ask(Question q)
         {
             Get<TextBlock>("askTitle").Text = q.Title;
-            foreach (var part in new Dictionary<string, System.Collections.ICollection> { { "askMods", q.Mods }, { "askText", q.Text }, { "askForm", q.Form }, { "askTicks", q.Ticks } })
+            foreach (var part in new Dictionary<string, System.Collections.ICollection> { { "askMods", q.Mods }, { "askText", q.Text }, { "askForm", q.Form }, { "askTicks", q.Ticks }, { "askKeys", q.Keys } })
             {
                 Get<ItemsControl>(part.Key).ItemsSource = part.Value;
                 Visible(part.Key, part.Value.Count > 0);
@@ -667,8 +680,10 @@ namespace AbyssalLauncher
                 b.Click += (s, e) => Answer(n);
                 row.Children.Add(b);
             }
-            Action able = () => ((Button)row.Children[0]).IsEnabled = q.Mods.Count == 0 || q.Mods.Any(o => o.Take);
+            Action able = () => ((Button)row.Children[0]).IsEnabled = (q.Mods.Count == 0 || q.Mods.Any(o => o.Take)) && (q.Keys.Count == 0 || q.Keys.Any(k => k.New != null));
             foreach (var o in q.Mods) o.PropertyChanged += (s, e) => able();
+            foreach (var k in q.Keys) k.PropertyChanged += (s, e) => able();
+            edited = q.Keys;
             able();
             Get<ScrollViewer>("askScroll").ScrollToTop();
             Visible("veil", true);

@@ -14,6 +14,7 @@ namespace AbyssalLauncher
     {
         public string Folder, Said;    // the folder of the mod; what is wrong, without the path of the script
         public bool Cut, Load;         // Lua has left out the beginning of the name; the mod did not start because of it
+        public bool Based;             // BaseMod tells it, and calls the mod by the id in its mod.json
         public int Count = 1;
     }
 
@@ -31,12 +32,17 @@ namespace AbyssalLauncher
             start = new Regex(@"^(?:Starting (?:Lua|C\+\+) mod '(.+)'|Mod '(.+)' has enabled[.]txt, starting mod[.])"), off = new Regex(@"^Mod '(.+)' disabled in mods[.]txt"),
             dll = new Regex(@"^(?:Failed to load dll <.*> for mod (?<mod>.+?), (?:error|because): (?<said>.*)|Failed to load C\+\+ mod (?<mod>.+?), dlls folder must|Failed to find exported mod lifecycle functions for mod (?<mod>.+))"),
             load = new Regex(@"^(?:Error (?:loading|executing) script|Exception in load_and_execute_script|Exception during mod (?:startup|preparation)): (.*)"),
-            main = new Regex(@"^(?:Failed to execute main script: |Main script 'main[.]lua' not found).*[\\/]([^\\/]+)[\\/]Scripts\b"), fatal = new Regex(@"^(?:Fatal Error: (.*)|(PS scan timed out.*))");
+            main = new Regex(@"^(?:Failed to execute main script: |Main script 'main[.]lua' not found).*[\\/]([^\\/]+)[\\/]Scripts\b"), fatal = new Regex(@"^(?:Fatal Error: (.*)|(PS scan timed out.*))"),
+            based = new Regex(@"^\[Lua\] \[BaseMod\]\[(?:(?<load>ERROR)\] \[(?<mod>[^\]]+)\] (?:.*? load failed: |.*? — (?:(?:error|missing_dependency|cycle): )?)?|WARN\] \[(?<mod>[^\]]+)\] errors: (?:gameVersion_mismatch: [^;]*; )?(?=patch_))(?<said>.*)$"),
+            path = new Regex(@"(?:[A-Za-z]:(?=[\\/])|[.]{3})[^:""'\r\n]*[\\/]|[^:""'\s]*[\\/](?=[^\\/:""'\s]+[.]lua\b)"),
+            elsewhere = new Regex("^(?:missing_dependency|unavailable_dependency|duplicate_id)"), // the check finds these in the mods as they are now
+            next = new Regex(@"(?!^)(?=\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d[.]\d+\] )");
 
         public static RunLog Read(TextReader text)
         {
             var log = new RunLog();
-            for (string line; (line = text.ReadLine()) != null; )
+            for (string all; (all = text.ReadLine()) != null; )
+            foreach (var line in all.IndexOf("[20", Math.Min(1, all.Length), StringComparison.Ordinal) > 0 ? next.Split(all) : new[] { all }) // UE4SS does not end the line after what a mod prints
             {
                 var m = time.Match(line);
                 if (!m.Success) continue; // where in the script an error came from
@@ -50,7 +56,11 @@ namespace AbyssalLauncher
         void Take(string text)
         {
             Match m;
-            if (text.StartsWith("[Lua] ", StringComparison.Ordinal)) return; // a mod speaks for itself
+            if (text.StartsWith("[Lua] ", StringComparison.Ordinal)) // a mod speaks for itself, and BaseMod for those that it starts
+            {
+                if ((m = based.Match(text)).Success && !elsewhere.IsMatch(m.Groups["said"].Value)) Add(m.Groups["mod"].Value, path.Replace(m.Groups["said"].Value, ""), m.Groups["load"].Success, true);
+                return;
+            }
             if (text == "Event loop start") Began = true;
             else if (text == "Event loop end") Ended = true;
             else if ((m = start.Match(text)).Success) Seen.Add(now = m.Groups[1].Value + m.Groups[2].Value);
@@ -67,14 +77,14 @@ namespace AbyssalLauncher
             if (m.Success) Add(m.Groups[1].Value, m.Groups[2].Value, atStart);
             return m.Success;
         }
-        void Add(string folder, string said, bool atStart)
+        void Add(string folder, string said, bool atStart, bool byBaseMod = false)
         {
             folder = folder.Trim();
             var cut = folder.StartsWith("...", StringComparison.Ordinal);
             if (cut) folder = folder.Substring(3);
             if (folder == "") return;
             var same = Faults.FirstOrDefault(f => f.Load == atStart && App.Same(f.Folder, folder));
-            if (same == null) Faults.Add(new Fault { Folder = folder, Said = said, Cut = cut, Load = atStart }); else same.Count++;
+            if (same == null) Faults.Add(new Fault { Folder = folder, Said = said, Cut = cut, Load = atStart, Based = byBaseMod }); else same.Count++;
         }
     }
 
@@ -222,7 +232,7 @@ namespace AbyssalLauncher
             {
                 if (log.Fatal != null && on.Any(e.NeedsUe4ss)) found.Add(new Finding { Title = L.T("UE4SS 上次没有启动成功"), Said = log.Fatal,
                     Text = L.T("所以需要它的模组都不会起作用。这种情况常见于游戏更新以后：管理器带的 UE4SS 还不认识新版本。看看管理器有没有新版本；想先玩，就停用全部模组。") });
-                foreach (var g in log.Faults.Select(f => new { Fault = f, Mod = Owner(f, on) }).Where(f => f.Mod != null && !e.ChangedSince(f.Mod, log.To)).GroupBy(f => f.Mod))
+                foreach (var g in log.Faults.Select(f => new { Fault = f, Mod = Owner(e, f, on) }).Where(f => f.Mod != null && !e.ChangedSince(f.Mod, log.To)).GroupBy(f => f.Mod))
                 {
                     var worst = g.OrderBy(f => f.Fault.Load ? 0 : 1).First().Fault;
                     var name = Check.Name(g.Key);
@@ -234,7 +244,7 @@ namespace AbyssalLauncher
                 }
                 // UE4SS names each mod that it finds
                 if (log.Began && log.Fatal == null)
-                    foreach (var m in on.Where(m => Engine.KindOf(m.Id) == Kind.Ue4ss && e.CanStart(m.Id) && !log.Seen.Contains(Engine.Stem(m.Id)) && !log.Seen.Contains(m.Id) && !log.Faults.Any(f => Owner(f, on) == m) && !e.ChangedSince(m, log.From)))
+                    foreach (var m in on.Where(m => Engine.KindOf(m.Id) == Kind.Ue4ss && e.CanStart(m.Id) && !log.Seen.Contains(Engine.Stem(m.Id)) && !log.Seen.Contains(m.Id) && !log.Faults.Any(f => Owner(e, f, on) == m) && !e.ChangedSince(m, log.From)))
                         found.Add(new Finding { Title = L.T("上次启动时没有加载 {0}", Check.Name(m)), Text = L.T("UE4SS 的日志里没有它的名字。先停用再启用一次，还不行就重新导入。"), Mods = { m.Id }, Again = m.Id, Notes = { { m.Id, L.T("上次没有加载") } } });
             }
             if (!running) Crashed(e, every, log, found);
@@ -280,15 +290,15 @@ namespace AbyssalLauncher
         }
         static string Mark(RunLog log) { return "log-" + log.From.ToString("yyyyMMddHHmmss"); }
 
-        static Mod Owner(Fault f, List<Mod> mods)
+        static Mod Owner(Engine e, Fault f, List<Mod> mods)
         {
             Func<string, bool> its = n => f.Cut ? n.EndsWith(f.Folder, StringComparison.OrdinalIgnoreCase) : App.Same(n, f.Folder) || App.Same(Engine.Stem(n), f.Folder);
-            var fit = mods.Where(m => m.Parts.Any(p => (Engine.KindOf(p) == Kind.Ue4ss || Engine.KindOf(p) == Kind.BaseMod) && its(Engine.Bare(p)))).ToList();
+            var fit = mods.Where(m => m.Parts.Any(p => f.Based ? Engine.KindOf(p) == Kind.BaseMod && (e.IdInGame(p) == f.Folder || App.Same(Engine.Bare(p), f.Folder)) : (Engine.KindOf(p) == Kind.Ue4ss || Engine.KindOf(p) == Kind.BaseMod) && its(Engine.Bare(p)))).ToList();
             return fit.Count == 1 ? fit[0] : null;
         }
 
         // Can the script itself not be read?
-        static bool Broken(string said) { return said == "" || Regex.IsMatch(said, @"\b(near|expected|malformed|unfinished|truncated|bad binary format)\b") && !said.Contains("bad argument"); }
+        static bool Broken(string said) { return said == "" || Regex.IsMatch(said, "^(?:invalid_|missing_manifest|missing_entry|entry_load_error)") || Regex.IsMatch(said, @"\b(near|expected|malformed|unfinished|truncated|bad binary format)\b") && !said.Contains("bad argument"); }
 
         // The usual errors for somebody who does not write mods.
         static string Plain(string said)
@@ -297,7 +307,8 @@ namespace AbyssalLauncher
             if (m.Success) return L.T("它需要的 {0} 没有装。看看它的下载页面要求什么，把那个压缩包也导入。", m.Groups[1].Value);
             if (Broken(said)) return L.T("它的脚本读不出来，可能下载时坏了。重新下载，再导入一次。");
             if (Regex.IsMatch(said, @"attempt to |nil value|UObject|UFunction|bad argument")) return L.T("它要用的东西在游戏里没有找到，多半是还没有适配现在的游戏版本。看看作者有没有更新。");
-            if (!said.Contains(": ") || said.Contains("0x")) return L.T("它的 dll 加载不了，可能缺少别的前置，也可能不支持现在的 UE4SS。看看它的下载页面要求什么。");
+            // what BaseMod says begins with a word of its own: entry_runtime_error
+            if (!Regex.IsMatch(said, "^[a-z]+(?:_[a-z]+)+") && (!said.Contains(": ") || said.Contains("0x"))) return L.T("它的 dll 加载不了，可能缺少别的前置，也可能不支持现在的 UE4SS。看看它的下载页面要求什么。");
             return L.T("可以把这条告诉它的作者。");
         }
     }
@@ -327,10 +338,10 @@ namespace AbyssalLauncher
         {
             var row = new List<string>();
             var left = mods.ToList();
-            Func<Mod, Mod, bool> needs = (m, o) => o != m && (Check.Needs(m).Any(n => Check.Called(n, o.Meta, o.Parts)) || m.Has(Kind.BaseMod) && o.Parts.Any(Engine.IsBaseMod));
+
             while (left.Count > 0)
             {
-                var m = left.FirstOrDefault(x => !left.Any(o => needs(x, o))) ?? left[0];
+                var m = left.FirstOrDefault(x => !left.Any(o => o != x && Check.NeedsIt(x, o))) ?? left[0];
                 row.Add(m.Id);
                 left.Remove(m);
             }

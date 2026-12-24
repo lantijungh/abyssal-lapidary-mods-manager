@@ -14,8 +14,8 @@ using System.Windows;
 [assembly: AssemblyCompany(AbyssalLauncher.Signature.Partner + " × " + AbyssalLauncher.Signature.Author)]
 [assembly: AssemblyCopyright("© 2026 " + AbyssalLauncher.Signature.Partner + ", " + AbyssalLauncher.Signature.Author)]
 [assembly: AssemblyDescription("Installs, updates and manages mods for Abyssal Lapidary and starts the game")]
-[assembly: AssemblyVersion("2.4.1.0")]
-[assembly: AssemblyFileVersion("2.4.1.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyFileVersion("2.5.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 namespace AbyssalLauncher
@@ -173,6 +173,7 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
             var e = new Engine(root);
             var shop = cmd == "/workshop" ? e.Shop() : new List<Held>();
             foreach (var h in shop) Console.WriteLine(h.Item.Id + " " + (h.Mod == null ? h.Item.Title + ": " + h.Why : h.Mod.Name + (h.Mod.Given == "" ? "" : " v" + h.Mod.Given) + ": " + h.State + (h.Item.Waiting ? ", Steam has a newer version to download" : "")));
+            if (cmd == "/workshop") foreach (var m in e.Dropped(e.Mods(), shop)) Console.WriteLine(m.Note.Item + " " + m.Name + ": no longer subscribed to, but still installed");
             if (cmd == "/workshop" && !flags.Contains("/import")) return 0;
             if (cmd != "/status" && cmd != "/check")
             {

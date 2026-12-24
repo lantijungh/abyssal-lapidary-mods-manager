@@ -135,7 +135,7 @@ If you have changed a file of the last kind as well, the new one is put in place
 
 The manager reads the files without running them and finds:
 
-- Keys: `RegisterKeyBind(Key.F9, { ModifierKey.CONTROL }, …)`, also through functions and tables of your own and with key names in a config file. If players can change a key, keep it in one of the `settings` files in a line such as `key_sort=F7`, and use the same name `key_sort` in your script. The manager then knows the key the player has chosen, and opens the file for them when another mod uses it too.
+- Keys: `RegisterKeyBind(Key.F9, { ModifierKey.CONTROL }, …)`, also through functions and tables of your own and with key names in a config file. If players can change a key, keep it in one of the `settings` files in a line such as `key_sort=F7`, and use the same name in your script with the usual key: `local options = { key_sort = "F7" }`, then `RegisterKeyBind(Key[options.key_sort], …)` after reading the file. The manager then knows which key the player has chosen, shows **Change…** beside the keys of your mod and writes the new key into this line, by the name it has in `Key`: `F9`, `A`, `ONE`. The rest of the file stays as it is. Players can choose F1 to F12, and also letters and digits if the usual key is one.
 - Changed functions of the game: `RegisterHook("/Script/GCMC.Something:Function", …)`
 - Libraries: `require("name")`. One that you only try with `pcall(require, "name")` counts as optional.
 - Files of the game that a pak replaces
@@ -305,7 +305,7 @@ BaseMod 的模组本来就有这个文件，管理器直接读取。写成 `name
 
 管理器只读取文件，不会运行它们。它能找到：
 
-- 按键：`RegisterKeyBind(Key.F9, { ModifierKey.CONTROL }, …)`，经过你自己的函数和表，或者在设置文件里写按键的名字，也能认出来。玩家能改按键的话，请写在 `settings` 里的文件中，例如一行 `key_sort=F7`，脚本里也用同一个名字 `key_sort`。这样管理器就知道玩家选了哪个键，和别的模组冲突时能直接打开这个文件
+- 按键：`RegisterKeyBind(Key.F9, { ModifierKey.CONTROL }, …)`，经过你自己的函数和表，或者在设置文件里写按键的名字，也能认出来。玩家能改按键的话，请写在 `settings` 里的文件中，例如一行 `key_sort=F7`，脚本里用同一个名字写上默认的键：`local options = { key_sort = "F7" }`，读完文件再 `RegisterKeyBind(Key[options.key_sort], …)`。这样管理器就知道玩家选了哪个键，会在你的模组的按键旁边显示“更改…”，把新键写进这一行，用的是 `Key` 里的名字，例如 `F9`、`A`、`ONE`，文件的其他内容不动。玩家可以选 F1 到 F12；默认的键是字母或数字时，也能选字母和数字
 - 改动的游戏功能：`RegisterHook("/Script/GCMC.Something:Function", …)`
 - 需要的库：`require("name")`。只用 `pcall(require, "name")` 试一下的库，不算必需
 - pak 替换了哪些游戏文件

@@ -54,6 +54,8 @@ namespace AbyssalLauncher
         bool Pressed(Key key, ModifierKeys with, bool typing)
         {
             var ctrl = with == ModifierKeys.Control;
+            var edit = asking == null ? null : edited.FirstOrDefault(k => k.Waits);
+            if (edit != null) { Catch(edit, key); return true; }
             if (key == Key.Escape)
             {
                 if (asking != null) Answer(-1); else if (IsOpen("checks")) Panel(false); else if (IsOpen("pages")) Pages(false); else if (IsOpen("shopPane")) ShopPane(false); else if (search.Text != "") search.Text = ""; else if (selected != null) Select(null); else if (IsOpen("plead")) RateLater(); else return false;
@@ -192,6 +194,50 @@ namespace AbyssalLauncher
         }
         void Ended(string text, Brush color) { starting = false; App.Log(text); Say(text, color); Moving(busy); }
 
+        // ---- other keys for a mod ----
+
+        List<KeyEdit> edited = new List<KeyEdit>(); // in the question that is open
+
+        async Task ChangeKeys(string id)
+        {
+            var eng = engine;
+            var q = new Question { Title = T("更改{0}的按键", NameOf(id)), Buttons = new[] { "保存", "取消" } };
+            await Task.Run(() =>
+            {
+                var all = eng.Mods();
+                var m = all.First(x => x.Id == id);
+                var on = Check.Active(eng, all);
+                var others = on.Where(o => o != m).Select(o => new { Name = Check.Name(o), Keys = Check.KeysOf(eng, o) }).ToList();
+                foreach (var c in eng.ChoicesOf(m))
+                {
+                    var use = Known.Of("use").FirstOrDefault(l => m.Parts.Contains(l[1]) && l[2] == c.Usual);
+                    var what = c.IsRow ? T("标签 {0}", c.At + 1) + (c.What == "" ? "" : "  " + c.What) : use != null ? T(use[3]) : c.Name;
+                    var choice = c;
+                    q.Keys.Add(new KeyEdit { Of = c, What = what, Others = key =>
+                    {
+                        var its = Check.With(eng, m, choice, Check.KeyOnly(key)).ToList();
+                        return L.List(others.Where(o => o.Keys.Overlaps(its)).Select(o => o.Name).Concat(q.Keys.Where(o => o.Of != choice && o.Will == key).Select(o => o.What)));
+                    } });
+                }
+                var free = q.Keys.Count == 0 ? new List<string>() : Check.Free(eng, all.Union(on), q.Keys[0].Of).OrderBy(k => k).ToList();
+                q.Text.Add(T("点一下要换的键，再按想用的新键。") + (free.Count == 0 ? "" : (L.English ? " " : "") + T("没有模组用的键：{0}。", L.List(free))));
+            });
+            foreach (var k in q.Keys) k.Tell();
+            if (q.Keys.Count == 1) q.Keys[0].Wait(true);
+            if (await Ask(q) != 0) return;
+            var to = q.Keys.Where(k => k.New != null).ToList();
+            await Work("正在更改…", () => { foreach (var k in to) eng.SetKey(k.Of, k.New); return Done(T("{0}的按键换好了：{1}", NameOf(id), string.Join(L.English ? ", " : "，", to.Select(k => Check.Shown(k.Of.Now) + " → " + Check.Shown(k.Will))))); }, "");
+        }
+        // The key that was pressed while a line waits for one.
+        void Catch(KeyEdit edit, Key key)
+        {
+            if (key == Key.Escape) { edit.Wait(false); return; }
+            if (new[] { Key.LeftCtrl, Key.RightCtrl, Key.LeftShift, Key.RightShift, Key.LeftAlt, Key.RightAlt, Key.LWin, Key.RWin }.Contains(key)) return;
+            int code = KeyInterop.VirtualKeyFromKey(key);
+            if (code >= 0x70 && code < 0x7C || edit.Of.Any && (code >= '0' && code <= '9' || code >= 'A' && code <= 'Z')) { edit.Take(Known.NameOf(code)); foreach (var k in edited) k.Tell(); }
+            else edit.Refuse();
+        }
+
         // ---- switching mods on and off ----
 
         async Task Switch(string id, bool on)
@@ -206,7 +252,7 @@ namespace AbyssalLauncher
             }
             if (!on && !await LeaveStacks(id, false)) return;
             var eng = engine;
-            await Work("正在更改…", () => { Turn(eng, id, on); return Done(T(on ? "已启用{0}" : "已停用{0}", NameOf(id))); }, "");
+            await Work("正在更改…", () => { Turn(eng, id, on); var m = on ? eng.Find(id) : null; if (m != null) eng.LetRun(m); return Done(T(on ? "已启用{0}" : "已停用{0}", NameOf(id))); }, "");
         }
         static void Turn(Engine e, string id, bool on)
         {
@@ -377,6 +423,7 @@ namespace AbyssalLauncher
             {
                 add("打开文件夹", true, () => OpenFolder(c));
                 if (c.Settings != null) add("打开设置文件", true, () => Edit(c.Settings));
+                if (c.Rebind) add("更改按键…", Free, () => Do(() => ChangeKeys(c.Id)));
                 if (c.Home != null) add("打开主页", true, () => Open(c.Home));
                 line();
             }

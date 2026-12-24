@@ -82,8 +82,9 @@ the rest:
   updates the mod first and then starts the game. Your settings stay. This only happens to mods that you have imported
   from the Workshop and that are enabled. If you would rather do it yourself, untick the box below the list and click
   "Update" when you want to.
-- If you no longer want a mod, uninstall it in the manager first, then unsubscribe on the Workshop. A mod that is in the
-  game already does not go away when you only unsubscribe.
+- If you no longer want a mod, just unsubscribe on the Workshop. That alone does not take it out of the game, so the next
+  time you open the manager, it asks whether to uninstall the mod. If you keep it, you are not asked again. This also lets
+  you keep a mod that its author has removed from the Workshop. Uninstalling moves your settings to the backup.
 - The game loads jewellery designs by itself. They need no import and are not in the list.
 - WorkshopLoader can stay. It runs the mods you have subscribed to by itself, and the manager makes sure that no mod runs
   twice and that it does not run those you have disabled. Only pak mods cannot be kept from it: it puts them back after
@@ -104,8 +105,11 @@ you can open it there.
 
 The switch         Enables or disables a mod at once and keeps its files
 Click a mod        Shows its description, version, author, keys, requirements and files on the left
-The "…" button     Open its folder, settings file or website, move it up or down, share it, uninstall it.
-                   A right click on the mod does the same.
+The "…" button     Open its folder, settings file or website, change its keys, move it up or down, share it,
+                   uninstall it. A right click on the mod does the same.
+Change a key       Click the mod, then "Change…" beside its keys, and press the key you want. You are told if another
+                   mod uses it already. Without "Change…" the keys are fixed in the code of the mod until its author
+                   makes them changeable.
 Search mods        Finds mods by name, author or description
 Disable all        Switches all mods off at once. Click again to get them back
 Back up saves      Copies your saves and does not change them
@@ -135,8 +139,7 @@ At the top the manager shows whether there is a problem with the enabled mods. C
 something can be repaired, there is a button for it, for example to install what is missing or to disable one of the
 mods. It looks for:
 
-- mods that use the same key. If a key is in the settings file of a mod, "Change the key of …" opens this file. Change it
-  there and save it
+- mods that use the same key. If a mod lets you change its key, one button gives it a key that no mod uses
 - a mod that is installed twice, and mods that do not go together
 - pak mods that replace the same files of the game
 - missing requirements, incomplete files, and C++ mods that do not fit the UE4SS that is there
@@ -268,6 +271,18 @@ Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. CHANGES
 
+v2.5.0   You can change the keys of mods in the manager: click the mod, then "Change…" beside its keys, and press the key
+         you want. If several mods use the same key, one click in the check gives one of them a key that no mod uses.
+         It works with the new versions of Much better smart auto-sort and Facet Planner, and with other mods that have
+         their keys in a settings file.
+         After you unsubscribe from a mod on the Workshop, the manager asks whether to uninstall it from the game as well.
+         If you keep it, you are not asked again.
+         The list "Workshop" says whether the installed version or the one on the Workshop is newer. A game that has just
+         closed no longer counts as running.
+         Mods for BaseMod go to the folder of BaseMod. Earlier versions could put them in the wrong place. One click in the
+         check moves them, with their settings.
+         The check also tells when BaseMod could not start a mod, or when a mod is switched off in the list in the game.
+         When many mods change the same functions of the game, the check sums them up in one hint.
 v2.4.1   When a mod is updated, the settings that you have changed stay, and so do the files that the mod has made itself.
          If the author has changed the same file, the manager tells you. Yours is in the backup then.
 v2.4.0   Mods that you have subscribed to on the Steam Workshop take one click: the manager asks when you open it, and

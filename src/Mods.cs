@@ -30,6 +30,15 @@ namespace AbyssalLauncher
     }
 
     // A mod of a package as it is offered to the player.
+    // A key of a mod that can be changed in a file: a line with its name such as key_sort=F7, or the left side of a line KEY=text.
+    class KeyChoice
+    {
+        public string Mod, File, Name = "", What = "", Usual, Now; // File: with its whole path. Usual, Now: as keys are shown
+        public bool Any;                       // takes letters and digits, too; else only F keys are offered
+        public bool IsRow; public int At;      // the line of a label, KEY=name, and which one it is; What: the name
+        public string With(string key) { return Now.Substring(0, Now.Length - Check.KeyOnly(Now).Length) + key; } // Ctrl+ stays
+    }
+
     class Pick
     {
         public NewMod Mod;
@@ -332,6 +341,90 @@ namespace AbyssalLauncher
             return Once("keys|" + file, new[] { new FileInfo(file) }, () => Meta.Text(Bytes(file)).Split('\n').Select(l => KeyLine.Match(l.TrimEnd('\r'))).Where(l => l.Success)
                 .Select(l => new { Name = l.Groups[1].Value, Key = Known.Chosen(l.Groups[2].Value) }).Where(l => l.Key != null).GroupBy(l => l.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.Last().Key, StringComparer.OrdinalIgnoreCase));
         }
+        // The keys of a mod that can be changed in a file, see known.txt for the last two ways.
+        public List<KeyChoice> ChoicesOf(Mod m)
+        {
+            var found = new List<KeyChoice>();
+            var lua = m.Parts.Where(p => KindOf(p) == Kind.Ue4ss || KindOf(p) == Kind.BaseMod).ToList();
+            foreach (var l in Known.Of("keyrow").Where(l => lua.Contains(l[1], StringComparer.OrdinalIgnoreCase)))
+            {
+                var file = PathOf(l[1]) + "\\" + l[2];
+                var names = NamesIn(PathOf(l[1]) + "\\" + l[3].Split(' ')[0].Replace('/', '\\'), l[3].Split(' ')[1]);
+                var rows = !File.Exists(file) ? new List<string[]>() : Once("keyrow|" + file, new[] { new FileInfo(file) }, () => Meta.Text(Bytes(file)).Split('\n').Select(x => KeyRowLine.Match(x.TrimEnd('\r'))).Where(x => x.Success).Select(x => new[] { x.Groups[1].Value, x.Groups[2].Value }).ToList());
+                for (int i = 0; i < Math.Max(names.Count, Math.Min(rows.Count, 9)); i++)
+                {
+                    string first = Known.Typed((i + 1).ToString()), name = i < rows.Count ? rows[i][1] : "";
+                    if (name == "" && i < names.Count) name = names[i];
+                    if (name == "" && names.Count > 0) continue;
+                    found.Add(new KeyChoice { Mod = m.Id, File = file, IsRow = true, At = i, Usual = first, Now = (i < rows.Count ? Known.Typed(rows[i][0]) : null) ?? first, What = name, Any = true });
+                }
+            }
+            var lines = KeyLines(m);
+            foreach (var part in lua)
+            {
+                var may = Known.Of("rebind").FirstOrDefault(l => Same(l[1], part));
+                foreach (var c in ScriptOf(part).Choices)
+                {
+                    string now;
+                    var ours = may != null && may[3].Split(' ').Contains(c.Key, StringComparer.OrdinalIgnoreCase);
+                    if (!lines.TryGetValue(c.Key, out now) && !ours) continue;
+                    var last = c.Value.Substring(c.Value.LastIndexOf('+', Math.Max(0, c.Value.Length - 2)) + 1);
+                    found.Add(new KeyChoice { Mod = m.Id, File = SettingsOf(m) ?? PathOf(part) + "\\" + may[2], Name = c.Key, Usual = c.Value, Now = now ?? c.Value, Any = ours || last.Length == 1 });
+                }
+            }
+            return found;
+        }
+        static readonly Regex KeyRowLine = new Regex(@"^[ \t]*([0-9A-Za-z]+)[ \t]*=[ \t]*(.*?)[ \t]*$", RegexOptions.Compiled);
+        // The names in a list of a script that has its texts by language: zh = { marks = { "...", "..." } }
+        List<string> NamesIn(string script, string list)
+        {
+            if (!File.Exists(script)) return new List<string>();
+            return Once("names|" + L.English + "|" + script, new[] { new FileInfo(script) }, () =>
+            {
+                var found = Regex.Match(Meta.Text(Bytes(script)), @"^\s*" + (L.English ? "en" : "zh") + @"\s*=\s*\{.*?\b" + list + @"\s*=\s*\{([^{}]*)\}", RegexOptions.Multiline | RegexOptions.Singleline);
+                return Regex.Matches(found.Groups[1].Value, "\"([^\"\\\\]*)\"").Cast<Match>().Select(x => x.Groups[1].Value).ToList();
+            });
+        }
+
+        // Puts another key into a line of a settings file. Everything else in it stays, byte for byte. name: as UE4SS calls the key
+        public void SetKey(KeyChoice c, string name)
+        {
+            var b = File.Exists(c.File) ? Bytes(c.File) : new byte[0];
+            var wide = b.Length > 1 && (b[0] == 0xFF && b[1] == 0xFE || b[0] == 0xFE && b[1] == 0xFF);
+            var code = !wide ? Encoding.GetEncoding(28591) : b[0] == 0xFF ? Encoding.Unicode : Encoding.BigEndianUnicode; // the first has one character for every byte, whatever it means
+            var text = code.GetString(b);
+            int at = -1, size = 0, rows = 0;
+            for (int i = text.StartsWith("\uFEFF", StringComparison.Ordinal) ? 1 : text.StartsWith("\u00EF\u00BB\u00BF", StringComparison.Ordinal) ? 3 : 0; i < text.Length; )
+            {
+                var end = text.IndexOf('\n', i);
+                if (end < 0) end = text.Length;
+                var l = (c.IsRow ? KeyRowLine : KeyLine).Match(text.Substring(i, end - i).TrimEnd('\r'));
+                if (l.Success && (c.IsRow ? rows++ == c.At : Same(l.Groups[1].Value, c.Name) && Known.Chosen(l.Groups[2].Value) != null))
+                {
+                    var g = l.Groups[c.IsRow ? 1 : 2];
+                    at = i + g.Index; size = g.Length; // the last one counts, as for the script that reads them
+                }
+                i = end + 1;
+            }
+            if (c.IsRow) name = Known.Key(name);
+            if (at >= 0)
+            {
+                var old = text.Substring(at, size);
+                var held = old.LastIndexOf('+') + 1; // Ctrl+ stays
+                while (held < old.Length && old[held] == ' ') held++;
+                var key = old.Substring(held);
+                if (key.Any(char.IsLetter) && key == key.ToLowerInvariant()) name = name.ToLowerInvariant();
+                text = text.Substring(0, at) + old.Substring(0, held) + name + text.Substring(at + size);
+            }
+            else
+            {
+                var nl = text == "" || text.Contains("\r\n") ? "\r\n" : "\n";
+                if (text != "" && !text.EndsWith("\n", StringComparison.Ordinal)) text += nl;
+                if (!c.IsRow) text += c.Name + "=" + name + nl;
+                else for (int i = rows; i <= c.At; i++) text += (i == c.At ? name : (i + 1).ToString()) + "=" + nl;
+            }
+            Write(c.File.Substring(Win64.Length).TrimStart('\\').Replace('\\', '/'), code.GetBytes(text));
+        }
         // A file in a folder; null when the name leads out of it or is none.
         static string InFolder(string dir, string name)
         {
@@ -378,6 +471,40 @@ namespace AbyssalLauncher
             }
         }
 
+        // BaseMod has a list of its mods in the main menu of the game, with switches of its own. It keeps them here, each under the id in the mod.json.
+        const string MenuFile = Base + "mod_states.json";
+        Dictionary<string, object> StatesInGame()
+        {
+            object mods = null;
+            try { var all = Has(MenuFile) ? Json.Read(Meta.Text(Bytes(Full(MenuFile)))) as Dictionary<string, object> : null; if (all != null) all.TryGetValue("mods", out mods); }
+            catch (FormatException) { } // BaseMod does not take such a file either
+            return mods as Dictionary<string, object> ?? new Dictionary<string, object>();
+        }
+        static string StateIn(object v) { var d = v as Dictionary<string, object>; if (d != null) d.TryGetValue("enabled", out v); return v as string; } // "true", "false" or anything else
+        Meta MetaInGame(string part)
+        {
+            var f = BaseMods + Bare(part) + "/mod.json";
+            return KindOf(part) == Kind.BaseMod && Has(f) ? Once("meta", f, b => new Meta(b)) : new Meta();
+        }
+        public string IdInGame(string part) { return MetaInGame(part).Id; }
+        public bool OffInGame(string part)
+        {
+            var meta = MetaInGame(part);
+            object v = null;
+            var said = meta.Id != "" && StatesInGame().TryGetValue(meta.Id, out v) ? StateIn(v) : null;
+            return said == "false" || said != "true" && meta.Off;
+        }
+        // The player wants it to run, so it is switched on there as well.
+        public void LetRun(Mod m)
+        {
+            foreach (var part in m.Parts.Where(OffInGame))
+            {
+                var all = StatesInGame();
+                all[IdInGame(part)] = "true";
+                Write(MenuFile, new UTF8Encoding(false).GetBytes("{\"schemaVersion\":1,\"mods\":{" + string.Join(",", all.Where(p => StateIn(p.Value) == "true" || StateIn(p.Value) == "false").Select(p => Json.Quote(p.Key) + ":{\"enabled\":" + StateIn(p.Value) + "}")) + "}}"));
+            }
+        }
+
         // UE4SS starts blueprint mods in LogicMods with two mods of its own.
         void LetPaksRun()
         {
@@ -419,6 +546,44 @@ namespace AbyssalLauncher
             if (KindOf(part) == Kind.Files) return note.Files.Where(f => f.Contains("/")).Select(f => f.StartsWith(Base, StringComparison.OrdinalIgnoreCase) ? Base : f.StartsWith("../../Content/") ? "../../Content/" + f.Split('/')[3] : f.Split('/')[0]).Distinct().ToList();
             var home = Home(part);
             return home == Paks ? new string[0] : new[] { KindOf(part) == Kind.Pak ? Paks + part.Split('/')[1] : home };
+        }
+
+        // Is it a mod for BaseMod that lies among those of UE4SS? It cannot run there. Versions of this manager before 2.5.0 put the mods in the installer of BaseMod there.
+        public bool Astray(string part)
+        {
+            if (KindOf(part) != Kind.Ue4ss || IsBaseMod(part)) return false;
+            var home = ModsRel + part + "/";
+            var files = new[] { "mod.json", "Scripts/main.lua" }.Where(f => Has(home + f)).Select(f => new FileInfo(Full(home + f))).ToList();
+            return files.Count == 2 && Once("astray|" + part, files, () => Package.ForBase(f => Has(home + f) ? Bytes(Full(home + f)) : null, true));
+        }
+        // Moves such mods to where BaseMod looks for them, with everything in their folders. Returns their names. only: just this one
+        public List<string> PutRight(Mod only = null)
+        {
+            var done = new List<string>();
+            foreach (var m in only == null ? Mods() : new List<Mod> { only })
+            {
+                var parts = m.Parts.Where(Astray).ToList();
+                foreach (var part in parts)
+                {
+                    var id = "BaseMods/" + part;
+                    var there = Directory.Exists(Full(BaseMods + part)) || Directory.Exists(Full(BaseModsOff + part)); // BaseMod has a copy of it already, and that one stays
+                    if (there && m.Parts.Count == 1) { Remove(m); continue; }
+                    var came = Came.With(part);
+                    if (!there)
+                    {
+                        var on = Enabled(part);
+                        SetEnabled(part, false);
+                        Move(ModsRel + part, (on ? BaseMods : BaseModsOff) + part);
+                    }
+                    Remove(part);
+                    if (!there && came.Count > 0) Came.Save(id, came);
+                    if (m.Note != null) m.Note.Rename(part, id, Home(part), Home(id));
+                }
+                if (parts.Count == 0) continue;
+                App.Log("移到 BaseMod {0}", m.Name);
+                done.Add(m.Name);
+            }
+            return done;
         }
 
         // The installed mod that one from a package takes the place of: the same main part, the same id, or a pak or plugin that differs only in the version in its name.
@@ -518,6 +683,7 @@ namespace AbyssalLauncher
             {
                 var all = Mods();
                 var old = Replaces(m, all);
+                if (old != null && old.Parts.Any(Astray) && m.Parts.Any(x => KindOf(x.Id) == Kind.BaseMod)) { PutRight(old); all = Mods(); old = Replaces(m, all); } // so that its settings stay
                 var note = new Note { Title = m.Title, Version = m.Version, Json = m.Json, Icon = m.Icon };
                 if (m.Item != null) { note.Item = m.Item.Id; note.ItemTime = m.Item.Time; note.Started.AddRange(m.Started); }
                 var lost = new List<string>();
@@ -548,7 +714,7 @@ namespace AbyssalLauncher
 
             var installed = Mods().Where(m => p.Mods.Any(n => Same(n.Id, m.Id))).ToList();
             var done = installed.Any(NeedsUe4ss) || p.Mods.Count == 0 && itsUe4ss ? Prepare(null) : new List<string>(); // before switching them on, as it may bring mods.txt
-            foreach (var m in installed) Switch(m, true);
+            foreach (var m in installed) { Switch(m, true); LetRun(m); }
             Guard();
             Point();
             var twice = Mods().Where(o => IsOn(o) && !installed.Any(m => Same(m.Id, o.Id)) && installed.Any(m => Check.SameMod(m.Parts, m.Meta, o.Parts, o.Meta))).ToList();

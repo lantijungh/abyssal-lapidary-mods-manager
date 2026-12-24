@@ -87,13 +87,30 @@ namespace AbyssalLauncher
 
         static FileInfo ListOf(string all) { return new FileInfo(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(all)), "appworkshop_" + App.SteamAppId + ".acf")); }
         static bool Listed(Dictionary<string, string> said, string id) { return said.Keys.Any(k => k.StartsWith("AppWorkshop/WorkshopItemsInstalled/" + id + "/", StringComparison.OrdinalIgnoreCase)); }
-        static Dictionary<string, string> Read(FileInfo list)
+        static Dictionary<string, string> Read(FileInfo list) { return Read(TextOf(list)); }
+        static string TextOf(FileInfo list)
         {
-            try { if (list.Exists) using (var f = new StreamReader(new FileStream(list.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), Encoding.UTF8)) return Read(f.ReadToEnd()); }
+            try { if (list.Exists) using (var f = new StreamReader(new FileStream(list.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), Encoding.UTF8)) return f.ReadToEnd(); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
-            return new Dictionary<string, string>();
+            return "";
         }
+
+        // Which of these items does the player no longer subscribe to? Steam takes them out of its list then. None at all while that list is not there, is not
+        // complete or is about something else, or while Steam has yet to download something: the items may only be missing for a moment.
+        public static List<string> Dropped(string root, IEnumerable<string> ids)
+        {
+            var all = Folder(root);
+            var list = all == null ? null : ListOf(all);
+            var text = list == null ? "" : TextOf(list);
+            var said = Read(text);
+            var bare = Regex.Replace(text, "\"(?:\\\\.|[^\"\\\\])*\"", "");
+            Func<string, string> value = name => { string s; return said.TryGetValue("AppWorkshop/" + name, out s) ? s : ""; };
+            if (value("appid") != App.SteamAppId || value("NeedsUpdate") != "0" || value("NeedsDownload") != "0" || bare.Count(c => c == '{') != bare.Count(c => c == '}')) return new List<string>();
+            return ids.Distinct().Where(id => !Listed(said, id) && !said.Keys.Any(k => k.StartsWith("AppWorkshop/WorkshopItemDetails/" + id + "/", StringComparison.OrdinalIgnoreCase)) && !IsNewer(new DirectoryInfo(Path.Combine(all, id)), list)).ToList();
+        }
+        // Has something been downloaded into this folder since Steam wrote its list?
+        static bool IsNewer(DirectoryInfo dir, FileInfo list) { return dir.Exists && dir.GetFiles("*", SearchOption.AllDirectories).Any(f => f.LastWriteTimeUtc > list.LastWriteTimeUtc); }
         // "name" "value" and "name" { … } within each other: the values by their path, such as AppWorkshop/WorkshopItemsInstalled/3856670940/timeupdated.
         public static Dictionary<string, string> Read(string text)
         {
@@ -275,6 +292,23 @@ namespace AbyssalLauncher
             if (names.Count > 0) more.Insert(0, L.T("已更新{0}", L.List(names)));
             return more;
         }
+
+        // Installed mods that came from an item which the player no longer subscribes to, except for those that are to stay and those that lie in another item.
+        public List<Mod> Dropped(List<Mod> all, List<Held> shop)
+        {
+            try
+            {
+                foreach (var m in all.Where(m => m.Note != null && m.Note.Stays && shop.Any(h => h.Item.Id == m.Note.Item))) { m.Note.Stays = false; m.Note.Save(); } // subscribed to again, so it is a new question the next time
+                var its = all.Where(m => m.Note != null && m.Note.Item != "" && !m.Note.Stays && !m.BuiltIn && !shop.Any(h => h.Old != null && Same(h.Old.Id, m.Id))).ToList();
+                var gone = its.Count == 0 ? new List<string>() : Workshop.Dropped(Root, its.Select(m => m.Note.Item));
+                return its.Where(m => gone.Contains(m.Note.Item)).ToList();
+            }
+            catch (IOException) { return new List<Mod>(); } // Steam is changing it
+            catch (UnauthorizedAccessException) { return new List<Mod>(); }
+        }
+        public void LetStay(Mod m) { m.Note.Stays = true; m.Note.Save(); }
+        // The other mods that are on and do not run without this one.
+        public List<Mod> NeededBy(Mod m) { return Mods().Where(o => !Same(o.Id, m.Id) && IsOn(o) && Check.NeedsIt(o, m)).ToList(); }
 
         // ---- beside WorkshopLoader ----
 

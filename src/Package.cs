@@ -305,7 +305,7 @@ namespace AbyssalLauncher
                 foreach (var at in files.Where(f => Regex.IsMatch(f.Name, @"^(?!(.*/)?(shared|BaseMod)/)(.*/)?main\.lua$", I)).Select(f => Above(f.Name)).OrderBy(a => a.Length).ToList())
                 {
                     if (roots.Any(r => at.StartsWith(r, StringComparison.OrdinalIgnoreCase))) continue;
-                    if (!UsesBase(files, at)) IntoScripts(files, at);
+                    if (!UsesBase(files, at, false)) IntoScripts(files, at);
                     roots.Add(at);
                 }
             // a script that only puts the mods in its payload in place: these are taken out of it
@@ -329,7 +329,7 @@ namespace AbyssalLauncher
                     var code = files.Where(f => f.Name.Equals(root + "Scripts/main.lua", StringComparison.OrdinalIgnoreCase)).Select(f => f.Data()).FirstOrDefault();
                     name = OwnName(code) ?? (item == null ? null : OwnFolder(code)) ?? (bare ? Plain(ownName, true) : name);
                 }
-                var based = Regex.IsMatch(root, "(^|/)BaseMods/[^/]+/$", I) || !Regex.IsMatch(root, "(^|/)Mods/[^/]+/$", I) && UsesBase(files, root);
+                var based = Regex.IsMatch(root, "(^|/)BaseMods/[^/]+/$", I) || !Engine.IsBaseMod(name) && UsesBase(files, root, Regex.IsMatch(root, "(^|/)(ue4ss|Win64)/Mods/[^/]+/$", I)); // the installer of BaseMod has its mods in a folder "mods" of its own
                 foreach (var f in within) f.Used = true;
                 if (!based && Engine.IsBuiltIn(name)) continue;
                 var ours = based ? null : Payload.Mods.FirstOrDefault(m => App.Same(m, name));
@@ -480,13 +480,16 @@ namespace AbyssalLauncher
         static string Above(string path) { return path.Substring(0, path.TrimEnd('/').LastIndexOf('/') + 1); }
         static string Home(string dir) { while (dir != "" && Places.Contains(Last(dir), StringComparer.OrdinalIgnoreCase)) dir = Above(dir); return dir; }
 
-        // A mod for BaseMod that does not lie in BaseMods: its mod.json names a script that uses BaseMod.
-        static bool UsesBase(List<Entry> files, string root)
+        // A mod for BaseMod that does not lie in BaseMods: its mod.json names a script that uses BaseMod, or it is the usual one, which cannot do without it.
+        // only: its folder is one of UE4SS, so it has to be one that cannot do without BaseMod in any case.
+        static bool UsesBase(List<Entry> files, string root, bool only) { return ForBase(n => files.Where(f => f.Name.Equals(root + n, StringComparison.OrdinalIgnoreCase)).Select(f => f.Data()).FirstOrDefault(), only); }
+        public static bool ForBase(Func<string, byte[]> get, bool only)
         {
-            Func<string, byte[]> get = n => files.Where(f => f.Name.Equals(root + n, StringComparison.OrdinalIgnoreCase)).Select(f => f.Data()).FirstOrDefault();
-            var entry = new Meta(get("mod.json")).Entry;
-            var main = entry == "" ? null : get(entry.Replace('\\', '/'));
-            return main != null && Regex.IsMatch(Meta.Text(main), @"\bBaseMod\s*\.\s*\w");
+            var json = get("mod.json");
+            if (json == null) return false;
+            var entry = new Meta(json).Entry.Replace('\\', '/');
+            var main = entry.Contains("..") || entry.Contains(":") ? null : get(entry == "" ? "Scripts/main.lua" : entry);
+            return main != null && Script.UsesBaseMod(Meta.Text(main), only || entry == "");
         }
 
         static string Safe(string path)

@@ -7,6 +7,11 @@
 # same <part> <part>     the same mod in two forms
 # key <mod> <key>        a key that it uses in its dll, from its own instructions
 # use <mod> <key> <what it does>   the keys that are worth showing on the left side of the window; without such lines it shows all keys of a mod
+# rebind <mod> <file> <names>   keys that this file can change, by their names in the script of the mod: the lines can be missing, and it takes letters and digits, too
+# keyrow <mod> <file> <script> <list>
+#                               the file has a line KEY=name for each label of the mod, and another key can stand there. Their usual keys are 1, 2, 3 and so on.
+#                               The script has the names of those that are there from the start, by language: zh = { <list> = { "...", "..." } }.
+#                               More lines, up to nine, count if they have a name
 # quiet <mod> <key> <why nobody notices when it shares this key with another mod>
 # apart <mod> <mod>      not to be used together
 # ready <mod> - <text>   what it writes to UE4SS.log behind [<mod>] once it runs
@@ -97,6 +102,12 @@ same files/AbyssalQoLMod plugins/AbyssalQoL
 same files/AbyssalLatheMod plugins/AbyssalLathe
 use StorageArranger F7 整理仓库，再按一次换升降序
 use FacetPlanner F8 显示或隐藏刻面估价
+rebind StorageArranger options.txt key_sort
+rebind FacetPlanner options.txt key_prices
+keyrow OreMarks options.txt Scripts/texts.lua marks
+use FacetTweak F7 半自动刻面机的总开关
+use FacetTweak F6 开关刻面机的自动连切
+use FacetTweak F9 开关刻面完成时的加分
 use DailyAuction C 图鉴，点宝石双锤图标设置综合模组
 use plugins/AbyssalLathe F6 在刻面台打开 3D 车床
 use plugins/AbyssalQoL F8 辐光石碑预览

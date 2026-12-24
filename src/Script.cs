@@ -84,6 +84,17 @@ namespace AbyssalLauncher
                     else if (Is(i + 1, "(") && t[i + 2].Kind == 's' && Is(i + 3, ")")) Needs.Add(t[i + 2].Text);
         }
 
+        // Does this code use BaseMod, which hands its mods a table of that name? A remark does not count.
+        // only: and it never asks whether the table is there, so without BaseMod it stops at once.
+        public static bool UsesBaseMod(string code, bool only)
+        {
+            var words = Lexer.Matches(code).Cast<Match>().Where(m => "sndo".Any(k => m.Groups[k.ToString()].Success)).Select(m => m.Groups["s"].Success ? "\"" + m.Groups["s"].Value : m.Value).ToList();
+            Func<int, string, bool> at = (i, any) => i >= 0 && i < words.Count && any.Split(' ').Contains(words[i]);
+            var all = Enumerable.Range(0, words.Count).Where(i => words[i] == "BaseMod").ToList();
+            Func<int, bool> asks = i => at(i + 1, "== ~= and or then =") || at(i - 1, "if elseif while not and or == ~= .") && !at(i + 1, ". :") || at(i - 1, "(") && at(i - 2, "type tostring");
+            return all.Any(i => at(i + 1, ". :")) && !(only && (all.Any(asks) || words.Contains("\"BaseMod")));
+        }
+
         bool Is(int i, string sign) { return i >= 0 && i < t.Count && t[i].Kind != 's' && t[i].Text == sign; }
         bool IsName(int i) { return i >= 0 && i < t.Count && t[i].Kind == 'n'; }
 

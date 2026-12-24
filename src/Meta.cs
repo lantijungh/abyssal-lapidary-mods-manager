@@ -85,6 +85,7 @@ namespace AbyssalLauncher
     class Meta
     {
         public string Id = "", Version = "", Author = "", Entry = "", Wrong; // Wrong: why the file could not be read
+        public bool Off; // BaseMod does not start it until the player switches it on in the game
         string title = "", titleEn = "", about = "", aboutEn = "", home = "";
         public List<string> Requires = new List<string>(), Conflicts = new List<string>(), Keys = new List<string>(), Settings = new List<string>();
 
@@ -103,6 +104,7 @@ namespace AbyssalLauncher
             Id = One(all, 80, "id"); Version = One(all, 24, "version").TrimStart('v', 'V'); Author = One(all, 60, "author", "authors"); Entry = One(all, 200, "entry");
             title = One(all, 60, "title", "name"); titleEn = One(all, 60, "title_en", "name_en");
             about = One(all, 1000, "description"); aboutEn = One(all, 1000, "description_en"); home = One(all, 500, "homepage", "url");
+            Off = One(all, 10, "enabled") == "false";
             Requires = Many(all, "requires", "dependencies"); Conflicts = Many(all, "conflicts"); Keys = Many(all, "keys"); Settings = Many(all, "settings");
         }
 
@@ -172,6 +174,7 @@ namespace AbyssalLauncher
         public string Title = "", Version = "";
         public string Item = ""; public long ItemTime; // the item of the Workshop it was imported from, and when its author had last changed it
         public readonly List<string> Started = new List<string>(); // the names under which WorkshopLoader would run it from there
+        public bool Stays; // the player no longer subscribes to the item, but wants to keep the mod
         public byte[] Json, Icon;
 
         static string Place(string id) { return Path.Combine(Folder, Regex.Replace(id, "[\\\\/:*?\"<>|]", "+")); }
@@ -190,7 +193,7 @@ namespace AbyssalLauncher
                     if (is_ < 1) continue;
                     var value = line.Substring(is_ + 1);
                     switch (line.Substring(0, is_)) { case "part": n.Parts.Add(value); break; case "file": n.Files.Add(value); break; case "given": n.Given[value.Substring(0, value.LastIndexOf('|'))] = value.Substring(value.LastIndexOf('|') + 1); break; case "title": n.Title = value; break; case "version": n.Version = value; break;
-                        case "item": var its = value.Split('|'); n.Item = its[0]; if (its.Length > 1) long.TryParse(its[1], out n.ItemTime); if (its.Length > 2) n.Started.AddRange(its[2].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)); break; }
+                        case "item": var its = value.Split('|'); n.Item = its[0]; if (its.Length > 1) long.TryParse(its[1], out n.ItemTime); if (its.Length > 2) n.Started.AddRange(its[2].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)); n.Stays = its.Length > 3; break; }
                 }
                 n.Json = Maybe(dir + "\\mod.json"); n.Icon = Maybe(dir + "\\icon.png");
                 if (n.Parts.Count > 0) all.Add(n);
@@ -203,12 +206,20 @@ namespace AbyssalLauncher
         {
             var dir = Place(Parts[0]);
             Directory.CreateDirectory(dir);
-            var lines = new[] { "title=" + Title, "version=" + Version }.Concat(Item == "" ? new string[0] : new[] { "item=" + Item + "|" + ItemTime + "|" + string.Join(",", Started) }).Concat(Parts.Select(p => "part=" + p)).Concat(Files.Select(f => "file=" + f)).Concat(Given.Select(g => "given=" + g.Key + "|" + g.Value));
+            var lines = new[] { "title=" + Title, "version=" + Version }.Concat(Item == "" ? new string[0] : new[] { "item=" + Item + "|" + ItemTime + "|" + string.Join(",", Started) + (Stays ? "|stays" : "") }).Concat(Parts.Select(p => "part=" + p)).Concat(Files.Select(f => "file=" + f)).Concat(Given.Select(g => "given=" + g.Key + "|" + g.Value));
             File.WriteAllLines(dir + "\\note.txt", lines, new UTF8Encoding(false));
             foreach (var f in new[] { new { Name = "\\mod.json", Data = Json }, new { Name = "\\icon.png", Data = Icon } })
                 if (f.Data != null) File.WriteAllBytes(dir + f.Name, f.Data); else File.Delete(dir + f.Name);
         }
         public void Delete() { var dir = Place(Parts[0]); if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+        // A part has got another name and another folder.
+        public void Rename(string part, string to, string home, string toHome)
+        {
+            Delete(); // its place goes by the name of the first part
+            for (int i = 0; i < Parts.Count; i++) if (App.Same(Parts[i], part)) Parts[i] = to;
+            foreach (var g in Given.Where(g => g.Key.StartsWith(home, StringComparison.OrdinalIgnoreCase)).ToList()) { Given.Remove(g.Key); Given[toHome + g.Key.Substring(home.Length)] = g.Value; }
+            Save();
+        }
     }
 
     // The files of a part of a mod as they came with it: path and hash. An update can tell by them what the player or the mod itself has changed or added since.

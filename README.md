@@ -9,12 +9,13 @@ Installs, updates and manages mods for [Abyssal Lapidary](https://store.steampow
 **[Download the latest release](https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases/latest)**
 
 - **Drop a mod on the window to install it.** The manager finds the mods in archives and folders and puts every file where it belongs. It knows UE4SS mods (Lua and C++), BaseMod mods, pak mods, asi plugins and mods that are a single dll.
-- **Mods from the Steam Workshop take one click.** When you subscribe to a mod, Steam only downloads it. The manager lists what you have subscribed to, tells you what the mods do, imports them all at once and updates them before the game starts when there is a new version. Mods that change your save for good are only imported if you tick them yourself. It gets along with WorkshopLoader, and no mod runs twice.
+- **Mods from the Steam Workshop take one click.** When you subscribe to a mod, Steam only downloads it. The manager lists what you have subscribed to, tells you what the mods do, imports them all at once and updates them before the game starts when there is a new version. After you unsubscribe, it asks whether to uninstall the mod as well. Mods that change your save for good are only imported if you tick them yourself. It gets along with WorkshopLoader, and no mod runs twice.
 - **What a mod needs is taken care of.** UE4SS 4.0.0 comes with the manager. Older versions of it are updated and a second copy is cleared away. If a mod needs anything else, such as BaseMod or a loader for asi plugins, the manager looks for it in your Downloads folder, on the desktop and in the Workshop folder, and offers to install it too.
 - **It finds out what is wrong.** After a crash or an error the manager reads the log of UE4SS and the crash record of the game. It tells you in plain words which mod may be the cause and has buttons to repair it.
 - **Step-by-step search.** If nobody knows which mod causes a problem, the manager switches some of them off at a time and you tell it whether the problem is still there. Ten mods take four tries at most, and everything can be put back as it was.
 - **Switch, update and uninstall** every mod on its own, or switch all of them off with one click.
-- **Conflicts.** See which mods use the same key, replace the same files, are installed twice or do not go together. If a key can be changed in a settings file, one click opens it.
+- **Conflicts.** See which mods use the same key, replace the same files, are installed twice or do not go together.
+- **Keys.** Click a mod and give it another key, if it has them in a settings file. When two mods use the same key, one click gives one of them a key that no mod uses.
 - **Load order.** Drag the mods into the order you want.
 - **Backups.** Files that are replaced or removed go to a backup folder. Your saves are never changed.
 - **Feedback.** The button at the bottom of the window leads to the places where you can report a problem, rate the manager, write a review or give it a star. Now and then a little gem in the window asks for a rating; click **Don't ask again** and it will not come back.
@@ -39,6 +40,7 @@ The **Manual** button in the window explains everything else.
 ![The mods from the Steam Workshop, with buttons to import and update them](docs/workshop-en.png)
 ![The question before mods are imported, with a tick for each of them](docs/import-en.png)
 ![The problems with mods and the buttons that repair them](docs/check-en.png)
+![Another key for a mod, with the keys that no mod uses](docs/keys-en.png)
 ![The step-by-step search for the mod behind a problem](docs/search-en.png)
 
 ## What it changes on your computer
@@ -69,9 +71,9 @@ It does not overwrite files of the game, does not go online, sends nothing and n
 ## Known limits
 
 - It was made for game version 1.0.7 with UE4SS v4.0.0. After a game update some mods need an update by their authors.
-- Importing, switching and uninstalling were tried with more than twenty mods by other authors, of all the kinds above and seven of them from the Workshop, in a copy of the game folder and not in the game itself. Whether a mod works in your version of the game is up to the mod.
+- Importing, switching and uninstalling were tried with about thirty mods by other authors, of all the kinds above and seven of them from the Workshop, in a copy of the game folder. The real game has started with 23 of them switched on at once, but they were not played one by one. Whether a mod works in your version of the game is up to the mod.
 - While WorkshopLoader is on, it puts the pak mods you have subscribed to back into the game, even if you have disabled them in the manager. The manager tells you when this happens.
-- BaseMod and other frameworks do not come with the manager, because their authors have not allowed it or could not be found. [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) is free to share, but it is not in the download either, because Microsoft Defender blocked a trial version that had it inside. Download them once, and the manager installs them with the first mod that needs them. BaseMod itself has not been tried.
+- BaseMod and other frameworks do not come with the manager, because their authors have not allowed it or could not be found. [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) is free to share, but it is not in the download either, because Microsoft Defender blocked a trial version that had it inside. Download them once, and the manager installs them with the first mod that needs them.
 - A crash record does not always tell which mod was the cause. The step-by-step search helps then.
 - Zip files normally work. 7z and rar depend on your version of Windows. If one cannot be opened or has a password, unpack it yourself and drop the folder on the window.
 - The manager reads the files of the mods to find conflicts and does not run them. Unless the author has listed them, it cannot tell the keys in a dll or asi, keys that a mod only chooses while it runs, and keys that a mod keeps looking at by itself instead of registering them with UE4SS.
@@ -109,12 +111,13 @@ This is a fan project and has no connection to the developers of the game.
 **[下载最新版](https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases/latest)**
 
 - **把模组拖进窗口就能装。** 管理器会从压缩包和文件夹里找出模组，把每个文件放到正确的位置。支持 UE4SS 模组（Lua 和 C++）、BaseMod 模组、pak 模组、asi 插件，以及只有一个 dll 的模组。
-- **创意工坊的模组一键导入。** 点了订阅，Steam 只会把模组下载下来。管理器会列出你订阅的模组，写明它们是做什么的，一次全部导入，作者更新以后，启动游戏时自动更新。会永久改动存档的模组，要你自己勾选才会导入。和 WorkshopLoader 也能一起用，同一个模组不会运行两次。
+- **创意工坊的模组一键导入。** 点了订阅，Steam 只会把模组下载下来。管理器会列出你订阅的模组，写明它们是做什么的，一次全部导入，作者更新以后，启动游戏时自动更新。取消订阅以后，它会问要不要把那个模组也从游戏里卸载。会永久改动存档的模组，要你自己勾选才会导入。和 WorkshopLoader 也能一起用，同一个模组不会运行两次。
 - **前置自动补齐。** UE4SS v4.0.0 已经带上。旧版的 UE4SS 自动更新，重复的那份自动清理。模组还需要别的前置时，例如 BaseMod 或者 asi 加载器，管理器会在下载文件夹、桌面和创意工坊文件夹里找，找到就问你要不要一起装上。
 - **帮你排错。** 游戏闪退或者模组报错以后，管理器会读 UE4SS 的日志和游戏的闪退记录，用大白话告诉你可能是哪个模组的问题，旁边就有修复的按钮。
 - **逐步排查。** 不知道是哪个模组的问题时，管理器每次只开一部分模组，你告诉它问题还在不在。十个模组最多试四次，最后可以恢复原样。
 - **每个模组单独开关、更新和卸载**，也可以一次全部停用。
-- **检查冲突**，看看哪些模组用了同一个按键、替换了同样的文件、装了两份，或者不能一起用。按键能在设置文件里改的，点一下就能打开那个文件。
+- **检查冲突**，看看哪些模组用了同一个按键、替换了同样的文件、装了两份，或者不能一起用。
+- **更改按键。** 模组把按键写在设置文件里的，点开它就能换成别的键。两个模组用同一个键时，点一下就能把其中一个换成没有模组用的键。
 - **加载顺序**，上下拖动就能调整。
 - **自动备份**，替换或移除的文件都放进备份文件夹，不改动存档。
 - **反馈和评价：** 窗口下面的按钮会带你去反馈问题、去工坊点赞、写评价和到 GitHub 点星的地方。偶尔会有一颗小宝石在窗口里求好评，点「**别再弹了**」，它就不会再来。
@@ -139,6 +142,7 @@ This is a fan project and has no connection to the developers of the game.
 ![在创意工坊订阅的模组，可以一键导入和更新](docs/workshop-zh.png)
 ![导入模组之前的询问，可以逐个勾选](docs/import-zh.png)
 ![模组的问题，和修复它们的按钮](docs/check-zh.png)
+![给模组换一个键，旁边写着哪些键还没有模组用](docs/keys-zh.png)
 ![逐步排查，找出有问题的模组](docs/search-zh.png)
 
 ## 它会改动什么
@@ -169,9 +173,9 @@ This is a fan project and has no connection to the developers of the game.
 ## 已知的限制
 
 - 它是按游戏 1.0.7 和 UE4SS v4.0.0 做的。游戏更新后，有的模组要等作者更新。
-- 用二十多个别人做的模组试过导入、开关和卸载，上面几种都有，其中七个来自创意工坊。试的时候用的是模拟的游戏文件夹，没有逐个进游戏试。模组支持哪个版本的游戏，要看模组本身。
+- 用三十个左右别人做的模组试过导入、开关和卸载，上面几种都有，其中七个来自创意工坊。试的时候用的是模拟的游戏文件夹。也在真的游戏里同时开过其中 23 个，能正常进游戏，但没有逐个试玩。模组支持哪个版本的游戏，要看模组本身。
 - WorkshopLoader 开着的时候，会把你订阅的 pak 模组重新放进游戏，就算你已经在管理器里停用了它。出现这种情况时，管理器会告诉你。
-- 管理器没有带 BaseMod 之类的框架，因为作者没有允许转发，或者没有找到作者。[Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) 可以自由转发，但也没有放进来，因为带着它的试用版被 Defender 拦下了。你下载一次，管理器会在第一个需要它的模组装上时一起装好。BaseMod 本身没有试过。
+- 管理器没有带 BaseMod 之类的框架，因为作者没有允许转发，或者没有找到作者。[Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) 可以自由转发，但也没有放进来，因为带着它的试用版被 Defender 拦下了。你下载一次，管理器会在第一个需要它的模组装上时一起装好。
 - 闪退记录不一定写着是哪个模组的问题。这时可以用逐步排查。
 - zip 一般都能打开。7z 和 rar 要看 Windows 的版本，打不开时请先解压，再把文件夹拖进窗口。有密码的压缩包也要先自己解压。
 - 检查冲突靠读取模组的文件，不会运行它们。有些按键读不出来，除非作者写明：dll 和 asi 里的，运行时才决定的，还有模组自己一直在查看、没有向 UE4SS 登记的。

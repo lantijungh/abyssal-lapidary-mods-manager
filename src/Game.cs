@@ -99,7 +99,8 @@ namespace AbyssalLauncher
             catch (UnauthorizedAccessException) { return ""; }
         }
 
-        [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+        [DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr process, out int code);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageNameW(IntPtr process, uint flags, StringBuilder name, ref int size);
         [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
 
@@ -118,9 +119,12 @@ namespace AbyssalLauncher
             var name = new StringBuilder(1024);
             var size = name.Capacity;
             var h = OpenProcess(0x1000, false, pid); // PROCESS_QUERY_LIMITED_INFORMATION
-            if (h == IntPtr.Zero) return true;
+            if (h == IntPtr.Zero) return Marshal.GetLastWin32Error() != 87; // ERROR_INVALID_PARAMETER: it has ended since
             var known = QueryFullProcessImageNameW(h, 0, name, ref size);
+            int code;
+            var ended = GetExitCodeProcess(h, out code) && code != 259; // STILL_ACTIVE
             CloseHandle(h);
+            if (ended) return false;
             if (!known) return true;
             var theirs = new FileInfo(name.ToString()); // compared by content, so that a link to the folder makes no difference
             return !theirs.Exists || ours.Exists && theirs.Length == ours.Length && theirs.LastWriteTimeUtc == ours.LastWriteTimeUtc;

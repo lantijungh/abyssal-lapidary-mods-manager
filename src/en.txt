@@ -116,6 +116,15 @@ Keys in the game
 整理仓库，再按一次换升降序
 Sort the storage, again to reverse
 
+半自动刻面机的总开关
+Switch Semi-Automatic Faceting on or off
+
+开关刻面机的自动连切
+Switch automatic cutting on or off
+
+开关刻面完成时的加分
+Switch the bonus score for a finished gem on or off
+
 显示或隐藏刻面估价
 Show or hide Facet Planner
 
@@ -752,6 +761,48 @@ There are no files on the clipboard. Select the mod in its folder and press Ctrl
 已安装{0}
 Installed {0}
 
+卸载 {0} 个不再订阅的模组？
+Uninstall {0} mods you no longer subscribe to?
+
+留着
+Keep it
+
+都留着
+Keep them all
+
+它已经不在你的创意工坊订阅里了，可能是你取消了订阅，也可能是作者删掉了它。它还装在游戏里。
+It is no longer among your Workshop subscriptions: you may have unsubscribed, or its author may have removed it. It is still installed in the game.
+
+它们已经不在你的创意工坊订阅里了，可能是你取消了订阅，也可能是作者删掉了它们。它们还装在游戏里。
+They are no longer among your Workshop subscriptions: you may have unsubscribed, or their authors may have removed them. They are still installed in the game.
+
+{0} 需要它，卸载以后可能无法运行。
+{0} needs it and may not work without it.
+
+卸载时，文件和你的设置会移到备份文件夹，存档不受影响。
+Uninstalling moves the files and your settings to the backup folder. Your saves are not touched.
+
+选了留着，以后就不再问。
+If you keep it, you will not be asked again.
+
+没有勾选的会留着，以后不再问。
+Those without a tick stay, and you will not be asked again.
+
+{0}（{1} 需要它）
+{0} ({1} needs it)
+
+好，它会留着。
+Fine, it stays.
+
+好，它们会留着。
+Fine, they stay.
+
+已经不再订阅，还装在游戏里
+No longer subscribed to, but still installed in the game
+
+卸载…
+Uninstall…
+
 已更新{0}
 Updated {0}
 
@@ -1136,14 +1187,62 @@ does not go together with {0}
 {0}：{1} 都在用
 {0}: used by {1}
 
-按下去，它们会同时有反应。{0}的按键写在它的设置文件里，可以改。
-Each of them reacts to it. {0} has its key in its settings file, where you can change it.
+按下去，它们会同时有反应。给其中一个换个键就行。想自己选键，就在列表里点开模组，再点按键旁边的“更改…”。
+Each of them reacts to it. Just give one of them another key. To choose the key yourself, click the mod in the list, then “Change…” beside its keys.
 
 没有模组用的键：{0}。
 Keys that no mod uses: {0}.
 
-改{0}的按键
-Change the key of {0}
+{0}改用 {1}
+Use {1} for {0}
+
+{0}的按键从 {1} 换成了 {2}
+{0} now uses {2} instead of {1}
+
+更改{0}的按键…
+Change the keys of {0}…
+
+更改按键…
+Change keys…
+
+更改{0}的按键
+Change the keys of {0}
+
+点一下就能换成别的键
+Choose other keys for this mod
+
+点一下要换的键，再按想用的新键。
+Click the key you want to change, then press the new one.
+
+按一个键…
+Press a key…
+
+请按 F1 到 F12、字母或数字
+Please press F1 to F12, a letter or a digit
+
+请按 F1 到 F12 里的一个
+Please press one of F1 to F12
+
+{0}也在用这个键
+Also used by {0}
+
+启用的模组都没用这个键
+No enabled mod uses this key
+
+启用的模组都没用这个键，但游戏自己可能会用
+No enabled mod uses this key, but the game itself may
+
+默认是 {0}
+Default: {0}
+
+标签 {0}
+Label {0}
+
+保存
+Save
+
+{0}的按键换好了：{1}
+New keys for {0}: {1}
 
 按下去，它们会同时有反应。可以停用其中一个；如果某个模组能换按键，换一个键也行。
 Each of them reacts to it. Disable one, or give it another key if it lets you.
@@ -1156,6 +1255,36 @@ Not a problem: the All-in-One Mod only writes a few lines to the log on this key
 
 {0} 和 {1} 改动同一处游戏功能
 {0} and {1} change the same part of the game
+
+{0} 改动同一处游戏功能
+{0} change the same part of the game
+
+{0}。通常可以一起用。如果其中一个不起作用，先停用另一个再试。
+{0}. They usually work together. If one of them has no effect, disable the other and try again.
+
+有 {0} 组模组改动同一处游戏功能
+{0} groups of mods change the same parts of the game
+
+通常可以一起用。如果其中一个不起作用，先停用另一个再试。
+They usually work together. If one of them has no effect, disable the other and try again.
+
+· {0}：{1}
+· {0}: {1}
+
+{0} 放错了文件夹
+In the wrong folder: {0}
+
+给 BaseMod 用的模组要放在 BaseMod 的文件夹里，放在现在的位置不会运行。点一下就能移过去，设置也会一起带走。
+Mods made for BaseMod belong in BaseMod's folder. Where they are now, they do not run. One click moves them there, together with their settings.
+
+放错了文件夹，不会运行
+In the wrong folder, does not run
+
+放到正确的位置
+Move to the right folder
+
+{0} 已放到正确的位置
+Moved to the right folder: {0}
 
 {0}。通常可以一起用。如果其中一个不起作用，换一下它们的加载顺序再试。
 {0}. They usually work together. If one of them has no effect, swap their load order and try again.
@@ -1201,6 +1330,9 @@ Down arrow
 
 {0} 的代码在 dll 里，查不到它用哪些按键。
 The code of {0} is in a dll, so its keys cannot be read.
+
+{0} 有一部分代码在 dll 里，可能还有查不到的按键。
+Part of the code of {0} is in a dll, so it may have more keys than those that can be read.
 
 少了 {0}。请重新导入这个模组。
 Missing: {0}. Please import the mod again.
@@ -1415,6 +1547,12 @@ There is a new version. It comes with the next start of the game
 
 更新
 Update
+
+比装在游戏里的 v{0} 旧
+Older than the installed v{0}
+
+比装在游戏里的 v{0} 新
+Newer than the installed v{0}
 
 和已经装的不一样，看不出哪一个更新
 It is not the same as the installed one, and nothing tells which of them is newer
@@ -1799,3 +1937,15 @@ Put everything back
 
 已恢复原样
 Everything is as it was before
+
+{0} 在游戏里被关掉了
+{0} is switched off in the game
+
+BaseMod 在游戏的主菜单里也有一份模组列表。它在那里是关着的，所以不会运行。不想用它的话，可以不管。
+BaseMod has a list of its mods in the main menu of the game. This one is switched off there, so it does not run. If you do not want to use it, there is nothing to do.
+
+在游戏里被关掉了，不会运行
+Switched off in the game, does not run
+
+移到 BaseMod {0}
+Moved {0} to BaseMod

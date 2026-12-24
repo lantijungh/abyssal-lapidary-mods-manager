@@ -35,6 +35,11 @@ namespace AbyssalLauncher
             return name != null && (codes.TryGetValue(name, out code) || int.TryParse(name, out code)) && shown.TryGetValue(code, out show) ? show : null;
         }
 
+        // The name in UE4SS of the key with a number in Windows; null for one that is not known here.
+        public static string NameOf(int code) { return codes.Where(c => c.Value == code).Select(c => c.Key).FirstOrDefault(); }
+        // A key as people type it into a file where nothing but a key can stand: 1, q, F5. null when it is none.
+        public static string Typed(string text) { return text.Length == 1 && char.IsDigit(text[0]) ? text : text.Length > 0 && char.IsLetter(text[0]) ? Chosen(text) : null; }
+
         // The same for what a settings file or a script has as the name of a key; null when it is none. A plain number can be anything.
         public static string Chosen(string text)
         {
@@ -56,12 +61,14 @@ namespace AbyssalLauncher
 
     class Finding
     {
-        public Dictionary<string, string> Change = new Dictionary<string, string>(); // mods whose keys can be changed, with the file for it
+        public List<KeyChoice> Change = new List<KeyChoice>(); // keys that can be changed
+        public Dictionary<string, string> To = new Dictionary<string, string>(); // a key that no mod uses, for each of these mods
         public bool Serious = true; // false: only a hint, nothing has to be done
         public string Title, Text, Said, Crash; // Said: an error in the words of the program; Crash: the crash that this is about
         public string Again;                    // the mod that may help when it is imported once more
         public bool Twice;                      // WorkshopLoader would start these mods as well
         public bool Anyway;                     // these mods are off and run all the same
+        public bool Astray;                     // mods for BaseMod lie among those of UE4SS
         public List<string> Lacking = new List<string>(); // what has to be found and imported
         public List<string> Mods = new List<string>(), Enable = new List<string>(); // the player can switch these off, or on
         public Dictionary<string, string> Notes = new Dictionary<string, string>(); // what the card of a mod says about it
@@ -76,7 +83,12 @@ namespace AbyssalLauncher
             var found = new List<Finding>();
             var every = e.Mods();
             var mods = every.Where(e.IsOn).ToList();
-            var all = mods.Concat(Engine.BuiltIn.Where(e.Enabled).Select(id => new Mod { Parts = { id } })).ToList();
+            var all = Active(e, every);
+
+            // for BaseMod, but not where BaseMod looks for them: they do not run, so nothing else about them counts
+            var astray = mods.Where(m => m.Parts.Any(e.Astray)).ToList();
+            if (astray.Count > 0) found.Add(new Finding { Astray = true, Title = L.T("{0} 放错了文件夹", L.List(astray.Select(Name))), Text = L.T("给 BaseMod 用的模组要放在 BaseMod 的文件夹里，放在现在的位置不会运行。点一下就能移过去，设置也会一起带走。"), Notes = astray.ToDictionary(m => m.Id, m => L.T("放错了文件夹，不会运行")) });
+            mods.RemoveAll(astray.Contains); all.RemoveAll(m => astray.Any(a => a.Id == m.Id));
 
             // cannot run
             foreach (var m in mods)
@@ -102,6 +114,8 @@ namespace AbyssalLauncher
                         other != null ? L.T("没有它，{0} 可能无法运行。", Name(m)) : need == "BaseMod" ? L.T("BaseMod 是另一位作者做的模组框架，要先装好它，这个模组才会运行。请下载 BaseMod，把它的压缩包也导入。") : L.T("它的作者写明需要这个模组。请把那个压缩包也导入。"), L.T("缺少前置 {0}", other == null ? need : Name(other)), f => { if (other != null) f.Enable.Add(other.Id); else f.Lacking.Add(need); });
                 }
             }
+
+            foreach (var m in mods.Where(m => m.Parts.Any(e.OffInGame))) One(found, m, L.T("{0} 在游戏里被关掉了", Name(m)), L.T("BaseMod 在游戏的主菜单里也有一份模组列表。它在那里是关着的，所以不会运行。不想用它的话，可以不管。"), L.T("在游戏里被关掉了，不会运行"), f => { f.Serious = false; f.Enable.Add(m.Id); });
 
             // started from the Workshop as well
             var doubled = e.Doubled(every);
@@ -142,29 +156,29 @@ namespace AbyssalLauncher
                 var f = new Finding { Title = L.T("{0}：{1} 都在用", which, L.List(users.Select(Name))), Serious = quiet == null, Mods = users.Select(m => m.Id).ToList(),
                     Text = L.T(quiet ?? "按下去，它们会同时有反应。可以停用其中一个；如果某个模组能换按键，换一个键也行。") };
                 if (quiet == null) foreach (var m in users) f.Notes[m.Id] = L.T("和 {0} 都用 {1}", L.List(users.Where(u => u != m).Select(Name)), which);
-                if (quiet == null) foreach (var m in users.Where(m => Changed(e, m).Values.Any(v => g.Any(k => k.Key == v)))) f.Change[Name(m)] = e.SettingsOf(m);
-                if (f.Change.Count > 0)
-                {
-                    var free = Enumerable.Range(1, 9).Select(n => "F" + n).Where(k => !every.Any(m => KeysOf(e, m).Contains(k))).Take(3).ToList();
-                    f.Text = L.T("按下去，它们会同时有反应。{0}的按键写在它的设置文件里，可以改。", L.List(f.Change.Keys)) + (free.Count > 0 ? (L.English ? " " : "") + L.T("没有模组用的键：{0}。", L.List(free)) : "");
-                }
+                if (quiet == null) f.Change.AddRange(users.Select(m => e.ChoicesOf(m).FirstOrDefault(c => g.Any(k => k.Key == c.Now))).Where(c => c != null));
+                foreach (var c in f.Change) { var free = Free(e, every.Union(all), c).FirstOrDefault(); if (free != null) f.To[c.Mod] = free; }
+                if (f.Change.Count > 0) f.Text = L.T("按下去，它们会同时有反应。给其中一个换个键就行。想自己选键，就在列表里点开模组，再点按键旁边的“更改…”。");
                 found.Add(f);
             }
 
-            // the same function of the game; the engine's own ones are hooked by many mods without harm
-            foreach (var pair in Pairs(all))
-            {
-                if (said.Contains(Key(pair))) continue;
-                var both = Hooks(e, pair[0]).Intersect(Hooks(e, pair[1])).Where(h => !Regex.IsMatch(h, "^/Script/(Engine|UMG|CoreUObject|SlateCore)[.]")).Select(Last).ToList();
-                if (both.Count == 0) continue;
-                found.Add(new Finding { Serious = false, Mods = pair.Select(m => m.Id).ToList(), Title = L.T("{0} 和 {1} 改动同一处游戏功能", Name(pair[0]), Name(pair[1])),
-                    Text = L.T("{0}。通常可以一起用。如果其中一个不起作用，换一下它们的加载顺序再试。", Some(both)) });
-            }
+            // the same function of the game: one line for all mods that share the same ones. BaseMod only lends a hand to its mods
+            var hooks = all.Where(m => !m.Parts.Any(Engine.IsBaseMod)).ToDictionary(m => m.Id, m => Hooks(e, m).Where(h => !Everyday.IsMatch(h)).ToList());
+            var same = hooks.SelectMany(h => h.Value).Distinct().Select(h => new { Name = Last(h), Users = all.Where(m => hooks.ContainsKey(m.Id) && hooks[m.Id].Contains(h)).ToList() })
+                .Where(h => h.Users.Count > 1 && !said.Contains(Key(h.Users))).GroupBy(h => Key(h.Users)).Select(g => new { Users = g.First().Users, Names = g.Select(h => h.Name).Distinct().ToList() }).ToList();
+            foreach (var s in same.Take(same.Count > 2 ? 0 : 2))
+                found.Add(new Finding { Serious = false, Mods = s.Users.Select(m => m.Id).ToList(), Title = s.Users.Count == 2 ? L.T("{0} 和 {1} 改动同一处游戏功能", Name(s.Users[0]), Name(s.Users[1])) : L.T("{0} 改动同一处游戏功能", L.List(s.Users.Select(Name))),
+                    Text = L.T(s.Users.Count(m => m.Has(Kind.Ue4ss)) > 1 ? "{0}。通常可以一起用。如果其中一个不起作用，换一下它们的加载顺序再试。" : "{0}。通常可以一起用。如果其中一个不起作用，先停用另一个再试。", Some(s.Names)) });
+            if (same.Count > 2) found.Add(new Finding { Serious = false, Mods = same.SelectMany(s => s.Users).Select(m => m.Id).Distinct().ToList(), Title = L.T("有 {0} 组模组改动同一处游戏功能", same.Count),
+                Text = L.T("通常可以一起用。如果其中一个不起作用，先停用另一个再试。") + "\n" + string.Join("\n", same.Select(s => L.T("· {0}：{1}", L.List(s.Users.Select(Name)), Some(s.Names)))) });
             var last = Trouble.LastRun(e, every, running);
             last.RemoveAll(f => f.Said != null && found.Any(o => o.Lacking.Count > 0 && f.Mods.Contains(o.Mods[0]))); // the reason is known
             found.InsertRange(0, last);
             return found.OrderBy(f => f.Serious ? 0 : 1).ToList();
         }
+
+        // The mods that are on, with those that come with UE4SS.
+        public static List<Mod> Active(Engine e, IEnumerable<Mod> mods) { return mods.Where(e.IsOn).Concat(Engine.BuiltIn.Where(e.Enabled).Select(id => new Mod { Parts = { id } })).ToList(); }
 
         // ---- what a mod needs, uses and is called ----
 
@@ -181,6 +195,8 @@ namespace AbyssalLauncher
             var its = parts.Where(p => Engine.KindOf(p) != Kind.Loader).ToList();
             return new[] { meta.Id, meta.Title }.Concat(its).Concat(its.Select(Engine.Bare)).Concat(its.Take(1).Select(p => Engine.NameOf(p, meta, ""))).Any(n => n != "" && n.Equals(name, StringComparison.OrdinalIgnoreCase));
         }
+
+        public static bool NeedsIt(Mod m, Mod other) { return Needs(m).Any(n => Called(n, other.Meta, other.Parts)) || m.Has(Kind.BaseMod) && other.Parts.Any(Engine.IsBaseMod); }
 
         // Two forms of one mod, and two that their authors or known.txt say not to use together. a, b: the names of their parts
         public static bool SameMod(IEnumerable<string> a, Meta metaA, IEnumerable<string> b, Meta metaB) { return metaA.Id != "" && metaA.Id.Equals(metaB.Id, StringComparison.OrdinalIgnoreCase) || Known.Of("same").Any(l => Both(l, a, b)); }
@@ -207,10 +223,24 @@ namespace AbyssalLauncher
         static Dictionary<string, string> Changed(Engine e, Mod m)
         {
             var now = new Dictionary<string, string>();
-            var choices = Lua(m).Select(e.ScriptOf).SelectMany(s => s.Choices).ToList();
-            if (choices.Count > 0) foreach (var l in e.KeyLines(m)) foreach (var c in choices.Where(c => App.Same(c.Key, l.Key))) now[c.Value] = l.Value;
+            foreach (var c in e.ChoicesOf(m)) now[c.Usual] = c.Now;
             return now;
         }
+        // F keys that no mod uses, also not together with Ctrl; the nearest ones to the present key come first.
+        public static IEnumerable<string> Free(Engine e, IEnumerable<Mod> mods, KeyChoice c)
+        {
+            var taken = new HashSet<string>(mods.SelectMany(m => KeysOf(e, m)).Select(KeyOnly));
+            int at;
+            if (!int.TryParse(KeyOnly(c.Now).TrimStart('F'), out at)) at = 0;
+            return Enumerable.Range(1, 9).OrderBy(n => Math.Abs(n - at)).Select(n => "F" + n).Where(k => !taken.Contains(k));
+        }
+        // The keys a mod would have with another one for a choice: Ctrl+F7 goes along with F7.
+        public static IEnumerable<string> With(Engine e, Mod m, KeyChoice c, string key)
+        {
+            return KeysOf(e, m).Where(k => KeyOnly(k) == c.Now).Select(k => k.Substring(0, k.Length - c.Now.Length) + key).Union(new[] { c.With(key) });
+        }
+        // A key without Ctrl and the like.
+        public static string KeyOnly(string key) { return key.Substring(key.LastIndexOf('+', Math.Max(0, key.Length - 2)) + 1); }
         static string Now(string key, Dictionary<string, string> now)
         {
             string other;
@@ -235,10 +265,14 @@ namespace AbyssalLauncher
         // ---- helpers ----
 
         static string Key(IEnumerable<Mod> mods) { return string.Join("|", mods.Select(m => m.Id)); }
-        // The name of a function or file without its path. The events of buttons have long names of their own.
+        // Functions that many mods hook without harm: those of the engine, the clock tick, and the click on any button.
+        static readonly Regex Everyday = new Regex("^/Script/(Engine|UMG|CoreUObject|SlateCore)[.]|:(Receive)?Tick$|/WBP_GCMCButton[.]", RegexOptions.Compiled);
+        // The name of a function or file without its path. The events of buttons have long names of their own, and some names say nothing without the window.
         static string Last(string path)
         {
             var name = path.Substring(path.LastIndexOfAny(path.Contains(":") ? new[] { ':' } : new[] { '/' }) + 1);
+            var window = Regex.Match(path, @"/(\w+)[.]\w+:(Construct|Destruct|Initialize|CustomDestroy|OnInitialized)$");
+            if (window.Success) return window.Groups[1].Value + " " + name;
             return Regex.Replace(name, @"^BndEvt__(.+?)_K2Node_ComponentBoundEvent_\d+_(.+?)__DelegateSignature$", "$1 $2");
         }
         static string Some(List<string> names) { var which = L.List(names.Take(3)); return names.Count > 3 ? L.T("{0} 等 {1} 处", which, names.Count) : which; }

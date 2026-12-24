@@ -468,7 +468,10 @@
               <TextBlock Text="{Binding About}" Foreground="{StaticResource Dim}" FontSize="12.5" TextWrapping="Wrap" LineHeight="20"/>
               <ItemsControl ItemsSource="{Binding Problems}" ItemTemplate="{StaticResource Problem}" Focusable="False" Margin="0,12,0,0"/>
               <StackPanel><StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding Keys.Count}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-                <TextBlock Style="{StaticResource Head}" Text="按键"/>
+                <DockPanel>
+                  <Button x:Name="detailKeys" DockPanel.Dock="Right" Style="{StaticResource Link}" FontSize="12" Content="更改…" Margin="12,1,2,-1" ToolTip="点一下就能换成别的键"/>
+                  <TextBlock Style="{StaticResource Head}" Text="按键"/>
+                </DockPanel>
                 <ItemsControl ItemsSource="{Binding Keys}" ItemTemplate="{StaticResource KeyCap}" Focusable="False"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl>
               </StackPanel>
               <StackPanel><StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding Needs}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
@@ -810,6 +813,22 @@
               <ItemsControl x:Name="askMods" ItemTemplate="{StaticResource Offer}" Focusable="False" Margin="0,8,0,0"/>
               <ItemsControl x:Name="askText" Focusable="False">
                 <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Foreground="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="20" Margin="0,8,0,0"/></DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <ItemsControl x:Name="askKeys" Focusable="False" Margin="0,8,0,0">
+                <ItemsControl.ItemTemplate><DataTemplate>
+                  <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                      <TextBlock Text="{Binding What}" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="note" Text="{Binding Note}" Foreground="{Binding Color}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <Button x:Name="cap" Grid.Column="1" Style="{StaticResource Btn}" Content="{Binding Key}" Height="36" MinWidth="124" VerticalAlignment="Center" InputMethod.IsInputMethodEnabled="False" AutomationProperties.Name="{Binding Says}"/>
+                  </Grid>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Note}" Value=""><Setter TargetName="note" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                    <DataTrigger Binding="{Binding Waits}" Value="True"><Setter TargetName="cap" Property="Foreground" Value="#EDBF81"/></DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate></ItemsControl.ItemTemplate>
               </ItemsControl>
               <ItemsControl x:Name="askForm" Focusable="False" Margin="0,8,0,0">
                 <ItemsControl.ItemTemplate><DataTemplate>

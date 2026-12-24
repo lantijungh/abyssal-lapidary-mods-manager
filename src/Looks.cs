@@ -73,6 +73,7 @@ namespace AbyssalLauncher
         internal bool BuiltIn;                 // belongs to this copy
         internal ModState Now;
         internal bool NeedsUe4ss;
+        internal bool Rebind;                  // it has keys that can be changed
         internal byte[] Picture;               // its own icon
         internal string Settings, Home;        // a file, a web page; null without one
 
@@ -170,8 +171,38 @@ namespace AbyssalLauncher
     public class Tick { public string Text { get; set; } public bool On { get; set; } }
     public class Field { public string Label { get; set; } public string Value { get; set; } public bool Tall { get; set; } }
 
+    // A key in the question for changing them: what it does, and a button with the key, which waits for another one after a click.
+    public class KeyEdit : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler PropertyChanged;
+        internal KeyChoice Of;
+        internal string New;                   // the new key by its name in UE4SS; null as long as it stays
+        internal Func<string, string> Others;  // the mods that use a key as well, "" for none
+
+        public string What { get; set; }
+        public string Key { get { return Waits ? L.T("按一个键…") : Check.Shown(Will); } }
+        public string Says { get { return What + "  " + Key; } }
+        public string Note { get; private set; }
+        public Brush Color { get; private set; }
+        public bool Waits { get; private set; }
+        internal string Will { get { return New == null ? Of.Now : Of.With(Known.Key(New)); } }
+
+        internal void Wait(bool on) { Waits = on; Tell(); }
+        internal void Take(string name) { New = Of.With(Known.Key(name)) == Of.Now ? null : name; Wait(false); }
+        internal void Refuse() { Say(L.T(Of.Any ? "请按 F1 到 F12、字母或数字" : "请按 F1 到 F12 里的一个"), Paint.Warn); }
+        internal void Tell()
+        {
+            var others = Others(Will);
+            if (others != "") Say(L.T("{0}也在用这个键", others), Paint.Warn);
+            else if (New != null) Say(L.T(Check.KeyOnly(Will).Length == 1 ? "启用的模组都没用这个键，但游戏自己可能会用" : "启用的模组都没用这个键"), Paint.Good);
+            else Say(Of.Now == Of.Usual ? "" : L.T("默认是 {0}", Check.Shown(Of.Usual)), Paint.Muted);
+        }
+        void Say(string note, Brush color) { Note = note; Color = color; if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs("")); }
+    }
+
     class Question
     {
+        public List<KeyEdit> Keys = new List<KeyEdit>();
         public string Title;
         public List<string> Text = new List<string>();
         public List<Offer> Mods = new List<Offer>();
