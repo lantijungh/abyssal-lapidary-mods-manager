@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 
 namespace AbyssalLauncher
 {
@@ -76,6 +77,20 @@ namespace AbyssalLauncher
             return p;
         }
 
+        // The text of a file that another program may be using at this moment.
+        public static string Text(string path) { return Patiently(() => { using (var r = new StreamReader(Engine.Shared(path), Encoding.UTF8)) return r.ReadToEnd(); }); }
+        // Steam or an antivirus program can keep a file for a moment.
+        static T Patiently<T>(Func<T> act)
+        {
+            for (int n = 0; ; n++)
+            {
+                try { return act(); }
+                catch (IOException) { if (n == 9) throw; }
+                catch (UnauthorizedAccessException) { if (n == 9) throw; }
+                Thread.Sleep(50);
+            }
+        }
+
         public static void Log(string line, params object[] with)
         {
             try { File.AppendAllText(LogFile, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss  ") + L.T(line, with) + Environment.NewLine, new UTF8Encoding(false)); }
@@ -128,7 +143,8 @@ namespace AbyssalLauncher
 
         // What the player chose, one name=value per line: the language, the size of the window, and which mods not to install.
         static string ChoiceFile { get { return Path.Combine(DataDir, "choices.txt"); } }
-        static List<string> Choices() { return File.Exists(ChoiceFile) ? File.ReadAllLines(ChoiceFile, Encoding.UTF8).ToList() : new List<string>(); }
+        static readonly object choosing = new object(); // the window writes while the folder is being read in the background
+        static List<string> Choices() { lock (choosing) return File.Exists(ChoiceFile) ? Text(ChoiceFile).Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l != "").ToList() : new List<string>(); }
         public static string Chosen(string name)
         {
             var line = Choices().LastOrDefault(l => l.StartsWith(name + "=", StringComparison.OrdinalIgnoreCase));
@@ -136,9 +152,14 @@ namespace AbyssalLauncher
         }
         public static void Choose(string name, string value)
         {
-            var lines = Choices().Where(l => !l.StartsWith(name + "=", StringComparison.OrdinalIgnoreCase)).ToList();
-            if (value != null) lines.Add(name + "=" + value);
-            File.WriteAllLines(ChoiceFile, lines, new UTF8Encoding(false));
+            lock (choosing)
+            {
+                var lines = Choices().Where(l => !l.StartsWith(name + "=", StringComparison.OrdinalIgnoreCase)).ToList();
+                if (value != null) lines.Add(name + "=" + value);
+                var whole = ChoiceFile + ".new"; // a full disk must not cost the player all the others
+                File.WriteAllLines(whole, lines, new UTF8Encoding(false));
+                Patiently(() => { if (File.Exists(ChoiceFile)) File.Replace(whole, ChoiceFile, null); else File.Move(whole, ChoiceFile); return true; });
+            }
         }
         // Should a mod that belongs to this copy be installed at the next start? Every copy of the manager writes down what the player has uninstalled,
         // so that no other copy brings it back.

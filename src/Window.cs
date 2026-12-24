@@ -218,8 +218,13 @@ namespace AbyssalLauncher
             if (r.IsEmpty) return;
             var now = Math.Round(r.Width / scale).ToString(CultureInfo.InvariantCulture) + "x" + Math.Round(r.Height / scale).ToString(CultureInfo.InvariantCulture);
             var large = Window.WindowState == WindowState.Maximized ? "1" : "0";
-            if (now != (App.Chosen("Window") ?? UsualWidth + "x" + UsualHeight)) App.Choose("Window", now);
-            if (large != (App.Chosen("Maximized") ?? "0")) App.Choose("Maximized", large);
+            try
+            {
+                if (now != (App.Chosen("Window") ?? UsualWidth + "x" + UsualHeight)) App.Choose("Window", now);
+                if (large != (App.Chosen("Maximized") ?? "0")) App.Choose("Maximized", large);
+            }
+            catch (IOException) { } // the window closes all the same
+            catch (UnauthorizedAccessException) { }
         }
 
         // A window without a frame would cover the taskbar when it is maximized.

@@ -41,25 +41,24 @@ namespace AbyssalLauncher
 
         public static string Find()
         {
-            if (File.Exists(SavedFile))
-            {
-                var saved = Normalize(File.ReadAllText(SavedFile, Encoding.UTF8));
-                if (saved != null) return saved;
-            }
+            var saved = Normalize(Text(SavedFile));
+            if (saved != null) return saved;
             foreach (var lib in Libraries())
             {
                 var apps = Path.Combine(lib, "steamapps");
-                var dir = "Abyssal Lapidary";
-                var manifest = Path.Combine(apps, "appmanifest_" + App.SteamAppId + ".acf");
-                if (File.Exists(manifest))
-                {
-                    var m = Regex.Match(File.ReadAllText(manifest, Encoding.UTF8), "\"installdir\"\\s+\"([^\"]+)\"");
-                    if (m.Success) dir = m.Groups[1].Value;
-                }
-                var root = Path.Combine(apps, "common", dir);
+                var m = Regex.Match(Text(Path.Combine(apps, "appmanifest_" + App.SteamAppId + ".acf")), "\"installdir\"\\s+\"([^\"]+)\"");
+                var root = Path.Combine(apps, "common", m.Success ? m.Groups[1].Value : "Abyssal Lapidary");
                 if (File.Exists(Path.Combine(root, Exe))) return root;
             }
             return null;
+        }
+
+        // Empty when it is not there or cannot be read: then the game is looked for elsewhere.
+        static string Text(string path)
+        {
+            try { return File.Exists(path) ? App.Text(path) : ""; }
+            catch (IOException e) { App.Log("{0} 打不开：{1}", path, e.Message); return ""; }
+            catch (UnauthorizedAccessException e) { App.Log("{0} 打不开：{1}", path, e.Message); return ""; }
         }
 
         static IEnumerable<string> Libraries()
@@ -78,9 +77,7 @@ namespace AbyssalLauncher
             foreach (var s in steam)
             {
                 if (seen.Add(s)) yield return s;
-                var vdf = Path.Combine(s, @"steamapps\libraryfolders.vdf");
-                if (!File.Exists(vdf)) continue;
-                foreach (Match m in Regex.Matches(File.ReadAllText(vdf, Encoding.UTF8), "\"path\"\\s+\"([^\"]+)\""))
+                foreach (Match m in Regex.Matches(Text(Path.Combine(s, @"steamapps\libraryfolders.vdf")), "\"path\"\\s+\"([^\"]+)\""))
                 {
                     var p = m.Groups[1].Value.Replace(@"\\", @"\");
                     if (seen.Add(p)) yield return p;
