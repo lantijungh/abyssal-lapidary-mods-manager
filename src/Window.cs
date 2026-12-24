@@ -458,16 +458,28 @@ namespace AbyssalLauncher
                 : kind == Kind.Plugin ? new[] { "#35232B", "#7C4C5E", "#EBA8BB", "Plug" } : kind == Kind.Pak || kind == Kind.Files ? new[] { "#2E2A1E", "#6E6243", "#D9C48E", "Box" } : new[] { "#1C2D31", "#456165", "#91AAA9", "Stack" };
             c.Tile = Paint.B(look[0]); c.Edge = Paint.B(look[1]); c.Tint = Paint.B(look[2]);
             c.Icon = (Geometry)Window.FindResource(look[3]);
-            var own = c.Picture == null ? null : Own(c.Picture);
+            var own = c.Picture == null ? null : Own(c);
             if (own == null) return;
-            c.Tile = new ImageBrush(own) { Stretch = Stretch.UniformToFill };
+            c.Tile = own;
             c.Icon = null;
         }
 
-        static ImageSource Own(byte[] picture)
+        // The icons that the mods brought. With many mods it would be felt if they were read again whenever the window shows something new.
+        readonly Dictionary<string, KeyValuePair<byte[], Brush>> icons = new Dictionary<string, KeyValuePair<byte[], Brush>>(StringComparer.OrdinalIgnoreCase);
+        Brush Own(Card c)
         {
-            try { using (var s = new MemoryStream(picture)) return Picture(s, 96); }
-            catch (Exception e) { App.Log("{0} 打不开：{1}", "icon.png", e.Message); return null; } // whatever is wrong with it, the mod gets the usual picture
+            KeyValuePair<byte[], Brush> had;
+            Brush its = null;
+            if (icons.TryGetValue(c.Id, out had) && (had.Key == c.Picture || Payload.Equal(had.Key, c.Picture))) its = had.Value;
+            else
+                try
+                {
+                    using (var s = new MemoryStream(c.Picture)) its = new ImageBrush(Picture(s, 96)) { Stretch = Stretch.UniformToFill };
+                    its.Freeze();
+                }
+                catch (Exception e) { App.Log("{0} 打不开：{1}", "icon.png", e.Message); its = null; } // whatever is wrong with it, the mod gets the usual picture
+            icons[c.Id] = new KeyValuePair<byte[], Brush>(c.Picture, its);
+            return its;
         }
 
         void Show()
