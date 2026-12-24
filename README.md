@@ -10,22 +10,29 @@ Installs, updates and manages mods for [Abyssal Lapidary](https://store.steampow
 
 - **Drop a mod on the window to install it.** The manager finds the mods in archives and folders and puts every file where it belongs. It knows UE4SS mods (Lua and C++), BaseMod mods, pak mods, asi plugins and mods that are a single dll.
 - **Mods from the Steam Workshop take one click.** When you subscribe to a mod, Steam only downloads it. The manager lists what you have subscribed to, tells you what the mods do, imports them all at once and updates them before the game starts when there is a new version. After you unsubscribe, it asks whether to uninstall the mod as well. Mods that change your save for good are only imported if you tick them yourself. It gets along with WorkshopLoader, and no mod runs twice.
-- **What a mod needs is taken care of.** UE4SS 4.0.0 comes with the manager. Older versions of it are updated and a second copy is cleared away. If a mod needs anything else, such as BaseMod or a loader for asi plugins, the manager looks for it in your Downloads folder, on the desktop and in the Workshop folder, and offers to install it too.
+- **What a mod needs is taken care of.** UE4SS 4.0.0 is installed when a mod needs it. To have it right away, click **Install**: the manager downloads it from GitHub (8.4 MB), and if that fails, it uses the copy that came with it. Older versions of it are updated and a second copy is cleared away. If a mod needs anything else, such as BaseMod or a loader for asi plugins, the manager looks for it in your Downloads folder, on the desktop and in the Workshop folder, and offers to install it too.
 - **It finds out what is wrong.** After a crash or an error the manager reads the log of UE4SS and the crash record of the game. It tells you in plain words which mod may be the cause and has buttons to repair it.
 - **Step-by-step search.** If nobody knows which mod causes a problem, the manager switches some of them off at a time and you tell it whether the problem is still there. Ten mods take four tries at most, and everything can be put back as it was.
 - **Switch, update and uninstall** every mod on its own, or switch all of them off with one click.
 - **Conflicts.** See which mods use the same key, replace the same files, are installed twice or do not go together.
 - **Keys.** Click a mod and give it another key, if it has them in a settings file. When two mods use the same key, one click gives one of them a key that no mod uses.
 - **Load order.** Drag the mods into the order you want.
-- **Backups.** Files that are replaced or removed go to a backup folder. Your saves are never changed.
+- **Backups.** Files that are replaced or removed go to a backup folder. Your saves are never changed. A mod that you install again gets back the settings you had.
 - **Feedback.** The button at the bottom of the window leads to the places where you can report a problem, rate the manager, write a review or give it a star. Now and then a little gem in the window asks for a rating; click **Don't ask again** and it will not come back.
+- **Five languages.** English, Russian, Korean, Simplified and Traditional Chinese. The window uses the language of the game, and the button at the top right changes it.
 - **For authors:** pack your mod together with the manager and UE4SS. Players unpack it, open the manager and are done. See [for mod authors](docs/for-mod-authors.md).
 
-It is a manager and nothing else: no mods are inside. If you are looking for mods to begin with, have a look at [Much better smart auto-sort, Facet Planner and Auto-Sort Animation](https://github.com/lantijungh/abyssal-lapidary-mods) by Lanti.
+It is a manager and nothing else: no mods are inside. If you are looking for mods to begin with, have a look at [Much better smart auto-sort, Facet Planner and Auto-Sort Animation](https://github.com/lantijungh/abyssal-lapidary-mods) by Lanti, and at Ore Marks ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615), [GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)).
+
+Mods by other authors who agreed to a link here:
+
+- [AllGemsStack](https://github.com/Milk3ton/Abyssal-Lapidary-AllGemsStack) by Milk3ton: lets the effects of several gems stack.
+
+Mods run code on your computer. Only import them from sources you trust.
 
 ## Getting started
 
-1. Download `AbyssalLapidaryModsManager.zip` from the [releases](https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases/latest) and unpack the whole zip into a folder where it can stay. The exe needs the `UE4SS` folder beside it.
+1. Download `AbyssalLapidaryModsManager.zip` from the [releases](https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases/latest) and unpack the whole zip into a folder where it can stay. The exe needs the `UE4SS` folder beside it and offers to download it if it is missing.
 2. Exit the game, open `AbyssalLapidaryModsManager.exe` and drop the mods you have downloaded on the window. If you have subscribed to mods on the Workshop, the manager asks whether to import them. Mods that are in the game folder already show up by themselves.
 3. Click **Play**.
 
@@ -66,7 +73,7 @@ Outside of it:
 
 It reads the folder in which Steam keeps the Workshop items of this game, to list the mods in them, and never changes anything there. It only looks into your Downloads folder and the desktop when a mod needs something that is missing. It reads the log of UE4SS and the crash records of the game to find the cause of a problem. Nothing of this leaves your computer.
 
-It does not overwrite files of the game, does not go online, sends nothing and never runs an installer that comes with a mod. **Uninstall all…** removes every mod, and UE4SS as well if you leave the box ticked.
+It does not overwrite files of the game, sends nothing and never runs an installer that comes with a mod. It goes online only to download UE4SS from GitHub, and only when you click for it. **Uninstall all…** removes every mod, and UE4SS as well if you leave the box ticked.
 
 ## Known limits
 
@@ -88,7 +95,7 @@ Tell us what did not work or what you miss: [report it here on GitHub](https://g
 powershell -ExecutionPolicy Bypass -File src\build.ps1
 ```
 
-Windows brings everything it needs, as it uses the C# compiler of the .NET Framework. The result is in `dist`: the folder with the manager and the zip of it. The notes at the top of [build.ps1](src/build.ps1) tell what the files are for, and `src\check-texts.ps1` finds texts without an English translation.
+Windows brings everything it needs, as it uses the C# compiler of the .NET Framework. The result is in `dist`: the folder with the manager and the zip of it. The notes at the top of [build.ps1](src/build.ps1) tell what the files are for, and `src\check-texts.ps1` finds texts that are missing in one of the languages. The translations are plain text files, `src\en.txt` and its neighbours, so corrections are easy to make and welcome.
 
 ## Credits and licenses
 
@@ -112,22 +119,29 @@ This is a fan project and has no connection to the developers of the game.
 
 - **把模组拖进窗口就能装。** 管理器会从压缩包和文件夹里找出模组，把每个文件放到正确的位置。支持 UE4SS 模组（Lua 和 C++）、BaseMod 模组、pak 模组、asi 插件，以及只有一个 dll 的模组。
 - **创意工坊的模组一键导入。** 点了订阅，Steam 只会把模组下载下来。管理器会列出你订阅的模组，写明它们是做什么的，一次全部导入，作者更新以后，启动游戏时自动更新。取消订阅以后，它会问要不要把那个模组也从游戏里卸载。会永久改动存档的模组，要你自己勾选才会导入。和 WorkshopLoader 也能一起用，同一个模组不会运行两次。
-- **前置自动补齐。** UE4SS v4.0.0 已经带上。旧版的 UE4SS 自动更新，重复的那份自动清理。模组还需要别的前置时，例如 BaseMod 或者 asi 加载器，管理器会在下载文件夹、桌面和创意工坊文件夹里找，找到就问你要不要一起装上。
+- **前置自动补齐。** 有模组需要 UE4SS v4.0.0 时会自动装好。想先装上，就点「安装」，管理器会从 GitHub 下载（8.4 MB），下不了就用自带的那份。旧版的 UE4SS 自动更新，重复的那份自动清理。模组还需要别的前置时，例如 BaseMod 或者 asi 加载器，管理器会在下载文件夹、桌面和创意工坊文件夹里找，找到就问你要不要一起装上。
 - **帮你排错。** 游戏闪退或者模组报错以后，管理器会读 UE4SS 的日志和游戏的闪退记录，用大白话告诉你可能是哪个模组的问题，旁边就有修复的按钮。
 - **逐步排查。** 不知道是哪个模组的问题时，管理器每次只开一部分模组，你告诉它问题还在不在。十个模组最多试四次，最后可以恢复原样。
 - **每个模组单独开关、更新和卸载**，也可以一次全部停用。
 - **检查冲突**，看看哪些模组用了同一个按键、替换了同样的文件、装了两份，或者不能一起用。
 - **更改按键。** 模组把按键写在设置文件里的，点开它就能换成别的键。两个模组用同一个键时，点一下就能把其中一个换成没有模组用的键。
 - **加载顺序**，上下拖动就能调整。
-- **自动备份**，替换或移除的文件都放进备份文件夹，不改动存档。
+- **自动备份**，替换或移除的文件都放进备份文件夹，不改动存档。卸载过的模组再装回来，会放回你上次用的设置。
 - **反馈和评价：** 窗口下面的按钮会带你去反馈问题、去工坊点赞、写评价和到 GitHub 点星的地方。偶尔会有一颗小宝石在窗口里求好评，点「**别再弹了**」，它就不会再来。
+- **五种语言：** 简体中文、繁体中文、英语、俄语和韩语。窗口跟随游戏的语言，也可以点右上角的按钮换。
 - **给模组作者：** 可以把你的模组和管理器、UE4SS 一起打包，玩家解压后打开就能装。见[给模组作者](docs/for-mod-authors.md#给模组作者)。
 
-这里只有管理器，不带任何模组。想先找几个模组用，可以看看 Lanti 的[更好的整理、刻面估价和整理动画](https://github.com/lantijungh/abyssal-lapidary-mods)。
+这里只有管理器，不带任何模组。想先找几个模组用，可以看看 Lanti 的[更好的整理、刻面估价和整理动画](https://github.com/lantijungh/abyssal-lapidary-mods)，还有矿石标记（[创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615)、[GitHub 下载页](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)）。
+
+下面是别的作者做的，作者同意放在这里：
+
+- [AllGemsStack](https://github.com/Milk3ton/Abyssal-Lapidary-AllGemsStack)，Milk3ton 做的：多颗宝石的效果可以叠加。
+
+模组能在你的电脑上运行代码，请只导入信任的来源。
 
 ## 开始使用
 
-1. 从[发布页](https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases/latest)下载 `AbyssalLapidaryModsManager.zip`，全部解压到一个固定的文件夹。exe 要和旁边的 `UE4SS` 文件夹放在一起。
+1. 从[发布页](https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases/latest)下载 `AbyssalLapidaryModsManager.zip`，全部解压到一个固定的文件夹。exe 要和旁边的 `UE4SS` 文件夹放在一起，少了它时，管理器会问你要不要下载。
 2. 退出游戏，打开 `AbyssalLapidaryModsManager.exe`，把下载的模组拖进窗口。在创意工坊订阅过模组的话，管理器会问要不要导入它们。游戏里已经装好的模组会直接列出来。
 3. 点「**一键启动**」进游戏。
 
@@ -168,7 +182,7 @@ This is a fan project and has no connection to the developers of the game.
 
 它会读 Steam 为这个游戏下载的创意工坊文件夹，列出里面的模组，不会改动那里的文件。只有模组缺少前置时，它才会去下载文件夹和桌面找。它会读 UE4SS 的日志和游戏的闪退记录来找问题的原因。这些内容都不会离开你的电脑。
 
-它不会覆盖游戏本身的文件，不联网，不上传任何东西，也不会运行模组自带的安装程序。「**全部卸载…**」会移除所有模组，保留勾选时连 UE4SS 一起移除。
+它不会覆盖游戏本身的文件，不上传任何东西，也不会运行模组自带的安装程序。只有你点按钮装 UE4SS 时，它才会联网，从 GitHub 下载。「**全部卸载…**」会移除所有模组，保留勾选时连 UE4SS 一起移除。
 
 ## 已知的限制
 
@@ -190,7 +204,7 @@ This is a fan project and has no connection to the developers of the game.
 powershell -ExecutionPolicy Bypass -File src\build.ps1
 ```
 
-用的是 Windows 自带的 .NET Framework 编译器，不用另外安装东西，结果在 `dist` 里，有放着管理器的文件夹和它的 zip。各个文件的用途，见 [build.ps1](src/build.ps1) 开头的说明。`src\check-texts.ps1` 会找出还没有英文的文字。
+用的是 Windows 自带的 .NET Framework 编译器，不用另外安装东西，结果在 `dist` 里，有放着管理器的文件夹和它的 zip。各个文件的用途，见 [build.ps1](src/build.ps1) 开头的说明。`src\check-texts.ps1` 会找出哪种语言还缺哪些文字。译文都在 `src\en.txt` 和旁边几个文本文件里，看到译得不对的地方，欢迎指出来或直接改。
 
 ## 署名和许可
 

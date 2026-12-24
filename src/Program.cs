@@ -14,8 +14,8 @@ using System.Windows;
 [assembly: AssemblyCompany(AbyssalLauncher.Signature.Partner + " × " + AbyssalLauncher.Signature.Author)]
 [assembly: AssemblyCopyright("© 2026 " + AbyssalLauncher.Signature.Partner + ", " + AbyssalLauncher.Signature.Author)]
 [assembly: AssemblyDescription("Installs, updates and manages mods for Abyssal Lapidary and starts the game")]
-[assembly: AssemblyVersion("2.5.0.0")]
-[assembly: AssemblyFileVersion("2.5.0.0")]
+[assembly: AssemblyVersion("2.6.0.0")]
+[assembly: AssemblyFileVersion("2.6.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 namespace AbyssalLauncher
@@ -69,11 +69,7 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
         // open: what was dropped on the exe
         static int Window(bool play, List<string> open)
         {
-            if (Payload.Lost.Count > 0)
-            {
-                MessageBox.Show(L.T("管理器旁边的 UE4SS 文件夹不完整，少了 {0}。\n\n请先把下载的 zip 全部解压，再打开解压出来的文件夹里的管理器。只把 exe 拿出来不行。\n\n已经解压过的话，可能有文件被杀毒软件移走了，请重新下载。", System.IO.Path.GetFileName(Payload.Lost[0])), App.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                return 1;
-            }
+            if (Payload.Lost.Count > 0 && !Repair.Run()) return 1;
             bool first;
             using (var one = new Mutex(true, App.Single, out first))
             {
@@ -201,7 +197,7 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
                 Console.WriteLine("UE4SS " + e.Runtime() + (e.HasSpare() ? ", and a second copy" : ""));
                 var mods = e.Mods();
                 foreach (var m in mods)
-                    Console.WriteLine((m.BuiltIn ? m.Id + " " + e.Mod(m.Id) : "other " + string.Join(" + ", m.Parts) + (m.Name == m.Id ? "" : " \"" + m.Name + "\"") + (e.VersionOf(m) == "" ? "" : " v" + e.VersionOf(m))) + (e.IsOn(m) ? " on" : " off"));
+                    Console.WriteLine((m.BuiltIn ? m.Id + " " + e.Mod(m.Id) : "other " + string.Join(" + ", m.Parts.Take(3)) + (m.Parts.Count > 3 ? " + " + (m.Parts.Count - 3) + " more" : "") + (m.Name == m.Id ? "" : " \"" + m.Name + "\"") + (e.VersionOf(m) == "" ? "" : " v" + e.VersionOf(m))) + (e.IsOn(m) ? " on" : " off"));
                 foreach (var id in Payload.Mods.Where(id => !mods.Any(m => App.Same(m.Id, id)))) Console.WriteLine(id + " Missing off");
             }
             return 0;
@@ -213,7 +209,7 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
             var picks = e.Picks(p, careful);
             foreach (var k in picks.Where(k => !k.Take)) Console.WriteLine("not taken: " + k.Mod.Name + " " + k.Mod.Given + " (" + k.Note + ")");
             var skipped = new List<string>();
-            if (picks.Any(k => k.Take)) foreach (var done in e.Import(p.Only(picks.Where(k => k.Take).Select(k => k.Mod)), false, skipped)) Console.WriteLine(done);
+            if (picks.Any(k => k.Take)) foreach (var done in e.Import(p.Only(picks.Where(k => k.Take).Select(k => k.Mod)), false, skipped, true)) Console.WriteLine(done);
             foreach (var f in p.Left.Concat(skipped)) Console.WriteLine("left out: " + f);
             foreach (var f in p.Shut) Console.WriteLine("not opened: " + f);
             foreach (var w in p.Wrong) Console.WriteLine("mistake: " + w);

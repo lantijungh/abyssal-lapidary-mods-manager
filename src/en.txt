@@ -22,6 +22,12 @@ Facet Planner
 刻面台按售价排列矿石和切法
 Ranks ores and cuts by price
 
+矿石标记
+Ore Marks
+
+给矿石贴标签，放进仓库也认得，名字可以自己改
+Label your ore with the keys 1 to 4 or a right click
+
 整理动画
 Auto-Sort Animation
 
@@ -257,8 +263,8 @@ Opens the project page. "Star" is at the top right. New versions and the source 
 别的模组请找它们的作者：在列表里点开模组，再点“主页”。
 For other mods, please ask their authors: click the mod in the list, then "Website".
 
-这些按钮只是打开网页。管理器自己不联网，也不会上传任何东西。
-These buttons only open web pages. The manager itself does not go online and sends nothing.
+这些按钮只是打开网页。你点按钮装 UE4SS 时，管理器才会联网，不上传任何东西。
+These buttons only open web pages. The manager goes online only to download UE4SS when you click for it, and it uploads nothing.
 
 （一键启动版：{0}）
  (one-click version: {0})
@@ -513,29 +519,77 @@ Not found
 管理器是按游戏 v{0} 做的。游戏更新后，有的模组要等作者更新。出现异常时，先把模组关掉再启动。
 The manager was made for game v{0}. After a game update some mods need an update by their authors. If something goes wrong, switch the mods off and start again.
 
-未安装 · 启动时装好
-Missing · added at start
+启用
+Enable
 
-管理器自带 UE4SS v4.0.0，不用自己下载。
-The manager brings UE4SS v4.0.0. There is nothing to download.
+从 GitHub 下载 UE4SS v4.0.0（8.4 MB），装进游戏。下不了就用管理器自带的那份。
+Downloads UE4SS v4.0.0 (8.4 MB) from GitHub and puts it into the game. If that fails, the copy that came with the manager is used.
 
-文件不全 · 启动时补好
-Incomplete · fixed at start
+不等了
+Skip
 
-旧版本 · 启动时更新
-Old · updated at start
+停止下载，直接用管理器自带的那份，版本一样。
+Stops the download and uses the copy that came with the manager. It is the same version.
+
+正在连接 GitHub…
+Connecting to GitHub…
+
+正在从 GitHub 下载 UE4SS（8.4 MB）… {0}%
+Downloading UE4SS from GitHub (8.4 MB)… {0}%
+
+文件是刚从 GitHub 下载的
+The files were just downloaded from GitHub
+
+用的是管理器自带的那份
+The copy that came with the manager was used
+
+下载没有成功，用的是管理器自带的那份
+The download did not work, so the copy that came with the manager was used
+
+等了 {0} 秒，没有收到数据
+no data came for {0} seconds
+
+收到的文件不完整，或者和官方发布的不一样
+the file is not complete, or not the one that was released
+
+已从 GitHub 下载 UE4SS
+Downloaded UE4SS from GitHub
+
+下载 UE4SS 没有成功：{0}
+UE4SS could not be downloaded: {0}
+
+游戏现在不会加载 UE4SS，靠它运行的模组都不起作用。
+The game does not load UE4SS now, so the mods that run on it have no effect.
+
+缺少文件
+Files missing
+
+修复
+Repair
+
+补上缺少的文件，你的设置和模组不变。
+Adds the missing files. Your settings and mods stay as they are.
+
+旧版本
+Old version
 
 现在的版本：{0}。会换成 v4.0.0，旧文件先备份。
 Now: {0}. It will be replaced by v4.0.0. The old files are backed up first.
 
-其他版本 · 启动前会问
-Unknown · asks at start
+其他版本
+Unknown
+
+更换…
+Switch…
 
 现在的版本：{0}
 Now: {0}
 
-有重复的 · 启动时清理
-Two copies · fixed at start
+有两份
+Two copies
+
+清理
+Tidy
 
 游戏文件夹里有两份 UE4SS，多余的那份不会生效。清理时移到备份，里面的模组会移到正确的位置。
 There are two copies of UE4SS in the game folder, and one of them has no effect. It will be moved to the backup, and the mods in it to the right place.
@@ -1253,6 +1307,9 @@ shares {1} with {0}
 综合模组在这个键上只往日志写几行诊断信息，不影响使用。
 Not a problem: the All-in-One Mod only writes a few lines to the log on this key.
 
+渊光工坊只有打开“接待台刷新”以后才用这个键，默认是关的。两个都要用的话，给另一个模组换个键。
+Lapidary Assist uses this key only if you switch on its refresh for the reception desk, which is off at first. If you want both, give the other mod another key.
+
 {0} 和 {1} 改动同一处游戏功能
 {0} and {1} change the same part of the game
 
@@ -1387,6 +1444,21 @@ Wrote {0}
 移到备份 {0}
 Moved to the backup: {0}
 
+从备份放回 {0}
+Put back from the backup: {0}
+
+读不出备份里的设置：{0}
+Could not read the settings in the backup: {0}
+
+已放回你上次用的设置
+Put back the settings you had last time
+
+放回你上次用的设置
+Put back the settings I had last time
+
+放回你上次用的设置（{0}）
+Put back the settings I had last time ({0})
+
 移动 {0}
 Moved {0}
 
@@ -1464,6 +1536,12 @@ R collects the loose pieces on the workbench. When you store them, it lists how 
 工具和耗材用不完，已有的材料补到 999,999,999
 Tools and consumables never run out, and your materials are filled up to 999,999,999
 
+56 项可选功能，在游戏设置的“渊光工坊设置”里打开
+56 optional features, found in the game's settings
+
+接待台刷新，先在设置里打开
+Refresh the visitor's goods, if on
+
 矿石放大 1.6 倍，宝石 5 倍，商人桌上会挤。仓库、重量和价格不变
 Ores 1.6x, gems 5x, so the merchant's table gets crowded. Storage, weight and price stay the same
 
@@ -1483,10 +1561,19 @@ Infinity Workshop
 Mineral X-Ray
 
 渊光工坊
-Yuanguang Workshop
+Lapidary Assist
 
 放大矿石与宝石
 Bigger Ores and Gems
+
+要用它自带的安装程序来装。先退出游戏，再打开它的文件夹，双击“{0}”，点“安装 / 修复”。装好以后，就能在这里开关和卸载
+It has an installer of its own. Quit the game, open its folder, double-click “{0}” and click “安装 / 修复” (install / repair). After that, you can switch and uninstall it here
+
+和创意工坊里的版本不一样，要再装一次。先退出游戏，再打开它的文件夹，双击“{0}”，点“安装 / 修复”
+Not the version that is on the Workshop, so install it once more. Quit the game, open its folder, double-click “{0}” and click “安装 / 修复” (install / repair)
+
+和创意工坊里的版本不一样，要再装一次。先启用它，不然它的安装程序会停下来
+Not the version that is on the Workshop, so install it once more. Enable it first, or its installer will refuse to go on
 
 只导入它的脚本看不到画面，还要装它自带的程序。请打开它的文件夹，双击里面的“一键安装_OreXray.bat”
 Its script alone shows nothing, its own program is needed as well. Open its folder and double-click the file whose name ends with _OreXray.bat (one-click install)
@@ -1599,8 +1686,8 @@ To import them later, click “Workshop”.
 以后作者更新了它们，启动游戏前会自动换成新版本。
 When their authors update them, the new versions are put in place before the game starts.
 
-你还在创意工坊订阅着它。以后想用，点“工坊订阅”再导入就行。
-You are still subscribed to it on the Workshop. To use it again, click “Workshop” and import it.
+你还在创意工坊订阅着它。以后想用，点“工坊订阅”就能再装。
+You are still subscribed to it on the Workshop. To use it again, click “Workshop” and install it from there.
 
 在桌面放一个快捷方式？
 Put a shortcut on the desktop?
@@ -1804,11 +1891,53 @@ You can tell its author about this.
 已导入并启用 {0} 个模组
 Imported and enabled {0} mods
 
-已停用 · 启动时恢复
-Off · put back at the start
+现在没有启用的模组需要它，可以先不管。
+No enabled mod needs it now, so it can wait.
 
-管理器旁边的 UE4SS 文件夹不完整，少了 {0}。↵↵请先把下载的 zip 全部解压，再打开解压出来的文件夹里的管理器。只把 exe 拿出来不行。↵↵已经解压过的话，可能有文件被杀毒软件移走了，请重新下载。
-The UE4SS folder beside the manager is not complete: {0} is missing.↵↵Please unpack the whole zip first, then open the manager in the folder you get. The exe alone is not enough.↵↵If you have unpacked it already, an antivirus program may have removed a file. Please download it again.
+不点也行，启动游戏时会自动处理。
+You can also leave it. The next start takes care of it.
+
+不点也行，启动游戏前会问你。
+You can also leave it. You are asked before the game starts.
+
+正在处理 UE4SS…
+Working on UE4SS…
+
+UE4SS 已就绪，没有需要改动的文件。
+UE4SS is ready. No files had to be changed.
+
+已启用 UE4SS
+Enabled UE4SS
+
+还差 UE4SS
+UE4SS is missing
+
+管理器旁边的 UE4SS 文件夹不完整，少了 {0}。大部分模组要靠 UE4SS 运行。
+The UE4SS folder beside the manager is not complete: {0} is missing. Most mods need UE4SS to run.
+
+点“下载”，管理器就从 GitHub 下载 UE4SS v4.0.0（8.4 MB），下好以后会自动打开。
+Click “Download”: the manager gets UE4SS v4.0.0 (8.4 MB) from GitHub and then opens.
+
+不想下载的话，把管理器的 zip 全部解压，再打开解压出来的文件夹里的管理器。只有一个 exe 是不够的。已经全部解压过的话，文件可能被杀毒软件移走了。
+If you do not want to download it, unpack the whole zip of the manager and open the manager in the folder you get. The exe alone is not enough. If you have unpacked everything already, an antivirus program may have removed a file.
+
+下载
+Download
+
+退出
+Exit
+
+再试一次
+Try again
+
+{0} 刚下载好又不见了，可能是杀毒软件移走的
+{0} disappeared right after the download. An antivirus program may have removed it
+
+下载没有成功：{0}。
+The download did not work: {0}.
+
+看看网络，再试一次。也可以重新下载管理器的 zip，全部解压以后再打开。
+Check your connection and try again. You can also download the zip of the manager again, unpack all of it and open the manager there.
 
 帮我找 {0}
 Find {0} for me

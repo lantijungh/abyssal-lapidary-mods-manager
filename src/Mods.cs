@@ -79,8 +79,8 @@ namespace AbyssalLauncher
             var was = Known.Of("was").Any(l => Same(l[1], id) && l[3] == meta.Title); // an older version, with the name that it had then
             if (meta.Title != "" && !was) return meta.Title;
             var number = Regex.Match(id, @"^item_(\d+)$").Groups[1].Value; // see Item.Folder
-            var known = Known.Of("name").FirstOrDefault(l => Same(l[1], id)) ?? Known.Of("item").FirstOrDefault(l => Same(l[2], id) || l[1] == number);
-            if (known != null && (was || L.English || title == "" || title.Length > 20)) return L.T(known[3]);
+            var known = Known.Of("name").FirstOrDefault(l => Known.Means(l[1], id)) ?? Known.Of("item").FirstOrDefault(l => Same(l[2], id) || l[1] == number);
+            if (known != null && (was || L.Code != "zh" || title == "" || title.Length > 20)) return L.T(known[3]);
             return title != "" ? title : number != "" ? L.T("工坊物品 {0}", number) : KindOf(id) == Kind.Pak && !id.StartsWith("Paks/GCMC-", StringComparison.OrdinalIgnoreCase) ? Plain(id) : Bare(id);
         }
         // Of a mod that belongs to this copy.
@@ -101,7 +101,7 @@ namespace AbyssalLauncher
         {
             if (rankA == rankB && rankA < 5) return false;
             if (IsBaseMod(a) && IsBaseMod(b)) return true; // what loads it, and the rest of it
-            if (Known.Of("with").Any(l => Same(l[1], a) && Same(l[2], b) || Same(l[1], b) && Same(l[2], a))) return true;
+            if (Known.Of("with").Any(l => Known.Means(l[1], a) && Known.Means(l[2], b) || Known.Means(l[1], b) && Known.Means(l[2], a))) return true;
             Func<string, string> plain = p => Regex.Replace(Plain(p), @"[\s._-]", "").ToLowerInvariant();
             string x = plain(a), y = plain(b);
             if (x.Length > y.Length) { var z = x; x = y; y = z; }
@@ -246,7 +246,7 @@ namespace AbyssalLauncher
                 if (its.Count > 0 && Same(its[0], n.Parts[0])) all.Add(new Mod { Parts = its, Note = n });
             }
             // the others: one mod for each, or for those whose names belong together
-            Func<string, int> rank = p => Rank(p, !IsCpp(p));
+            Func<string, int> rank = p => Rank(p, KindOf(p) == Kind.Ue4ss && !IsCpp(p));
             foreach (var part in seen.Where(p => !all.Any(m => m.Note != null && m.Parts.Contains(p, StringComparer.OrdinalIgnoreCase))).OrderBy(rank).ToList())
             {
                 var with = all.FirstOrDefault(m => m.Note == null && m.Parts.Any(p => Kin(p, rank(p), part, rank(part))));
@@ -298,7 +298,8 @@ namespace AbyssalLauncher
         static string InGame(string rel) { return rel.Replace("../../", "").TrimEnd('/').Replace('/', '\\'); }
         public static List<string> PlacesOf(Mod m)
         {
-            return m.Parts.SelectMany(p => KindOf(p) != Kind.Files ? new[] { Shown(p) } : m.Note == null ? new string[0]
+            Func<string, bool> many = p => KindOf(p) == Kind.Pak && m.Parts.Count(o => KindOf(o) == Kind.Pak && Same(Home(o), Home(p))) > 3; // then their folder is enough
+            return m.Parts.SelectMany(p => KindOf(p) != Kind.Files ? new[] { many(p) ? InGame(Home(p)) : Shown(p) } : m.Note == null ? new string[0]
                 : FoldersOf(p, m.Note).Concat(m.Note.Files.Where(f => !f.Contains("/"))).Select(InGame)).Distinct().ToList();
         }
 
@@ -375,13 +376,14 @@ namespace AbyssalLauncher
             return found;
         }
         static readonly Regex KeyRowLine = new Regex(@"^[ \t]*([0-9A-Za-z]+)[ \t]*=[ \t]*(.*?)[ \t]*$", RegexOptions.Compiled);
-        // The names in a list of a script that has its texts by language: zh = { marks = { "...", "..." } }
+        // The names in a list of a script that has its texts by language: zh = { marks = { "...", "..." } }, or ["zh-Hant"] = { ... }
         List<string> NamesIn(string script, string list)
         {
             if (!File.Exists(script)) return new List<string>();
-            return Once("names|" + L.English + "|" + script, new[] { new FileInfo(script) }, () =>
+            return Once("names|" + L.Code + "|" + script, new[] { new FileInfo(script) }, () =>
             {
-                var found = Regex.Match(Meta.Text(Bytes(script)), @"^\s*" + (L.English ? "en" : "zh") + @"\s*=\s*\{.*?\b" + list + @"\s*=\s*\{([^{}]*)\}", RegexOptions.Multiline | RegexOptions.Singleline);
+                var text = Meta.Text(Bytes(script));
+                var found = L.Order.Select(c => Regex.Match(text, @"^\s*(?:" + c + @"|\[""" + c + @"""\])\s*=\s*\{.*?\b" + list + @"\s*=\s*\{([^{}]*)\}", RegexOptions.Multiline | RegexOptions.Singleline)).FirstOrDefault(m => m.Success) ?? Match.Empty;
                 return Regex.Matches(found.Groups[1].Value, "\"([^\"\\\\]*)\"").Cast<Match>().Select(x => x.Groups[1].Value).ToList();
             });
         }
@@ -530,7 +532,6 @@ namespace AbyssalLauncher
         void Remove(string part, Note note)
         {
             if (KindOf(part) == Kind.Ue4ss) { Remove(part); return; }
-            Came.Forget(part);
             if (KindOf(part) == Kind.BaseMod)
             {
                 foreach (var b in new[] { BaseMods, BaseModsOff }) { MoveAllToBackup(b + Bare(part)); RemoveEmpty(Full(b)); RemoveEmpty(Full(Base)); }
@@ -576,6 +577,7 @@ namespace AbyssalLauncher
                         Move(ModsRel + part, (on ? BaseMods : BaseModsOff) + part);
                     }
                     Remove(part);
+                    Came.Forget(part);
                     if (!there && came.Count > 0) Came.Save(id, came);
                     if (m.Note != null) m.Note.Rename(part, id, Home(part), Home(id));
                 }
@@ -669,9 +671,11 @@ namespace AbyssalLauncher
 
         // Puts the mods of a package in place, switches them on and sees to UE4SS. itsUe4ss: also takes the UE4SS that came with it.
         // skipped: gets the files that would have replaced files of the game or of another program.
-        public List<string> Import(Package p, bool itsUe4ss, List<string> skipped = null)
+        // before: a mod that was here before also gets the settings back that it had then.
+        public List<string> Import(Package p, bool itsUe4ss, List<string> skipped = null, bool before = false)
         {
             swaps.Clear();
+            var again = false;
             foreach (var f in p.Ue4ss.Where(f => itsUe4ss && !Holds(f.Key, f.Value))) Write(f.Key, f.Value);
             foreach (var f in p.Shared.Where(f => !Holds(ModsRel + "shared/" + f.Key, f.Value))) Write(ModsRel + "shared/" + f.Key, f.Value);
             var names = new List<string>();
@@ -687,6 +691,7 @@ namespace AbyssalLauncher
                 var note = new Note { Title = m.Title, Version = m.Version, Json = m.Json, Icon = m.Icon };
                 if (m.Item != null) { note.Item = m.Item.Id; note.ItemTime = m.Item.Time; note.Started.AddRange(m.Started); }
                 var lost = new List<string>();
+                var mine = before && old == null ? Before(m) : new Dictionary<string, byte[]>();
                 // one that is off goes to the backup as a whole, as its files get other names now
                 if (old != null) foreach (var part in old.Parts.Where(o => KindOf(o) != Kind.Ue4ss && !IsOn(o, old.Note)))
                     foreach (var f in FilesOf(part, old.Note)) Keep(Now(f));
@@ -695,6 +700,7 @@ namespace AbyssalLauncher
                     var id = PutPart(part, m.Meta, old == null ? null : old.Note, note, skipped ?? new List<string>(), lost);
                     note.Parts.Add(id);
                 }
+                again |= PutBack(mine);
                 if (lost.Count > 0) swaps.Add(lost.Count > 3 ? L.T("{0} 有 {1} 个文件换成了新版，你原来的在备份里", m.Name, lost.Count) : L.T("{0} 的 {1} 换成了新版，你原来的在备份里", m.Name, L.List(lost)));
                 if (old != null)
                 {
@@ -720,6 +726,7 @@ namespace AbyssalLauncher
             var twice = Mods().Where(o => IsOn(o) && !installed.Any(m => Same(m.Id, o.Id)) && installed.Any(m => Check.SameMod(m.Parts, m.Meta, o.Parts, o.Meta))).ToList();
             foreach (var o in twice) { Switch(o, false); done.Add(L.T("已停用{0}，它是同一个模组的另一种版本", o.Name)); }
             done.AddRange(swaps);
+            if (again) done.Add(L.T(Again));
             if (itsUe4ss) done.Insert(0, L.T("已换成包里的 UE4SS"));
             if (names.Count > 0) done.Insert(0, names.Count > 5 ? L.T("已导入并启用 {0} 个模组", names.Count) : L.T("已导入并启用{0}", L.List(names)));
             foreach (var d in done) App.Log(d);
@@ -733,6 +740,73 @@ namespace AbyssalLauncher
         // Files with settings, judged by their names.
         static readonly Regex LikeSettings = new Regex(@"(config|cfg|setting|option|hotkey|key_?bind|binding|preference)[^/]*$|\.(ini|cfg|conf|toml)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        // The files of a part that are known to be settings, and those with a usual name for them, but no .lua, which is code too.
+        static List<string> OwnOf(string id, Meta meta) { return (KindOf(id) == Kind.Ue4ss ? OwnFiles(id) : new List<string>()).Concat(meta.Settings.Select(f => Home(id) + f.Replace('\\', '/'))).ToList(); }
+        static List<string> UsualOf(string id) { return UsualSettings.Where(f => !f.EndsWith(".lua")).Concat(new[] { Bare(id) + ".ini" }).Select(f => Home(id) + f).ToList(); }
+        // Is the record about the files that are there? Once the mod was updated without this manager, it tells nothing about them.
+        static bool IsAbout(Dictionary<string, string> came, bool folder, Func<string, string> now)
+        {
+            var first = came.Keys.Where(f => folder ? Starts.Contains(f, StringComparer.OrdinalIgnoreCase) || Same(f, "mod.json") : IsCode(f)).ToList();
+            return first.Count > 0 && first.All(f => now(f) == came[f]);
+        }
+
+        public const string Again = "已放回你上次用的设置";
+        // The mods of a package that are not here, but were, and had other settings than those they come with.
+        public List<string> HadSettings(Package p) { var all = Mods(); return p.Mods.Where(m => Replaces(m, all) == null && Before(m).Count > 0).Select(m => m.Id).ToList(); }
+        Dictionary<string, byte[]> Before(NewMod m)
+        {
+            var mine = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+            foreach (var part in m.Parts) Before(part, m.Meta, mine);
+            return mine;
+        }
+        // Adds the settings that a part had when it was uninstalled, by their places in the game folder.
+        void Before(Part part, Meta meta, Dictionary<string, byte[]> mine)
+        {
+            if (KindOf(part.Id) == Kind.Pak || KindOf(part.Id) == Kind.Loader) return;
+            try { FindBefore(part, meta, mine); }
+            catch (IOException e) { App.Log("读不出备份里的设置：{0}", e.Message); } // the mod works without them
+            catch (UnauthorizedAccessException e) { App.Log("读不出备份里的设置：{0}", e.Message); }
+        }
+        // The newest backup with code of the part has them, as all of it goes there when it is uninstalled.
+        // If there are none in it, the player had not changed anything the last time, and older ones do not count.
+        void FindBefore(Part part, Meta meta, Dictionary<string, byte[]> mine)
+        {
+            var kind = KindOf(part.Id);
+            string home = Home(part.Id), name = Bare(part.Id);
+            bool folder = kind == Kind.Ue4ss || kind == Kind.BaseMod;
+            var homes = kind == Kind.BaseMod ? new[] { home, BaseModsOff + name + "/" } : new[] { home };
+            var code = folder ? Starts : kind == Kind.Plugin ? new[] { name + ".asi" } : part.Files.Keys.Where(IsCode).ToArray();
+            foreach (var dir in App.Backups())
+            {
+                if (!homes.Any(h => Directory.Exists(InBackup(dir, Full(h))))) continue;
+                Func<string, string> at = f => homes.SelectMany(h => new[] { h + f, h + f + Off }).Select(x => InBackup(dir, Full(x))).FirstOrDefault(File.Exists);
+                if (!code.Any(f => at(f) != null && (kind != Kind.Files || Package.OwnName(File.ReadAllBytes(at(f))) == Package.OwnName(part.Files[f])))) continue; // several mods are a version.dll
+                Func<string, string> now = f => { var file = at(f); return file == null ? null : Payload.Hash(new MemoryStream(File.ReadAllBytes(file))); };
+                var came = Came.With(part.Id);
+                var sure = IsAbout(came, folder, now);
+                List<string> own = OwnOf(part.Id, meta), usual = UsualOf(part.Id);
+                var names = kind == Kind.Files ? part.Files.Keys.ToList() : homes.Select(h => InBackup(dir, Full(h))).Where(Directory.Exists)
+                    .SelectMany(d => Directory.GetFiles(d, folder ? "*" : name + ".*", folder ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly).Select(f => f.Substring(d.Length).Replace('\\', '/')))
+                    .Select(f => f.EndsWith(Off) ? f.Substring(0, f.Length - Off.Length) : f).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                foreach (var f in names)
+                {
+                    var rel = home + f;
+                    var usually = folder ? usual.Contains(rel, StringComparer.OrdinalIgnoreCase) : kind == Kind.Plugin || f.EndsWith(".ini", StringComparison.OrdinalIgnoreCase);
+                    if (at(f) == null || !own.Contains(rel, StringComparer.OrdinalIgnoreCase) && !(LikeSettings.IsMatch(f) && !IsCode(f) && (sure || usually))) continue;
+                    string was;
+                    byte[] its, data = File.ReadAllBytes(at(f));
+                    if (Has(rel) || came.TryGetValue(f, out was) && was == now(f) || part.Files.TryGetValue(f, out its) && Payload.Equal(data, its)) continue; // as it came with it, then or now
+                    mine[rel] = data;
+                }
+                return;
+            }
+        }
+        bool PutBack(Dictionary<string, byte[]> mine)
+        {
+            foreach (var f in mine) { Write(f.Key, f.Value); App.Log("从备份放回 {0}", f.Key); }
+            return mine.Count > 0;
+        }
+
         // Writes the files of a part. Returns its name as it is written on the disk.
         // What the player or the mod itself has changed or added stays. Only code, and files other than settings that its author has changed as well, make way for the new version; lost gets their names.
         string PutPart(Part part, Meta meta, Note old, Note note, List<string> skipped, List<string> lost)
@@ -742,17 +816,13 @@ namespace AbyssalLauncher
             if (kind == Kind.Ue4ss) id = Folders(ModsRel).FirstOrDefault(n => Same(n, id)) ?? id;
             if (kind == Kind.BaseMod) { id = "BaseMods/" + (Folders(BaseMods).Concat(Folders(BaseModsOff)).FirstOrDefault(n => Same(n, Bare(id))) ?? Bare(id)); Switch(id, null, true); }
             var home = Home(id);
-            var own = kind == Kind.Ue4ss ? OwnFiles(id) : new List<string>();
-            own.AddRange(meta.Settings.Select(f => home + f.Replace('\\', '/')));
-            var usual = UsualSettings.Where(f => !f.EndsWith(".lua")).Concat(new[] { Bare(id) + ".ini" }).Select(f => home + f).ToList(); // a .lua is code too
+            List<string> own = OwnOf(id, meta), usual = UsualOf(id);
             bool folder = kind == Kind.Ue4ss || kind == Kind.BaseMod, known = folder || kind == Kind.Files;
             var from = kind == Kind.Files && old != null ? old.Parts.FirstOrDefault(o => KindOf(o) == kind) ?? id : id; // the name of its package can be all that these have, with the version in it
             Dictionary<string, string> came = Came.With(from), its = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (from != id) Came.Forget(from);
             Func<string, string> now = f => { var at = NowAt(home + f); return at == null ? null : HashAt(at); };
-            // once the mod was updated without this manager, the record tells nothing about the files that are there
-            var first = came.Keys.Where(f => folder ? Starts.Contains(f, StringComparer.OrdinalIgnoreCase) || Same(f, "mod.json") : IsCode(f)).ToList();
-            var sure = first.Count > 0 && first.All(f => now(f) == came[f]);
+            var sure = IsAbout(came, folder, now);
             string was;
             if (folder) // code of the version before that the new one does not have any more, and code that would run beside it or in the place of a part of it
                 foreach (var f in FilesUnder(home).Where(f => f.StartsWith("dlls/", StringComparison.OrdinalIgnoreCase) && f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || f.StartsWith("Scripts/", StringComparison.OrdinalIgnoreCase) && f.EndsWith(".lua", StringComparison.OrdinalIgnoreCase)).ToList())

@@ -52,7 +52,7 @@ AbyssalLapidaryModsManager.exe /pack MyMod.zip "MyMod-OneClick.zip" /one-click
 
 - Put a `mod.json` with a `version` into the folder of the mod. A newer one-click version then updates older ones by itself and leaves newer ones alone. The `settings` of the player stay.
 - Files that differ although the version is the same, or that have no version, are not replaced without asking.
-- The folder of the mod may have a `manual.txt` and a `manual-en.txt`. They are added to the manual of the manager.
+- The folder of the mod may have a `manual.txt` (Chinese) and a `manual-en.txt`, and also `manual-ru.txt`, `manual-ko.txt` and `manual-zh-Hant.txt`. The one in the language of the window is added to the manual of the manager.
 - Players can use several one-click versions side by side. None of them removes the mod of another. If they have uninstalled your mod before, a new one-click version switches it on again and tells them.
 
 ## The package
@@ -100,13 +100,13 @@ All of it is optional. Put the file into the folder of your mod, or at the top o
 | Field | |
 |---|---|
 | `id` | Stays the same in every version. Two packages with the same `id` are the same mod, so one replaces the other. |
-| `title`, `description` | Shown in the window. With `_en` for players who use it in English. |
+| `title`, `description` | Shown in the window. Add `_en` for English, `_ru` for Russian, `_ko` for Korean, `_zh-Hant` for Traditional Chinese. Where one is missing, players see the English text, and those who use Traditional Chinese see the plain one. |
 | `version`, `author` | Shown in the window. The version also tells the player whether a package is newer or older. |
 | `homepage` | The **Website** button. Only `http` and `https`. |
 | `requires` | Mods it cannot run without, by their `id`, title or folder. If one is missing, the manager looks for it beside your package, in the Downloads folder, on the desktop and in the Workshop folder, and offers it to the player. |
 | `conflicts` | Mods it cannot be used with, by the same names. |
 | `keys` | Keys it uses in the game. Needed for a dll or asi, because the manager cannot read them there. |
-| `settings` | Files the player may change, from the folder of the mod. An update keeps them. The first one opens with **Settings**. |
+| `settings` | Files the player may change, from the folder of the mod. An update keeps them, and they come back when the mod is uninstalled and later installed again. The first one opens with **Settings**. |
 
 Mods for BaseMod already have such a file, and the manager reads it. `name`, `authors`, `url` and `dependencies` work as well. Comments and a comma too many do no harm. If the file cannot be read, the player is told the line, and the mod is installed all the same.
 
@@ -161,6 +161,7 @@ apart YourMod AnotherMod
 |---|---|
 | Much better smart auto-sort | F7, Ctrl+F7, Ctrl+Z, Ctrl+Y |
 | Facet Planner | F8, Ctrl+F8 |
+| Ore Marks | 1 to 4. The keys 5 to 9 are for labels that players add themselves |
 
 ## Load order
 
@@ -222,7 +223,7 @@ AbyssalLapidaryModsManager.exe /pack 我的模组.zip "我的模组-OneClick.zip
 
 - 在模组的文件夹里放一个写了 `version` 的 `mod.json`。新的一键启动版会自动更新旧版本，比它新的不会动，玩家的 `settings` 保留。
 - 版本号相同但内容不同的文件，或者没有版本号的文件，不会自动覆盖。
-- 模组的文件夹里可以放 `manual.txt` 和 `manual-en.txt`，它们会加到管理器的使用说明后面。
+- 模组的文件夹里可以放 `manual.txt`（中文）和 `manual-en.txt`，还可以有 `manual-ru.txt`、`manual-ko.txt` 和 `manual-zh-Hant.txt`。和窗口语言相同的那个会加到管理器的使用说明后面。
 - 玩家可以同时用几个一键启动版，它们不会删掉对方的模组。如果玩家以前卸载过你的模组，新的一键启动版会重新勾上它，并提醒玩家。
 
 ## 压缩包
@@ -270,13 +271,13 @@ AbyssalLapidaryModsManager.exe /pack 我的模组.zip "我的模组-OneClick.zip
 | 字段 | |
 |---|---|
 | `id` | 每个版本都保持不变。`id` 相同的两个包是同一个模组，装上一个会换掉另一个。 |
-| `title`、`description` | 显示在窗口里。加上 `_en` 的给使用英文界面的玩家看。 |
+| `title`、`description` | 显示在窗口里。加上 `_en` 是英文，`_ru` 俄语，`_ko` 韩语，`_zh-Hant` 繁体中文。俄语和韩语没有写时显示英文，繁体没有写时显示简体。 |
 | `version`、`author` | 显示在窗口里。版本号还会告诉玩家，这个包比已装的新还是旧。 |
 | `homepage` | 「**主页**」按钮。只能是 `http` 或 `https`。 |
 | `requires` | 缺了就不能运行的模组，写它的 `id`、名称或文件夹名。缺少时，管理器会在你的压缩包旁边、下载文件夹、桌面和创意工坊文件夹里找，找到就问玩家要不要一起装。 |
 | `conflicts` | 不能一起用的模组，写法一样。 |
 | `keys` | 模组在游戏里用的按键。dll 和 asi 需要写，因为管理器读不出来。 |
-| `settings` | 玩家会改的文件，从模组的文件夹算起。更新时保留。点「**设置文件**」打开第一个。 |
+| `settings` | 玩家会改的文件，从模组的文件夹算起。更新时保留，卸载以后再装也会放回来。点「**设置文件**」打开第一个。 |
 
 BaseMod 的模组本来就有这个文件，管理器直接读取。写成 `name`、`authors`、`url`、`dependencies` 也行。可以有注释，多一个逗号也没关系。文件读不出来时，会告诉玩家是哪一行，模组照样安装。
 
@@ -331,6 +332,7 @@ apart 你的模组 另一个模组
 |---|---|
 | 更好的整理 | F7、Ctrl+F7、Ctrl+Z、Ctrl+Y |
 | 刻面估价 | F8、Ctrl+F8 |
+| 矿石标记 | 1 到 4。5 到 9 留给玩家自己加的标签 |
 
 ## 加载顺序
 

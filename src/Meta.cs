@@ -81,16 +81,38 @@ namespace AbyssalLauncher
         public static string Quote(string s) { return "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", "\\n").Replace("\t", " ") + "\""; }
     }
 
+    // A text of an author in several languages, by the endings that the fields of mod.json have: "" for title, "en" for title_en. The plain one is mostly Chinese.
+    class Words
+    {
+        readonly Dictionary<string, string> all = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        public Words(params KeyValuePair<string, string>[] texts) { foreach (var t in texts) if (t.Value != "" && !all.ContainsKey(t.Key)) all[t.Key] = t.Value; } // the first one counts
+        static IEnumerable<string> Order { get { return L.Chinese ? new[] { L.Code, "zh", "", "en" } : new[] { L.Code, "en", "", "zh" }; } }
+
+        public IEnumerable<KeyValuePair<string, string>> All { get { return all; } }
+        // For the language of the window.
+        public string Best { get { return Order.Where(all.ContainsKey).Select(o => all[o]).Concat(all.Values).FirstOrDefault() ?? ""; } }
+        public Words Or(Words other) { return new Words(all.Concat(other.all).ToArray()); }
+        // The same after the player has typed another text in place of the best one.
+        public Words With(string text)
+        {
+            var at = Order.Take(2).FirstOrDefault(all.ContainsKey) ?? "";
+            return new Words(new[] { new KeyValuePair<string, string>(at, text) }.Concat(all.Where(t => !App.Same(t.Key, at))).ToArray());
+        }
+    }
+
     // What the author says about a mod in mod.json. BaseMod reads a file with the same name; its fields mean the same here.
     class Meta
     {
         public string Id = "", Version = "", Author = "", Entry = "", Wrong; // Wrong: why the file could not be read
         public bool Off; // BaseMod does not start it until the player switches it on in the game
-        string title = "", titleEn = "", about = "", aboutEn = "", home = "";
+        string home = "";
+        Words title = new Words(), about = new Words();
         public List<string> Requires = new List<string>(), Conflicts = new List<string>(), Keys = new List<string>(), Settings = new List<string>();
 
-        public string Title { get { return L.English && titleEn != "" || title == "" ? titleEn : title; } }
-        public string About { get { return L.English && aboutEn != "" || about == "" ? aboutEn : about; } }
+        public string Title { get { return title.Best; } }
+        public string About { get { return about.Best; } }
+        public IEnumerable<string> Titles { get { return title.All.Select(t => t.Value); } }
         public string Home { get { return Regex.IsMatch(home, @"^https?://[^\s""<>]+$", RegexOptions.IgnoreCase) ? home : ""; } } // it is opened with a click, so nothing but a web page
 
         public Meta() { }
@@ -102,8 +124,10 @@ namespace AbyssalLauncher
             catch (FormatException e) { Wrong = e.Message; return; }
             if (all == null) { Wrong = L.T("第 {0} 行写错了", 1); return; }
             Id = One(all, 80, "id"); Version = One(all, 24, "version").TrimStart('v', 'V'); Author = One(all, 60, "author", "authors"); Entry = One(all, 200, "entry");
-            title = One(all, 60, "title", "name"); titleEn = One(all, 60, "title_en", "name_en");
-            about = One(all, 1000, "description"); aboutEn = One(all, 1000, "description_en"); home = One(all, 500, "homepage", "url");
+            var ends = all.Keys.Select(k => Regex.Match(k, "^(?:title|name|description)(_.+)?$", RegexOptions.IgnoreCase)).Where(m => m.Success).Select(m => m.Groups[1].Value).ToList();
+            title = new Words(ends.Select(e => new KeyValuePair<string, string>(e.TrimStart('_'), One(all, 60, "title" + e, "name" + e))).ToArray());
+            about = new Words(ends.Select(e => new KeyValuePair<string, string>(e.TrimStart('_'), One(all, 1000, "description" + e))).ToArray());
+            home = One(all, 500, "homepage", "url");
             Off = One(all, 10, "enabled") == "false";
             Requires = Many(all, "requires", "dependencies"); Conflicts = Many(all, "conflicts"); Keys = Many(all, "keys"); Settings = Many(all, "settings");
         }
@@ -114,8 +138,9 @@ namespace AbyssalLauncher
             var m = (Meta)MemberwiseClone();
             foreach (var f in typeof(Meta).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
             {
-                var mine = f.GetValue(m);
-                if (mine == null || mine is string && (string)mine == "" || mine is List<string> && ((List<string>)mine).Count == 0) f.SetValue(m, f.GetValue(other));
+                object mine = f.GetValue(m), its = f.GetValue(other);
+                if (mine is Words) f.SetValue(m, ((Words)mine).Or((Words)its));
+                else if (mine == null || mine is string && (string)mine == "" || mine is List<string> && ((List<string>)mine).Count == 0) f.SetValue(m, its);
             }
             return m;
         }
@@ -148,8 +173,7 @@ namespace AbyssalLauncher
         public Meta With(string name, string version, string author, string about, string home)
         {
             var m = (Meta)MemberwiseClone();
-            if (L.English && titleEn != "") m.titleEn = name; else m.title = name;
-            if (L.English && aboutEn != "") m.aboutEn = about; else m.about = about;
+            m.title = title.With(name); m.about = this.about.With(about);
             m.Version = version.TrimStart('v', 'V'); m.Author = author; m.home = home;
             return m;
         }
@@ -157,11 +181,12 @@ namespace AbyssalLauncher
         // As a mod.json; fields without a value are left out.
         public byte[] Write()
         {
-            var lines = new[] { Line("id", Id), Line("title", title), Line("title_en", titleEn), Line("version", Version), Line("author", Author), Line("description", about), Line("description_en", aboutEn),
-                Line("homepage", home), Line("entry", Entry), Line("requires", Requires), Line("conflicts", Conflicts), Line("keys", Keys), Line("settings", Settings) };
+            var lines = new[] { Line("id", Id) }.Concat(Lines("title", title)).Concat(new[] { Line("version", Version), Line("author", Author) }).Concat(Lines("description", about))
+                .Concat(new[] { Line("homepage", home), Line("entry", Entry), Line("requires", Requires), Line("conflicts", Conflicts), Line("keys", Keys), Line("settings", Settings) });
             return new UTF8Encoding(false).GetBytes("{\r\n" + string.Join(",\r\n", lines.Where(l => l != null)) + "\r\n}\r\n");
         }
         static string Line(string name, string value) { return value == "" ? null : "  " + Json.Quote(name) + ": " + Json.Quote(value); }
+        static IEnumerable<string> Lines(string name, Words values) { return values.All.Select(v => Line(v.Key == "" ? name : name + "_" + v.Key, v.Value)); }
         static string Line(string name, List<string> values) { return values.Count == 0 ? null : "  " + Json.Quote(name) + ": [" + string.Join(", ", values.Select(Json.Quote)) + "]"; }
     }
 
@@ -223,6 +248,7 @@ namespace AbyssalLauncher
     }
 
     // The files of a part of a mod as they came with it: path and hash. An update can tell by them what the player or the mod itself has changed or added since.
+    // They stay when the mod is uninstalled: if it is installed again, they tell which settings in the backup are the player's.
     static class Came
     {
         static string Place(string part) { return Path.Combine(App.DataDir, "came", Regex.Replace(part, "[\\\\/:*?\"<>|]", "+") + ".txt"); }

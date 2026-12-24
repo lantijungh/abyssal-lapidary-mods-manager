@@ -238,7 +238,7 @@ namespace AbyssalLauncher
                     var name = Check.Name(g.Key);
                     var f1 = new Finding { Serious = worst.Load, Mods = { g.Key.Id }, Said = worst.Said, Again = worst.Load && Broken(worst.Said) ? g.Key.Id : null };
                     f1.Title = worst.Load ? L.T("{0} 上次没有加载成功", name) : L.T(worst.Count == 1 ? "{0} 上次运行时报错" : "{0} 上次运行时报错 {1} 次", name, worst.Count);
-                    f1.Text = (worst.Load ? "" : L.T("如果它一切正常，可以不管。") + (L.English ? " " : "")) + Plain(worst.Said) + (worst.Said == "" ? "" : "\n" + L.T("日志里写的是：{0}", worst.Said));
+                    f1.Text = (worst.Load ? "" : L.T("如果它一切正常，可以不管。") + L.Space) + Plain(worst.Said) + (worst.Said == "" ? "" : "\n" + L.T("日志里写的是：{0}", worst.Said));
                     if (worst.Load) f1.Notes[g.Key.Id] = L.T("上次没有加载成功");
                     found.Add(f1);
                 }
@@ -273,7 +273,7 @@ namespace AbyssalLauncher
             if (owner != null && !e.IsOn(owner)) return; // it is off already
             var lua = c.Frames.Take(8).Any(f => App.Same(f.Key, "UE4SS"));
             var x = new Finding { Crash = c.Name, Title = owner != null ? L.T("游戏上次闪退了，可能是 {0}", Check.Name(owner)) : L.T("游戏上次闪退了") };
-            x.Text = L.T(c.Minutes < 2 ? "刚启动就闪退了。" : "玩了 {0} 分钟后闪退。", c.Minutes) + (L.English ? " " : "")
+            x.Text = L.T(c.Minutes < 2 ? "刚启动就闪退了。" : "玩了 {0} 分钟后闪退。", c.Minutes) + L.Space
                 + (owner != null ? L.T(top ? "闪退就发生在 {0} 的代码里。先停用它试试。" : "闪退时 {0} 的代码正在运行。先停用它试试。", Check.Name(owner))
                 : c.Memory ? L.T("记录里写着内存或显存不够，不一定是模组的问题。关掉别的程序，或者调低画质再试。")
                 : c.Graphics ? L.T("记录里写着显卡没有响应，不一定是模组的问题。更新显卡驱动，或者调低画质再试。")

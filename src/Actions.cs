@@ -121,24 +121,9 @@ namespace AbyssalLauncher
             bool? swap = null;
             if (cards.Any(c => c.On && c.NeedsUe4ss))
             {
-                var state = await Task.Run(() => eng.Runtime());
-                var stuck = state == RuntimeState.Older ? await Task.Run(() => eng.NeedPresent()) : new List<string>();
-                if (state == RuntimeState.Unknown || stuck.Count > 0)
-                {
-                    var others = cards.Where(c => c.Installed && !c.BuiltIn && c.NeedsUe4ss).Select(c => c.Name).ToList();
-                    var text = new List<string>();
-                    if (stuck.Count > 0) text.Add(T("{0} 是为现在的 UE4SS（{1}）做的，换成 v4.0.0 后加载不了，要找支持 v4.0.0 的版本。\n别的模组在旧版本上可能无法加载。", L.List(stuck.Select(NameOf)), facts.RuntimeName));
-                    else if (eng.StrangeLoader()) text.Add(T("游戏文件夹里的 dwmapi.dll 不是 UE4SS 的，可能属于别的工具。UE4SS 也要用这个文件名，换掉以后那个工具就不能用了；不换，模组就不会加载。"));
-                    else
-                    {
-                        text.Add(T("认不出游戏里的 UE4SS（{0}），模组在它上面可能无法加载。管理器带的是 v4.0.0。", facts.RuntimeName));
-                        if (others.Count > 0) text.Add(T("你自己装的 {0} 可能需要现在这个版本。", L.List(others)));
-                    }
-                    text.Add(T("换掉的文件会先备份。"));
-                    var a = await Ask(T("换成 UE4SS v4.0.0？"), string.Join("\n", text), "换成 v4.0.0", "保留现在的", "取消");
-                    if (a != 0 && a != 1) return;
-                    swap = a == 0;
-                }
+                var a = await AskSwap("保留现在的", "取消");
+                if (a != null && a != 0 && a != 1) return;
+                if (a != null) swap = a == 0;
             }
             var update = UpdatesItself;
             if (!await Work("正在检查并安装模组…", () =>
@@ -150,6 +135,62 @@ namespace AbyssalLauncher
             started = DateTime.UtcNow; sawGame = false; starting = true;
             Game.Start(eng.Root);
             Say(T("正在启动游戏…"), Paint.Good);
+        }
+
+        // Asks before our UE4SS takes the place of one that the manager does not know, or that a mod needs. Returns the button, 0 to switch, or null when there is nothing to ask.
+        async Task<int?> AskSwap(params string[] others)
+        {
+            var eng = engine;
+            var state = await Task.Run(() => eng.Runtime());
+            var stuck = state == RuntimeState.Older ? await Task.Run(() => eng.NeedPresent()) : new List<string>();
+            if (state != RuntimeState.Unknown && stuck.Count == 0) return null;
+            var added = cards.Where(c => c.Installed && !c.BuiltIn && c.NeedsUe4ss).Select(c => c.Name).ToList();
+            var text = new List<string>();
+            if (stuck.Count > 0) text.Add(T("{0} 是为现在的 UE4SS（{1}）做的，换成 v4.0.0 后加载不了，要找支持 v4.0.0 的版本。\n别的模组在旧版本上可能无法加载。", L.List(stuck.Select(NameOf)), facts.RuntimeName));
+            else if (eng.StrangeLoader()) text.Add(T("游戏文件夹里的 dwmapi.dll 不是 UE4SS 的，可能属于别的工具。UE4SS 也要用这个文件名，换掉以后那个工具就不能用了；不换，模组就不会加载。"));
+            else
+            {
+                text.Add(T("认不出游戏里的 UE4SS（{0}），模组在它上面可能无法加载。管理器带的是 v4.0.0。", facts.RuntimeName));
+                if (added.Count > 0) text.Add(T("你自己装的 {0} 可能需要现在这个版本。", L.List(added)));
+            }
+            text.Add(T("换掉的文件会先备份。"));
+            return await Ask(T("换成 UE4SS v4.0.0？"), string.Join("\n", text), new[] { "换成 v4.0.0" }.Concat(others).ToArray());
+        }
+
+        // Installs or repairs UE4SS at once, also when no mod needs it yet. The files come from GitHub, or from beside the manager when that does not work.
+        async Task FixRuntime()
+        {
+            var eng = engine;
+            var a = await AskSwap("取消");
+            if (a != null && a != 0) return;
+            string from = null;
+            if (Online.Address != null && !facts.Unhooked && facts.Runtime != RuntimeState.Ready && facts.Runtime != RuntimeState.Newer)
+            {
+                from = await Download();
+                if (Game.IsRunning(eng.Root)) { await Refresh(); Say(T("游戏正在运行。请先退出游戏，再更改模组。"), Paint.Warn); return; }
+            }
+            await Work("正在处理 UE4SS…", () =>
+            {
+                var done = eng.Prepare(a == null ? (bool?)null : true);
+                if (done.Count > 0 && from != null) done.Add(from);
+                return done;
+            }, "UE4SS 已就绪，没有需要改动的文件。");
+        }
+
+        Online fetching; // the download that is going on
+
+        // Returns where the files come from now, to be said at the end.
+        async Task<string> Download()
+        {
+            fetching = new Online();
+            busy = reading = true; // it has not changed anything yet, so the window may be closed
+            Show();
+            try
+            {
+                var wrong = await fetching.Run((what, part) => Say(what));
+                return T(wrong == null ? "文件是刚从 GitHub 下载的" : wrong == "" ? "用的是管理器自带的那份" : "下载没有成功，用的是管理器自带的那份");
+            }
+            finally { fetching = null; busy = reading = false; }
         }
 
         async Task Tick()
@@ -220,13 +261,13 @@ namespace AbyssalLauncher
                     } });
                 }
                 var free = q.Keys.Count == 0 ? new List<string>() : Check.Free(eng, all.Union(on), q.Keys[0].Of).OrderBy(k => k).ToList();
-                q.Text.Add(T("点一下要换的键，再按想用的新键。") + (free.Count == 0 ? "" : (L.English ? " " : "") + T("没有模组用的键：{0}。", L.List(free))));
+                q.Text.Add(T("点一下要换的键，再按想用的新键。") + (free.Count == 0 ? "" : L.Space + T("没有模组用的键：{0}。", L.List(free))));
             });
             foreach (var k in q.Keys) k.Tell();
             if (q.Keys.Count == 1) q.Keys[0].Wait(true);
             if (await Ask(q) != 0) return;
             var to = q.Keys.Where(k => k.New != null).ToList();
-            await Work("正在更改…", () => { foreach (var k in to) eng.SetKey(k.Of, k.New); return Done(T("{0}的按键换好了：{1}", NameOf(id), string.Join(L.English ? ", " : "，", to.Select(k => Check.Shown(k.Of.Now) + " → " + Check.Shown(k.Will))))); }, "");
+            await Work("正在更改…", () => { foreach (var k in to) eng.SetKey(k.Of, k.New); return Done(T("{0}的按键换好了：{1}", NameOf(id), string.Join(L.Comma, to.Select(k => Check.Shown(k.Of.Now) + " → " + Check.Shown(k.Will))))); }, "");
         }
         // The key that was pressed while a line waits for one.
         void Catch(KeyEdit edit, Key key)
@@ -371,14 +412,13 @@ namespace AbyssalLauncher
         Row HuntRow()
         {
             var r = new Row { Color = Paint.Gold, Fixes = new List<Fix>() };
-            var space = L.English ? " " : "";
             if (!hunt.Over)
             {
                 var on = hunt.Row.Take(hunt.Now).Where(id => id != Hunt.Ue4ss).Select(NameOf).ToList();
                 var crash = CrashRecord.Last();
                 r.Title = T("第 {0} 次，最多还要试 {1} 次", hunt.Tries, hunt.Left);
-                r.Text = (on.Count > 0 ? T("现在只开着 {0}。", L.List(on)) : T(hunt.Now > 0 ? "现在一个模组都没开，只有 UE4SS。" : "现在模组和 UE4SS 都停着。")) + space + T("进游戏，做出问题时做的事，退出后回来选。")
-                    + (crash != null && crash.Time > hunt.Since ? space + T("管理器看到刚才又闪退了。") : "");
+                r.Text = (on.Count > 0 ? T("现在只开着 {0}。", L.List(on)) : T(hunt.Now > 0 ? "现在一个模组都没开，只有 UE4SS。" : "现在模组和 UE4SS 都停着。")) + L.Space + T("进游戏，做出问题时做的事，退出后回来选。")
+                    + (crash != null && crash.Time > hunt.Since ? L.Space + T("管理器看到刚才又闪退了。") : "");
                 Add(r, T("启动游戏"), () => { Panel(false); return Run(true); });
                 Add(r, T("问题还在"), () => Tell(false));
                 Add(r, T("没有问题了"), () => Tell(true));
@@ -402,7 +442,7 @@ namespace AbyssalLauncher
             {
                 var before = hunt.Row.Take(hunt.Bad - 1).Where(id => id != Hunt.Ue4ss).Select(NameOf).ToList();
                 r.Title = T("找到了：{0}", NameOf(guilty));
-                r.Text = T("不开它就正常，一开它就有问题。") + (before.Count > 0 ? space + T("也可能是它和 {0} 一起开才会这样。", Few(before)) : "");
+                r.Text = T("不开它就正常，一开它就有问题。") + (before.Count > 0 ? L.Space + T("也可能是它和 {0} 一起开才会这样。", Few(before)) : "");
                 Add(r, T("停用它，恢复其他模组"), () => EndHunt(guilty));
             }
             Add(r, T("恢复原样"), () => EndHunt(null));
@@ -435,7 +475,7 @@ namespace AbyssalLauncher
                 line();
             }
             if (c.BuiltIn) add(c.Installed ? "重新安装自带的版本" : "现在安装", true, () => Do(() => Reinstall(c.Id, c.Installed, c.Now)));
-            else add("打包分享…", true, () => Do(() => ShareMod(c.Id), false));
+            else if (c.Shares) add("打包分享…", true, () => Do(() => ShareMod(c.Id), false));
             if (c.Installed) add("卸载", true, () => Do(() => Remove(c.Id)));
             m.IsOpen = true;
         }
@@ -447,9 +487,10 @@ namespace AbyssalLauncher
             await Work("正在安装…", () =>
             {
                 var done = eng.Prepare(null);
-                eng.InstallMod(id);
+                var again = eng.InstallMod(id);
                 if (!installed) eng.SetEnabled(id, true);
                 done.Add(T("已安装{0}", NameOf(id)));
+                if (again) done.Add(T(Engine.Again));
                 return done;
             }, "");
         }
@@ -459,7 +500,7 @@ namespace AbyssalLauncher
             if (!await LeaveStacks(id, true)) return;
             var name = NameOf(id);
             var stays = facts.Shop.Any(h => h.Old != null && h.Old.Id == id);
-            if (await Ask(T("卸载{0}？", name), T("文件会移到备份文件夹，存档不受影响。") + (stays ? "\n" + T("你还在创意工坊订阅着它。以后想用，点“工坊订阅”再导入就行。") : ""), "卸载", "取消") != 0) return;
+            if (await Ask(T("卸载{0}？", name), T("文件会移到备份文件夹，存档不受影响。") + (stays ? "\n" + T("你还在创意工坊订阅着它。以后想用，点“工坊订阅”就能再装。") : ""), "卸载", "取消") != 0) return;
             var eng = engine;
             await Work("正在卸载…", () => { var m = eng.Find(id); if (m != null) eng.Remove(m); return Done(T("已卸载{0}", name), T("原文件在备份里")); }, "");
         }
@@ -498,10 +539,10 @@ namespace AbyssalLauncher
             Do(() => Reorder(() => ids));
         }
 
-        // The card at a place of the list that is no button.
+        // The card at a place of the list that is no button. A click on a text of several colours comes from the part that was hit, which is no Visual: its parent is the text.
         static Card CardAt(DependencyObject o)
         {
-            for (; o is Visual; o = VisualTreeHelper.GetParent(o)) if (o is ButtonBase) return null; else if (o is ContentPresenter && ((ContentPresenter)o).Content is Card) return (Card)((ContentPresenter)o).Content;
+            for (; o != null; o = o is Visual ? VisualTreeHelper.GetParent(o) : LogicalTreeHelper.GetParent(o)) if (o is ButtonBase) return null; else if (o is ContentPresenter && ((ContentPresenter)o).Content is Card) return (Card)((ContentPresenter)o).Content;
             return null;
         }
         FrameworkElement Holder(int i) { return (FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(i); }
@@ -638,7 +679,7 @@ namespace AbyssalLauncher
         // What the player opened with the manager while this window was there already.
         void TakeHanded()
         {
-            if (busy || asking != null) return;
+            if (busy || asking != null || choosing) return;
             var paths = App.Handed().Where(p => !App.Same(p, App.BuiltInDir)).ToArray();
             if (paths.Length > 0) Dropped(paths);
         }
@@ -679,10 +720,10 @@ namespace AbyssalLauncher
             finally { busy = reading = false; Show(); }
             Func<NewMod, Held> held = m => shop == null || m.Item == null ? null : shop.FirstOrDefault(h => h.Item.Id == m.Item.Id && Same(h.Mod.Id, m.Id));
             if (shop != null) all.Mods.RemoveAll(m => held(m) == null);
-            var skipped = string.Join(L.English ? "; " : "；", not);
+            var skipped = string.Join(L.Semicolon, not);
             bool newer = false, needs = false;
             List<Pick> picks = null;
-            List<string> lacking = null, lame = null, seen = new List<string>(), libraries = new List<string>(); // what is missing, and the mods that need it; what was found of it
+            List<string> lacking = null, lame = null, seen = new List<string>(), libraries = new List<string>(), had = null; // what is missing, and the mods that need it; what was found of it; the mods whose settings are in the backup
             busy = reading = true;
             try
             {
@@ -696,7 +737,7 @@ namespace AbyssalLauncher
                         foreach (var p in picks.Where(p => held(p.Mod) != null))
                             if (shop.Count > 1 && held(p.Mod).State == Fresh.Other) p.Take = false;
                             else if (held(p.Mod).State == Fresh.Update && p.Note == T("替换已装的版本")) p.Note = T("有新版本");
-                        lacking = new List<string>(); lame = new List<string>();
+                        lacking = new List<string>(); lame = new List<string>(); had = eng.HadSettings(all);
                         var taken = all.Only(picks.Where(p => p.Take).Select(p => p.Mod));
                         foreach (var m in taken.Mods)
                         {
@@ -757,7 +798,7 @@ namespace AbyssalLauncher
                 var warnings = Known.Of("warn").Where(l => App.Same(l[1], o.Pick.Mod.Id)).Select(l => T(l[3])).ToList();
                 if (warnings.Count == 0) continue;
                 warned = true;
-                if (q.Mods.Count == 1) q.Text.AddRange(warnings); else o.Note = (o.Pick.Lasting ? T("没有默认勾选。") + (L.English ? " " : "") : "") + warnings[0];
+                if (q.Mods.Count == 1) q.Text.AddRange(warnings); else o.Note = (o.Pick.Lasting ? T("没有默认勾选。") + L.Space : "") + warnings[0];
             }
             if (not.Count > 0) q.Text.Add(T("不会导入：{0}。", skipped));
             if (shop != null && !updates && UpdatesItself) q.Text.Add(T("以后作者更新了它们，启动游戏前会自动换成新版本。"));
@@ -766,6 +807,9 @@ namespace AbyssalLauncher
             q.Ticks.AddRange(tick);
             var its = new Tick { Text = T(needs ? "换成里面自带的 UE4SS（比现在的新，这个模组需要它）" : "换成里面自带的 UE4SS（比现在的新）"), On = needs };
             if (newer && (needs || shop == null)) q.Ticks.Add(its); // most items bring some UE4SS, which is nothing to choose from
+            had = q.Mods.Where(o => had.Contains(o.Pick.Mod.Id)).Select(o => o.Name).Distinct().ToList();
+            var mine = new Tick { Text = q.Mods.Count == 1 ? T("放回你上次用的设置") : T("放回你上次用的设置（{0}）", Few(had)), On = true };
+            if (had.Count > 0) q.Ticks.Add(mine);
             var link = new Tick { Text = T("在桌面放一个管理器的快捷方式"), On = true };
             if (byItself && OffersShortcut) q.Ticks.Add(link);
 
@@ -780,7 +824,7 @@ namespace AbyssalLauncher
             {
                 var done = new List<string>();
                 if (tick.Any(t => t.On)) done.Add(SavesDone());
-                done.AddRange(eng.Import(all.Only(q.Mods.Where(o => o.Take).Select(o => o.Pick.Mod)), newer && its.On, left));
+                done.AddRange(eng.Import(all.Only(q.Mods.Where(o => o.Take).Select(o => o.Pick.Mod)), newer && its.On, left, had.Count > 0 && mine.On));
                 return done;
             }, "")) return;
             var bad = (facts.Findings ?? new List<Finding>()).Where(f => f.Serious && f.Mods.Any(id => ids.Contains(id, StringComparer.OrdinalIgnoreCase))).ToList();

@@ -293,7 +293,10 @@ namespace AbyssalLauncher
 
         static bool Under(string path, string top) { return App.Same(path, top) || path.StartsWith(top + "\\", StringComparison.OrdinalIgnoreCase); }
 
-        // Copies a file there as it was before the action, and under the name it had then: the backup is laid out like the game folder.
+        // The backup is laid out like the game folder.
+        string InBackup(string dir, string file) { return Path.Combine(dir, file.Substring(Path.GetFullPath(Root).TrimEnd('\\').Length + 1)); }
+
+        // Copies a file there as it was before the action, and under the name it had then.
         void Keep(string rel)
         {
             var file = Full(rel);
@@ -305,7 +308,7 @@ namespace AbyssalLauncher
                 backup = App.NewFolder(App.BackupDir);
                 App.Log("备份到 {0}", backup);
             }
-            var first = Path.Combine(backup, was.Substring(Path.GetFullPath(Root).TrimEnd('\\').Length + 1));
+            var first = InBackup(backup, was);
             var p = first;
             for (var i = 2; File.Exists(p); i++) { if (Equal(file, p)) return; p = first + "." + i; } // never takes another file for this one
             Directory.CreateDirectory(Path.GetDirectoryName(p));
@@ -372,7 +375,7 @@ namespace AbyssalLauncher
         public List<string> Prepare(bool? swap)
         {
             var done = new List<string>();
-            Hook(true);
+            if (Unhooked) { Hook(true); done.Add(L.T("已启用 UE4SS")); }
             var st = Runtime();
             if (st == RuntimeState.Older && swap == null) swap = NeedPresent().Count == 0;
             if ((st == RuntimeState.Older || st == RuntimeState.Newer || st == RuntimeState.Unknown) && swap == true) { InstallRuntime(true); done.Add(L.T(st == RuntimeState.Older ? "已把 UE4SS 更新到 v4.0.0" : "已换成 UE4SS v4.0.0")); }
@@ -409,14 +412,19 @@ namespace AbyssalLauncher
             return found;
         }
 
-        public void InstallMod(string id)
+        // Returns whether it has got back the settings it had before it was uninstalled.
+        public bool InstallMod(string id)
         {
             var own = OwnBuiltIn(id);
+            var files = Payload.Files.Where(f => In(id + "/", f.Key)).ToDictionary(f => f.Key.Substring((ModsRel + id + "/").Length), f => f.Value, StringComparer.OrdinalIgnoreCase);
+            var before = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+            if (!Directory.Exists(FolderOf(id))) Before(new Part { Id = id, Files = files }, Payload.MetaOf(id), before);
             foreach (var f in own.Where(Has)) Keep(f); // another version may rewrite them
             foreach (var f in ModFiles(id)) if (!Same(f)) Write(f, Payload.Files[f]);
             foreach (var f in own) if (!Has(f) && Payload.Files.ContainsKey(f)) Write(f, Payload.Files[f]);
             foreach (var n in Note.All().Where(n => n.Parts.Count == 1 && App.Same(n.Parts[0], id))) n.Delete(); // it tells about the version that was imported before
             Came.Forget(id);
+            return PutBack(before);
         }
 
         public void SetEnabled(string id, bool on)
@@ -447,12 +455,13 @@ namespace AbyssalLauncher
             if (others.Any(m => m.Parts.Any(IsLogic))) LetPaksRun();
             Point();
             var did = new List<string[]>(); // what with which mod
+            var again = false;
             foreach (var id in Payload.Mods.Where(wanted.Contains))
             {
                 var st = Mod(id);
                 if (st == ModState.Missing || st == ModState.Broken || st == ModState.Outdated || st == ModState.Different && force)
                 {
-                    InstallMod(id);
+                    again |= InstallMod(id);
                     did.Add(new[] { st == ModState.Missing ? "已安装{0}" : st == ModState.Outdated ? "已更新{0}" : "已修复{0}", NameOf(id) });
                 }
                 if (Enabled(id)) continue;
@@ -461,6 +470,7 @@ namespace AbyssalLauncher
             }
             Guard();
             done.AddRange(did.GroupBy(d => d[0]).Select(g => L.T(g.Key, L.List(g.Select(d => d[1])))));
+            if (again) done.Add(L.T(Again));
             foreach (var d in done) App.Log(d);
             return done;
         }
@@ -471,7 +481,6 @@ namespace AbyssalLauncher
             var dir = FolderOf(id);
             if (Directory.Exists(dir) && (File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0) Directory.Delete(dir); // a link: the files behind it are not ours
             else MoveAllToBackup(ModsRel + id);
-            Came.Forget(id);
             var list = ReadList();
             list.Remove(Stem(id));
             SaveList(list);
@@ -490,7 +499,15 @@ namespace AbyssalLauncher
             var others = OtherMods().Count > 0; // they need their lists when UE4SS comes back
             foreach (var f in RuntimeFiles().Concat(new[] { "UE4SS.dll", "ue4ss/UE4SS.log", Loader + Off }).ToList())
                 if (!others || !UserLists.Contains(f, StringComparer.OrdinalIgnoreCase)) MoveToBackup(f);
+            if (alsoOthers) MoveRest("ue4ss");
             RemoveEmpty(Full("ue4ss"));
+        }
+        // What the mods have written there themselves, such as reports. A link leads to files that are not ours.
+        void MoveRest(string dir)
+        {
+            if (!Directory.Exists(Full(dir)) || (File.GetAttributes(Full(dir)) & FileAttributes.ReparsePoint) != 0) return;
+            foreach (var f in Directory.GetFiles(Full(dir))) MoveToBackup(dir + "/" + Path.GetFileName(f));
+            foreach (var d in Directory.GetDirectories(Full(dir))) MoveRest(dir + "/" + Path.GetFileName(d));
         }
 
         static void RemoveEmpty(string dir)

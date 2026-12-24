@@ -25,7 +25,11 @@ namespace AbyssalLauncher
         public static IEnumerable<string[]> Of(string kind) { return lines.Where(l => l[0] == kind); }
 
         // What the file says about a part of a mod, "" when it says nothing.
-        public static string Said(string kind, string part) { var l = Of(kind).FirstOrDefault(x => x[1].Equals(part, StringComparison.OrdinalIgnoreCase)); return l == null ? "" : l[3]; }
+        public static string Said(string kind, string part) { var l = Of(kind).FirstOrDefault(x => Means(x[1], part)); return l == null ? "" : l[3]; }
+        // Does a name in the file mean this part? One that ends with a / means every pak in that folder.
+        public static bool Means(string name, string part) { return App.Same(name, part) || name.EndsWith("/", StringComparison.Ordinal) && part.StartsWith(name, StringComparison.OrdinalIgnoreCase); }
+        // The lines about any part of a mod.
+        public static IEnumerable<string[]> Of(string kind, Mod m) { return Of(kind).Where(l => m.Parts.Any(p => Means(l[1], p))); }
 
         // How a key is shown that a script calls by its UE4SS name or by its number in Windows; null when it is none.
         public static string Key(string name)
@@ -164,6 +168,12 @@ namespace AbyssalLauncher
 
             // the same function of the game: one line for all mods that share the same ones. BaseMod only lends a hand to its mods
             var hooks = all.Where(m => !m.Parts.Any(Engine.IsBaseMod)).ToDictionary(m => m.Id, m => Hooks(e, m).Where(h => !Everyday.IsMatch(h)).ToList());
+            var hooked = hooks.Values.SelectMany(h => h).Distinct().ToList();
+            foreach (var m in mods.Where(m => hooks.ContainsKey(m.Id) && m.Has(Kind.Pak))) // a pak brings another version of everything that is in it, also of the functions that a script hooks
+            {
+                var its = new HashSet<string>(Paks(e, m).SelectMany(e.PakNames));
+                hooks[m.Id] = hooks[m.Id].Union(hooked.Where(h => its.Contains(AssetOf(h)))).ToList();
+            }
             var same = hooks.SelectMany(h => h.Value).Distinct().Select(h => new { Name = Last(h), Users = all.Where(m => hooks.ContainsKey(m.Id) && hooks[m.Id].Contains(h)).ToList() })
                 .Where(h => h.Users.Count > 1 && !said.Contains(Key(h.Users))).GroupBy(h => Key(h.Users)).Select(g => new { Users = g.First().Users, Names = g.Select(h => h.Name).Distinct().ToList() }).ToList();
             foreach (var s in same.Take(same.Count > 2 ? 0 : 2))
@@ -193,7 +203,7 @@ namespace AbyssalLauncher
         public static bool Called(string name, Meta meta, IEnumerable<string> parts)
         {
             var its = parts.Where(p => Engine.KindOf(p) != Kind.Loader).ToList();
-            return new[] { meta.Id, meta.Title }.Concat(its).Concat(its.Select(Engine.Bare)).Concat(its.Take(1).Select(p => Engine.NameOf(p, meta, ""))).Any(n => n != "" && n.Equals(name, StringComparison.OrdinalIgnoreCase));
+            return new[] { meta.Id }.Concat(meta.Titles).Concat(its).Concat(its.Select(Engine.Bare)).Concat(its.Take(1).Select(p => Engine.NameOf(p, meta, ""))).Any(n => n != "" && n.Equals(name, StringComparison.OrdinalIgnoreCase));
         }
 
         public static bool NeedsIt(Mod m, Mod other) { return Needs(m).Any(n => Called(n, other.Meta, other.Parts)) || m.Has(Kind.BaseMod) && other.Parts.Any(Engine.IsBaseMod); }
@@ -211,13 +221,13 @@ namespace AbyssalLauncher
         public static HashSet<string> KeysOf(Engine e, Mod m)
         {
             var now = Changed(e, m);
-            return new HashSet<string>(Lua(m).SelectMany(p => e.ScriptOf(p).Keys).Concat(Known.Of("key").Where(l => m.Parts.Contains(l[1])).Select(l => l[2])).Concat(m.Meta.Keys.Select(Known.Written)).Select(k => Now(k, now)).Concat(now.Values));
+            return new HashSet<string>(Lua(m).SelectMany(p => e.ScriptOf(p).Keys).Concat(Known.Of("key", m).Select(l => l[2])).Concat(m.Meta.Keys.Select(Known.Written)).Select(k => Now(k, now)).Concat(now.Values));
         }
         // The keys that are worth showing, with what they do.
         public static List<KeyValuePair<string, string>> Uses(Engine e, Mod m)
         {
             var now = Changed(e, m);
-            return Known.Of("use").Where(l => m.Parts.Contains(l[1])).Select(l => new KeyValuePair<string, string>(Now(l[2], now), l[3])).ToList();
+            return Known.Of("use", m).Select(l => new KeyValuePair<string, string>(Now(l[2], now), l[3])).ToList();
         }
         // The keys in the settings of a mod, by the ones it uses without them: "key_sort=F9" in its settings, and "F7" under the same name in its script.
         static Dictionary<string, string> Changed(Engine e, Mod m)
@@ -267,6 +277,8 @@ namespace AbyssalLauncher
         static string Key(IEnumerable<Mod> mods) { return string.Join("|", mods.Select(m => m.Id)); }
         // Functions that many mods hook without harm: those of the engine, the clock tick, and the click on any button.
         static readonly Regex Everyday = new Regex("^/Script/(Engine|UMG|CoreUObject|SlateCore)[.]|:(Receive)?Tick$|/WBP_GCMCButton[.]", RegexOptions.Compiled);
+        // The file in a pak that has a function of the game in it: /Game/A/BP_X.BP_X_C:F lies in GCMC/Content/A/BP_X.uasset.
+        static string AssetOf(string function) { var m = Regex.Match(function, "^/Game/([^.:]+)[.]"); return m.Success ? "gcmc/content/" + m.Groups[1].Value.ToLowerInvariant() + ".uasset" : ""; }
         // The name of a function or file without its path. The events of buttons have long names of their own, and some names say nothing without the window.
         static string Last(string path)
         {
@@ -279,7 +291,7 @@ namespace AbyssalLauncher
 
         static string Quiet(string key, List<Mod> users)
         {
-            var l = users.Count != 2 ? null : Known.Of("quiet").FirstOrDefault(q => q[2] == key && users.Any(u => u.Id == q[1]));
+            var l = users.Count != 2 ? null : Known.Of("quiet").FirstOrDefault(q => q[2] == key && users.Any(u => Known.Means(q[1], u.Id)));
             return l == null ? null : l[3];
         }
 

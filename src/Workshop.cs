@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -172,7 +173,9 @@ namespace AbyssalLauncher
         public NewMod Mod;  // without the contents of its files; null when the item has nothing to import
         public Mod Old;     // the installed mod it would replace
         public Fresh State;
-        public string Why = ""; // why there is nothing to import
+        public string Why = ""; // why there is nothing to import, or what to do instead
+        public bool Fine { get { return State == Fresh.Current && !Item.Waiting; } }
+        public string Name { get { return Mod != null ? Mod.Name : Item.Title; } }
     }
 
     partial class Engine
@@ -190,7 +193,7 @@ namespace AbyssalLauncher
             foreach (var item in items)
             {
                 var look = Once("item|" + item.Id, item.Files, () => LookInto(item));
-                if (look.Mods.Count == 0) held.Add(new Held { Item = item, Why = look.Why });
+                if (look.Mods.Count == 0) held.Add(PutInByItself(item, all) ?? new Held { Item = item, Why = look.Why });
                 for (var i = 0; i < look.Mods.Count; i++)
                 {
                     var m = look.Mods[i];
@@ -201,6 +204,42 @@ namespace AbyssalLauncher
                 }
             }
             return held;
+        }
+
+        // A mod with a program of its own that puts it into the game, see "own" in known.txt. Its files there tell whether the player has run it, and whether to run it once more. null for all other items.
+        Held PutInByItself(Item item, List<Mod> all)
+        {
+            var own = Known.Of("own").FirstOrDefault(l => l[2] == item.Id);
+            if (own == null) return null;
+            var old = all.FirstOrDefault(m => Known.Means(own[1], m.Id));
+            if (old == null) return new Held { Item = item, Why = L.T("要用它自带的安装程序来装。先退出游戏，再打开它的文件夹，双击“{0}”，点“安装 / 修复”。装好以后，就能在这里开关和卸载", own[3]) };
+            var there = new DirectoryInfo(Full(Home(old.Id))).GetFiles();
+            var same = Once("own|" + item.Stamp, item.Files.Concat(there), () =>
+            {
+                var makes = item.Files.Where(f => Same(f.Extension, ".delta") && f.Length < 50000000).Select(f => Makes(Bytes(f.FullName))).FirstOrDefault(m => m != null);
+                if (makes == null) return new DateTime(1970, 1, 1).AddSeconds(item.Time) <= there.Max(f => f.LastWriteTimeUtc); // changed since they were put in?
+                return makes.All(m => there.Any(f => (Same(f.Name, m.Key) || Same(f.Name, m.Key + Off)) && m.Value == f.Length + " " + Payload.Hash(new MemoryStream(Bytes(f.FullName)))));
+            });
+            return new Held { Item = item, Old = old, State = same ? Fresh.Current : Fresh.Update, Why = L.T(IsOn(old) ? "和创意工坊里的版本不一样，要再装一次。先退出游戏，再打开它的文件夹，双击“{0}”，点“安装 / 修复”" : "和创意工坊里的版本不一样，要再装一次。先启用它，不然它的安装程序会停下来", own[3]) };
+        }
+        // What the installer of 渊光工坊 makes out of the files of the game: the names, with length and hash. Its patch says so near the beginning. null for anything else.
+        static Dictionary<string, string> Makes(byte[] patch)
+        {
+            try
+            {
+                using (var r = new BinaryReader(new DeflateStream(new MemoryStream(patch), CompressionMode.Decompress)))
+                {
+                    Func<int, int> few = most => { var n = r.ReadInt32(); if (n < 1 || n > most) throw new InvalidDataException(); return n; };
+                    if (Encoding.ASCII.GetString(r.ReadBytes(8)) != "LA100D01") return null;
+                    r.ReadBytes(96);                                  // the hashes of a tool and of two files of the game
+                    for (var n = few(100000); n > 0; n--) r.ReadBytes(52); // the places in the game it takes something from
+                    var files = new Dictionary<string, string>();
+                    for (var n = few(1000); n > 0; n--) { var name = Encoding.ASCII.GetString(r.ReadBytes(few(200))); files[name] = r.ReadInt32() + " " + BitConverter.ToString(r.ReadBytes(32)).Replace("-", "").ToLowerInvariant(); }
+                    return files;
+                }
+            }
+            catch (InvalidDataException) { return null; }
+            catch (EndOfStreamException) { return null; }
         }
 
         static Look LookInto(Item item)

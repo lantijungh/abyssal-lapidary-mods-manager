@@ -22,6 +22,7 @@
     <Geometry x:Key="Box">M2,7 L12,2 22,7 22,17 12,22 2,17 Z M2,7 L12,12 22,7 M12,12 L12,22 M7,4.5 L17,9.5</Geometry>
     <Geometry x:Key="Play">M7,4 L20,12 7,20 Z</Geometry>
     <Geometry x:Key="Find">M10,3 A7,7 0 1 1 9.99,3 Z M15,15 L21,21</Geometry>
+    <Geometry x:Key="Globe">M12,2 A10,10 0 1 1 11.99,2 Z M2,12 L22,12 M12,2 C6.5,7 6.5,17 12,22 M12,2 C17.5,7 17.5,17 12,22</Geometry>
     <Geometry x:Key="Maximize">M0.5,0.5 L10.5,0.5 10.5,10.5 0.5,10.5 Z</Geometry>
     <Geometry x:Key="Restore">M0.5,2.5 L8.5,2.5 8.5,10.5 0.5,10.5 Z M2.5,2.5 L2.5,0.5 10.5,0.5 10.5,8.5 8.5,8.5</Geometry>
 
@@ -241,6 +242,7 @@
       </Setter.Value></Setter>
     </Style>
     <Style x:Key="MenuItem" TargetType="MenuItem">
+      <Setter Property="Foreground" Value="#F5EFDF"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="MenuItem">
           <Border x:Name="back" Background="Transparent" Padding="16,7,28,7"><ContentPresenter ContentSource="Header"/></Border>
@@ -512,26 +514,31 @@
         <TextBlock Text="模组管理" FontSize="25" FontWeight="Bold" VerticalAlignment="Center"/>
         <TextBlock x:Name="signature" FontSize="13" Foreground="{StaticResource Gold}" VerticalAlignment="Bottom" Margin="18,0,0,4"/>
       </StackPanel>
-      <Button x:Name="language" Style="{StaticResource Link}" Height="28" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,10" ToolTip="切换语言 / Language" WindowChrome.IsHitTestVisibleInChrome="True"/>
+      <Button x:Name="language" Style="{StaticResource Link}" Height="28" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,10" ToolTip="切换语言 / Language" WindowChrome.IsHitTestVisibleInChrome="True">
+        <StackPanel Orientation="Horizontal"><Path Data="{StaticResource Globe}" Style="{StaticResource LineIcon}" StrokeThickness="1.2" Width="14"/><TextBlock x:Name="languageName" Margin="7,0,0,0"/></StackPanel>
+      </Button>
 
       <l:Cut Grid.Row="1" Fill="#B319292D" Stroke="{StaticResource Line}" Size="12">
         <Grid>
-          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="0.92*"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="0.94*"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
           <Grid.Resources>
             <Style x:Key="Head" TargetType="TextBlock"><Setter Property="Foreground" Value="#91AAA9"/><Setter Property="FontSize" Value="12"/></Style>
             <Style x:Key="Fact" TargetType="TextBlock"><Setter Property="Margin" Value="0,3,0,0"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
-            <Style x:Key="Tiny" TargetType="Button" BasedOn="{StaticResource Link}"><Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="12,-6,0,-6"/></Style>
+            <Style x:Key="Tiny" TargetType="Button" BasedOn="{StaticResource Link}"><Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="10,-6,0,-6"/></Style>
           </Grid.Resources>
-          <Grid Margin="16,0,14,0">
+          <Grid Margin="16,0,8,0">
             <Path Data="{StaticResource Screen}" Style="{StaticResource LineIcon}" Stroke="{StaticResource Gold}" Width="22" HorizontalAlignment="Left"/>
             <StackPanel VerticalAlignment="Center" Margin="34,0,0,0">
               <Grid><TextBlock Style="{StaticResource Head}" Text="游戏" VerticalAlignment="Center"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button x:Name="openGame" Style="{StaticResource Tiny}" Content="打开" ToolTip="打开游戏文件夹"/><Button x:Name="browse" Style="{StaticResource Tiny}" Content="更改…" ToolTip="选择别的游戏文件夹"/></StackPanel></Grid>
               <TextBlock x:Name="gameFact" Style="{StaticResource Fact}"/>
             </StackPanel>
           </Grid>
-          <Grid Grid.Column="1" Margin="16,0,8,0">
+          <Grid Grid.Column="1" Margin="16,0,14,0">
             <Path Data="{StaticResource Stack}" Style="{StaticResource LineIcon}" Stroke="{StaticResource Gold}" Width="22" HorizontalAlignment="Left"/>
-            <StackPanel VerticalAlignment="Center" Margin="34,0,0,0"><TextBlock Style="{StaticResource Head}" Text="UE4SS 运行库"/><TextBlock x:Name="runtimeFact" Style="{StaticResource Fact}"/></StackPanel>
+            <DockPanel VerticalAlignment="Center" Margin="34,0,0,0">
+              <Button x:Name="runtimeFix" DockPanel.Dock="Right" Style="{StaticResource Small}" Foreground="{StaticResource Gold}" Padding="11,0" Margin="8,0,0,0" Visibility="Collapsed"/>
+              <StackPanel><TextBlock Style="{StaticResource Head}" Text="UE4SS 运行库"/><TextBlock x:Name="runtimeFact" Style="{StaticResource Fact}"/></StackPanel>
+            </DockPanel>
           </Grid>
           <Grid Grid.Column="2" Margin="16,0,8,0">
             <Path Data="{StaticResource Gem}" Style="{StaticResource LineIcon}" Stroke="{StaticResource Gold}" Width="22" HorizontalAlignment="Left"/>
@@ -758,7 +765,7 @@
           <TextBlock DockPanel.Dock="Top" Text="反馈和评价" FontSize="18" FontWeight="Bold"/>
           <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <Button x:Name="pagesClose" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="关闭" MinWidth="96" Margin="20,0,0,0"/>
-            <TextBlock Text="这些按钮只是打开网页。管理器自己不联网，也不会上传任何东西。" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" LineHeight="18" VerticalAlignment="Center"/>
+            <TextBlock Text="这些按钮只是打开网页。你点按钮装 UE4SS 时，管理器才会联网，不上传任何东西。" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" LineHeight="18" VerticalAlignment="Center"/>
           </DockPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,-16,0">
             <StackPanel Margin="0,0,16,0">

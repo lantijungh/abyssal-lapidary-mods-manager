@@ -11,7 +11,7 @@ If a mod reports errors or the game crashes, the manager also helps you to find 
 1. GETTING STARTED
 
 1. Exit the game completely and unpack the whole zip into a folder where it can stay. The exe needs the UE4SS folder
-   beside it. It does not work inside the zip or on its own.
+   beside it. If that folder is missing, the manager offers to download UE4SS from GitHub.
    The manager from the Steam Workshop needs no unpacking. See 3 for how to open it.
 2. Open AbyssalLapidaryModsManager.exe. It finds the game folder by itself. If it does not, click "Change…" and pick
    GCMC.exe in the game folder, or drop the game folder on the window. It is usually
@@ -24,7 +24,8 @@ If a mod reports errors or the game crashes, the manager also helps you to find 
 "Desktop shortcut" puts "Abyssal Lapidary (modded)" on your desktop. It goes straight into the game, and the manager
 closes itself once the mods have loaded. Create the shortcut again if you move or rename the manager.
 
-The window uses the language of the game. The button at the top right switches between English and Chinese.
+The window uses the language of the game. The button at the top right lets you choose another one:
+简体中文, 繁體中文, English, Русский, 한국어.
 
 
 2. ADDING MODS
@@ -46,6 +47,8 @@ All of these are in the GCMC folder of the game.
 - If a mod has several parts, such as an asi and a pak, they are installed, switched and uninstalled together.
 - If there are two forms of the same mod, you can pick only one.
 - UE4SS is installed if it is missing, updated to v4.0.0 if it is older, and kept if it is newer.
+  To have it right away, click "Install" beside "UE4SS" at the top of the window. The manager downloads it from GitHub
+  (8.4 MB). If that fails, or if you click "Skip", it uses the copy that came with it, which is the same version.
   The manager asks first if it does not know the version, or if one of your C++ mods only runs on the old one.
 - If there are two copies of UE4SS in the game folder, the one without effect goes to the backup, and the mods in it
   are moved to the right place. If both have the same mod, the one in use stays and the other one is in the backup.
@@ -62,6 +65,8 @@ All of these are in the GCMC folder of the game.
   one mod by another, and the old one goes to the backup.
 - Importing a mod again updates it. The old files are backed up first, and settings files that you have changed normally
   stay.
+- When you import a mod that you had uninstalled, it gets back the settings you had last time. If you do not want that,
+  clear the tick "Put back the settings I had last time".
 
 Zip files normally work. 7z and rar depend on your version of Windows. If one cannot be opened, unpack it yourself and
 drop the folder on the window. Mods run code on your computer. Only import them from sources you trust.
@@ -86,6 +91,9 @@ the rest:
   time you open the manager, it asks whether to uninstall the mod. If you keep it, you are not asked again. This also lets
   you keep a mod that its author has removed from the Workshop. Uninstalling moves your settings to the backup.
 - The game loads jewellery designs by itself. They need no import and are not in the list.
+- Lapidary Assist (渊光工坊) needs its own installer, so the manager cannot import it. Quit the game, click "Open folder"
+  beside it in the list "Workshop", double-click 渊光工坊.exe and click "安装 / 修复" (install / repair). After that, you
+  can switch and uninstall it in the manager. When it gets an update, install it like this once more. The list tells you.
 - WorkshopLoader can stay. It runs the mods you have subscribed to by itself, and the manager makes sure that no mod runs
   twice and that it does not run those you have disabled. Only pak mods cannot be kept from it: it puts them back after
   you have disabled them, and the manager tells you so. Mods that you have imported are loaded by UE4SS itself, so you
@@ -171,9 +179,12 @@ If you do not know which mod causes a problem, use "Not sure which mod it is? Fi
 Mod "Enabled"                     Nothing to do
 Mod "New version on the Workshop" Click "Workshop" and then "Update"
 Mod "v… is ready"                 "Play" updates it before the game starts
-UE4SS "Old" or "Two copies"       Taken care of at the next start. The old files are backed up first
+UE4SS "Not installed" or          Click "Install" or "Repair" beside it, or leave it: the next start does it if a mod
+      "Files missing"             needs UE4SS
+UE4SS "Old version" or            Click "Update" or "Tidy" beside it, or leave it to the next start. The old files are
+      "Two copies"                backed up first
+UE4SS "Unknown"                   Click "Switch…" beside it, or the manager asks at the start whether to switch to v4.0.0
 UE4SS "Newer than v4.0.0"         Kept
-UE4SS "Unknown"                   The manager asks at the start whether to switch to v4.0.0
 Game "not tested"                 The manager was made for game version 1.0.7. After a game update some mods need an
                                   update by their authors. If something goes wrong, disable them and start again
 
@@ -219,8 +230,9 @@ them on the Workshop. Your settings stay.
 - Ore Torch and Auction Rival Forecast find a part of theirs by a small text file. Like their own installers, the
   manager writes it into  %LOCALAPPDATA%\GCMC\Saved  and removes it when you uninstall the mod.
 - The manager reads the folder in which Steam keeps the Workshop items of this game and never changes anything there.
-- The manager does not go online and sends nothing. Only the buttons in "Feedback", the website of a mod and the buttons
-  for its Workshop page, the Workshop or a rating open your browser or Steam.
+- The manager goes online only to download UE4SS from GitHub when you click for it, and it sends nothing. The buttons in
+  "Feedback", the website of a mod and the buttons for its Workshop page, the Workshop or a rating open your browser or
+  Steam.
 
 
 10. SHARING A MOD
@@ -241,8 +253,9 @@ Authors can put a mod.json into their archive that tells the name, version, requ
 
 11. IF SOMETHING GOES WRONG
 
-UE4SS folder not complete       Unpack the whole zip, then open the manager in the folder you get. If you have done
-                                so, download it again.
+UE4SS is missing                Click "Download": the manager gets UE4SS from GitHub and then opens. If that does not
+                                work, download the zip of the manager again, unpack all of it and open the manager in
+                                the folder you get.
 A mod from the Workshop is      Wait until Steam has downloaded it, then go back to the manager. Jewellery designs are not
 not in the list                 listed. The manager cannot find any if the game is not in a Steam library.
 A file cannot be written        Make sure the game is closed and that you may write to the game folder.
@@ -271,6 +284,21 @@ Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. CHANGES
 
+v2.6.0   There is a button beside the state of UE4SS at the top of the window. One click downloads UE4SS from GitHub
+         (8.4 MB) and installs it, even before you have any mods. If the download fails, or if you click "Skip", the copy
+         that came with the manager is used. The button also adds missing files, updates an old version, clears a second
+         copy away and enables UE4SS again.
+         If the UE4SS folder beside the manager is missing, the manager can now download it.
+         A click on the name, the author or the description of a mod now selects it. Before, only the empty space beside
+         the text did. A right click on the text opens the menu, too.
+         Fixed: a mod that you dragged right after coming back to the window could jump back to its old place.
+         The manager knows Lapidary Assist: once its own installer has put it into the game, you can switch and uninstall
+         it here, and you are told when it has to be installed again.
+         The check also compares Lua mods with pak mods and tells you when both change the same part of the game.
+         When you import a mod that you had uninstalled, it gets back the settings you had last time. You can clear the
+         tick.
+         "Uninstall all…" also moves to the backup what the mods have written into the ue4ss folder themselves.
+         The manager now also speaks Russian, Korean and Traditional Chinese: use the button at the top right.
 v2.5.0   You can change the keys of mods in the manager: click the mod, then "Change…" beside its keys, and press the key
          you want. If several mods use the same key, one click in the check gives one of them a key that no mod uses.
          It works with the new versions of Much better smart auto-sort and Facet Planner, and with other mods that have

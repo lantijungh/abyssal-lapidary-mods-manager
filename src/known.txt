@@ -1,5 +1,5 @@
 # What the check for conflicts has to know because the files of a mod do not tell it.
-# The parts of mods are named as in Mods.cs.
+# The parts of mods are named as in Mods.cs. A name with a / at its end stands for every pak in that folder.
 # name <part> - <name>   for a part whose files do not tell the name of the mod
 # author, about          the same for who made it and what it does
 # was <mod> - <name>     what an older version of it calls itself, now it has the name above
@@ -17,7 +17,7 @@
 # ready <mod> - <text>   what it writes to UE4SS.log behind [<mod>] once it runs
 # warn <mod> - <text>    shown when the player imports it for the first time; the saves are then backed up unless the player says no
 # lasting <mod>          it changes a save for good: not ticked beforehand when several mods of the Workshop are imported at once
-# settings <mod> <file>  the player's settings in the folder of the mod, never overwritten
+# settings <mod> <file>  the player's settings in the folder of the mod, never overwritten, and put back when it is installed again. Also other files that it has written for the player
 # page <mod> <site> <address>   where players can rate it and say something about it: workshop or github. The first one is the manager itself
 # folder <mod> <text>    the folder of a mod whose package does not name it, known by a text in its script or dll
 # form <part> <folder> <name>   two versions of one mod in the same package, each in a folder of its own
@@ -26,6 +26,7 @@
 # list <mod>             switched by its line in mods.txt alone, and started before the others
 # item <id> <folder of its mod, or -> <name>   an item of the Workshop: Steam keeps no names with what it downloads
 # hand <mod> - <text>    not to be imported, as the files alone do not make it run
+# own <mod> <item> <program>   the player puts it into the game with this program, which lies in the item
 # vk <number in Windows> <name in UE4SS> <shown as>
 page Manager workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3860996238
 page Manager github https://github.com/lantijungh/abyssal-lapidary-mods-manager
@@ -33,7 +34,10 @@ page StorageArranger workshop https://steamcommunity.com/sharedfiles/filedetails
 page StorageArranger github https://github.com/lantijungh/abyssal-lapidary-mods
 page FacetPlanner workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316
 page FacetPlanner github https://github.com/lantijungh/abyssal-lapidary-mods
+page SortAnimation workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3861979150
 page SortAnimation github https://github.com/lantijungh/abyssal-lapidary-mods
+page OreMarks workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615
+page OreMarks github https://github.com/lantijungh/abyssal-lapidary-mods
 get Ultimate-ASI-Loader https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest
 name StorageArranger - 更好的整理
 was StorageArranger - 智能整理
@@ -49,6 +53,10 @@ name SortAnimation - 整理动画
 about SortAnimation - 点原版的自动整理，矿石会滑到新位置。「更好的整理」已自带
 author SortAnimation - Lanti
 ready SortAnimation - ready
+name OreMarks - 矿石标记
+about OreMarks - 给矿石贴标签，放进仓库也认得，名字可以自己改
+author OreMarks - Lanti
+ready OreMarks - ready
 name DailyAuction - 综合模组
 about DailyAuction - 每日拍卖、无限耐久和消耗品、矿石与遗物设置、原创剧情
 author DailyAuction - 冬眠
@@ -59,6 +67,8 @@ warn DailyAuction - 部分剧情可能暂时大幅减少千年币，请在游戏
 settings DailyAuction features.ini
 settings DailyAuction infinite_stacks.txt
 list DailyAuction
+settings CounterTools Scripts/settings.lua
+settings CounterTools Scripts/detections.dat
 name plugins/AbyssalQoL - 体验优化
 about plugins/AbyssalQoL - 随时睡觉、辐光石碑和催化石碑预览、刻面词条预览
 author plugins/AbyssalQoL - 方糖
@@ -71,6 +81,10 @@ author files/AbyssalQoLMod - 方糖
 name files/AbyssalLatheMod - 3D 宝石车床
 about files/AbyssalLatheMod - 在刻面台按 F6 打开 3D 车床
 author files/AbyssalLatheMod - 方糖
+with Paks/~mods/LapidaryAssist/ Paks/~mods/LapidaryAssist/
+name Paks/~mods/LapidaryAssist/ - 渊光工坊
+about Paks/~mods/LapidaryAssist/ - 56 项可选功能，在游戏设置的“渊光工坊设置”里打开
+own Paks/~mods/LapidaryAssist/ 3860840871 渊光工坊.exe
 name FiveGemRing - 首饰属性无上限
 name NoWear - 工具无限耐久
 name WhetstoneMinFix - 抛光石强化
@@ -105,6 +119,9 @@ use FacetPlanner F8 显示或隐藏刻面估价
 rebind StorageArranger options.txt key_sort
 rebind FacetPlanner options.txt key_prices
 keyrow OreMarks options.txt Scripts/texts.lua marks
+use Paks/~mods/LapidaryAssist/ F8 接待台刷新，先在设置里打开
+key Paks/~mods/LapidaryAssist/ F8
+quiet Paks/~mods/LapidaryAssist/ F8 渊光工坊只有打开“接待台刷新”以后才用这个键，默认是关的。两个都要用的话，给另一个模组换个键。
 use FacetTweak F7 半自动刻面机的总开关
 use FacetTweak F6 开关刻面机的自动连切
 use FacetTweak F9 开关刻面完成时的加分
@@ -127,6 +144,8 @@ quiet DailyAuction F7 综合模组在这个键上只往日志写几行诊断信�
 apart DailyAuction InoriModCollection
 item 3860996286 StorageArranger 更好的整理
 item 3860996316 FacetPlanner 刻面估价
+item 3861979150 SortAnimation 整理动画
+item 3862146615 OreMarks 矿石标记
 item 3856570885 GCMCHelper 酸液不伤矿
 about WorkshopLoader - 工坊 Mod 框架，直接运行创意工坊里的模组
 item 3856670940 WorkshopLoader WorkshopLoader

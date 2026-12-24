@@ -3,7 +3,7 @@
 # "<exe> /pack <folder> <new zip> /one-click" makes the same with mods.
 # runtime.zip: UE4SS v4.0.0 with its settings, as it goes to GCMC\Binaries\Win64.
 # author.txt: who made the manager, then who made the original installer and its design.
-# manual.txt, manual-en.txt: the usage text. en.txt: the English texts of the window. known.txt: what is known about some mods.
+# manual.txt, manual-<language>.txt: the usage text. en.txt, ru.txt, ko.txt, zh-Hant.txt: the texts of the window in these languages. known.txt: what is known about some mods.
 # name.txt: the names of the exe and of the two usage texts. art.png: the picture on the left side.
 # ASCII only on purpose: Windows PowerShell reads scripts without BOM in the system code page.
 param([string]$OutDir = (Join-Path (Split-Path $PSScriptRoot) 'dist'))
@@ -61,7 +61,8 @@ try {
   $quote = { param($s) '"' + $s.Replace('\', '\\').Replace('"', '\"') + '"' }
   [IO.File]::WriteAllText("$tmp\Signature.cs", "namespace AbyssalLauncher { static class Signature { public const string Author = $(& $quote $author), Partner = $(& $quote $partner); } }", $utf8)
   $version = [regex]::Match([IO.File]::ReadAllText("$PSScriptRoot\Program.cs", $utf8), 'AssemblyVersion\("(\d+\.\d+\.\d+)').Groups[1].Value
-  foreach ($f in 'manual.txt', 'manual-en.txt') {
+  $manuals = 'manual.txt', 'manual-zh-Hant.txt', 'manual-en.txt', 'manual-ru.txt', 'manual-ko.txt'
+  foreach ($f in $manuals) {
     $manual = [IO.File]::ReadAllText("$PSScriptRoot\$f", $utf8).Replace('{AUTHOR}', $author).Replace('{PARTNER}', $partner).Replace('{VERSION}', $version)
     $manual = $manual.Replace("`r`n", "`n").Replace("`n", "`r`n")
     [IO.File]::WriteAllText("$tmp\$f", $manual, (New-Object Text.UTF8Encoding $true)) # BOM, so that every Notepad shows it right
@@ -73,10 +74,11 @@ try {
   [IO.Compression.ZipFile]::ExtractToDirectory("$PSScriptRoot\runtime.zip", "$pack\UE4SS")
   $list = Get-ChildItem -LiteralPath "$pack\UE4SS" -Recurse -File | ForEach-Object { "$((Get-FileHash -LiteralPath $_.FullName).Hash.ToLower()) $($_.FullName.Substring("$pack\UE4SS\".Length).Replace('\', '/'))" }
   [IO.File]::WriteAllLines("$tmp\ue4ss.txt", $list, $utf8)
+  Copy-Item -LiteralPath "$pack\UE4SS\ue4ss\Mods\mods.txt" -Destination $tmp
 
   $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
   $cs = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter *.cs | ForEach-Object { $_.FullName }) + "$tmp\Signature.cs"
-  $files = @("$tmp\manual.txt", "$tmp\manual-en.txt", "$tmp\ue4ss.txt") + ('known.txt', 'en.txt', 'window.xaml', 'art.png' | ForEach-Object { "$PSScriptRoot\$_" })
+  $files = @($manuals + 'ue4ss.txt', 'mods.txt' | ForEach-Object { "$tmp\$_" }) + ('known.txt', 'ue4ss-online.txt', 'en.txt', 'ru.txt', 'ko.txt', 'zh-Hant.txt', 'window.xaml', 'art.png' | ForEach-Object { "$PSScriptRoot\$_" })
   & "$net\csc.exe" /nologo /codepage:65001 /target:winexe /platform:anycpu /optimize+ /warn:4 "/out:$tmp\$exeName" "/win32icon:$tmp\app.ico" "/win32manifest:$PSScriptRoot\app.manifest" `
     ($files | ForEach-Object { "/resource:$_,$(Split-Path $_ -Leaf)" }) "/lib:$net\WPF" `
     /r:System.dll /r:System.Core.dll /r:System.Xaml.dll /r:System.IO.Compression.dll /r:WindowsBase.dll /r:PresentationCore.dll /r:PresentationFramework.dll $cs

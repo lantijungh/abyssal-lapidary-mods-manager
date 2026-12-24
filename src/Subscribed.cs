@@ -33,6 +33,7 @@ namespace AbyssalLauncher
             shopping = true;
             shelf = Workshop.Changed(engine.Root);
             await Refresh();
+            if (!await Chosen()) return true;
             var fresh = Unasked();
             told.UnionWith(facts.Shop.Select(h => h.Item.Id));
             if (facts.Running || busy || asking != null) return false;
@@ -77,7 +78,7 @@ namespace AbyssalLauncher
             var now = Workshop.Changed(engine.Root);
             if (now != shelf) { shelf = now; await Refresh(); }
             var more = Unasked().Where(h => told.Add(h.Item.Id)).Select(h => h.Mod.Name).ToList();
-            var gone = busy || facts.Running || asking != null ? new List<Mod>() : Untold();
+            var gone = busy || facts.Running || asking != null || choosing ? new List<Mod>() : Untold();
             var news = more.Count > 0 ? T("新订阅了 {0}，点“工坊订阅”就能导入。", Few(more)) : "";
             if (gone.Count > 0) Do(async () => { await AskDropped(gone); if (news != "") SayMore(news, Paint.Gold); });
             else if (news != "") Say(news, Paint.Gold);
@@ -117,12 +118,12 @@ namespace AbyssalLauncher
             Get<Button>("shopAll").Content = ready.All(h => h.State == Fresh.Update) ? T("全部更新（{0} 个）", ready.Count) : T("全部导入（{0} 个）", ready.Count);
             Get<CheckBox>("shopAuto").IsChecked = UpdatesItself;
             Visible("shopAuto", !none);
-            Get<ItemsControl>("shopRows").ItemsSource = facts.Shop.Where(h => h.Mod == null || h.State != Fresh.Current || h.Item.Waiting).OrderBy(h => h.Mod == null ? 3 : h.State == Fresh.Update ? 0 : h.State == Fresh.New ? 1 : 2).Select(RowOf).Concat(facts.Dropped.Select(RowOf)).Concat(Here()).ToList();
+            Get<ItemsControl>("shopRows").ItemsSource = facts.Shop.Where(h => !h.Fine).OrderBy(h => h.State == Fresh.Update ? 0 : h.Mod == null ? 3 : h.State == Fresh.New ? 1 : 2).Select(RowOf).Concat(facts.Dropped.Select(RowOf)).Concat(Here()).ToList();
         }
         // Those that are fine take one line together.
         IEnumerable<Row> Here()
         {
-            var names = facts.Shop.Where(h => h.Mod != null && h.State == Fresh.Current && !h.Item.Waiting).Select(h => h.Mod.Name).ToList();
+            var names = facts.Shop.Where(h => h.Fine).Select(h => h.Name).ToList();
             if (names.Count > 0) yield return new Row { Title = T(names.Count == 1 ? "1 个已经导入" : "{0} 个已经导入", names.Count), Text = L.List(names), Color = Paint.Good, Fixes = new List<Fix>() };
         }
         Row RowOf(Mod dropped)
@@ -134,9 +135,14 @@ namespace AbyssalLauncher
         }
         Row RowOf(Held h)
         {
-            var r = new Row { Title = h.Mod == null ? h.Item.Title : (h.Mod.Name + "  " + Numbered(h.Mod.Given)).TrimEnd(), Color = IsReady(h) ? Paint.Gold : Paint.Muted, Fixes = new List<Fix>() };
+            var r = new Row { Title = h.Mod == null ? h.Name : (h.Name + "  " + Numbered(h.Mod.Given)).TrimEnd(), Color = IsReady(h) || h.State == Fresh.Update ? Paint.Gold : Paint.Muted, Fixes = new List<Fix>() };
             var one = new List<Held> { h };
-            if (h.Mod == null) { var why = h.Why.StartsWith(r.Title) ? h.Why.Substring(r.Title.Length).TrimStart() : h.Why; r.Text = why == "" ? "" : char.ToUpper(why[0]) + why.Substring(1); }
+            if (h.Mod == null && h.State == Fresh.Current) r.Text = T("已经导入");
+            else if (h.Mod == null)
+            {
+                r.Text = L.Without(r.Title, h.Why);
+                if (h.Old != null && !engine.IsOn(h.Old)) Add(r, T("启用"), () => Switch(h.Old.Id, true));
+            }
             else if (h.State == Fresh.New) { r.Text = T("还没有导入"); Add(r, T("导入"), () => ImportShop(one)); }
             else if (h.State == Fresh.Update) { r.Text = T(ComesItself(h) && cards.Any(c => c.On && c.Id == h.Old.Id) ? "有新版本，下次启动游戏时会更新" : "有新版本"); Add(r, T("更新"), () => ImportShop(one)); }
             else if (h.State == Fresh.Other)

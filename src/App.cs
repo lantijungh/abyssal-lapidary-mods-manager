@@ -16,8 +16,10 @@ namespace AbyssalLauncher
         public static bool Same(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
 
         public const string SteamAppId = "3797790", TestedGame = "1.0.7", Home = "https://github.com/lantijungh/abyssal-lapidary-mods-manager";
-        public static readonly string[] Titles = { "地渊珠宝匠 Mods Manager", "Abyssal Lapidary Mods Manager" };
-        public static string Title { get { return Titles[L.English ? 1 : 0]; } }
+        // The title of the window and the file with the usage text, in the order of L.Codes. A manager that is already open is found by its title, whatever its language.
+        public static readonly string[] Titles = { "地渊珠宝匠 Mods Manager", "地淵珠寶匠 Mods Manager", "Abyssal Lapidary Mods Manager", "Ювелир Бездны Mods Manager", "심연의 세공사 Mods Manager" };
+        static readonly string[] Manuals = { "使用说明.txt", "使用說明.txt", "Manual.txt", "Руководство.txt", "사용 설명서.txt" };
+        public static string Title { get { return Titles[Array.IndexOf(L.Codes, L.Code)]; } }
 
         public static string Version
         {
@@ -66,10 +68,11 @@ namespace AbyssalLauncher
         // The usage text in the language of the window. The mods that belong to this copy may add their own.
         public static string WriteManual()
         {
-            var name = L.English ? "manual-en.txt" : "manual.txt";
-            var p = Path.Combine(DataDir, L.English ? "Manual.txt" : "使用说明.txt");
-            using (var r = new StreamReader(Resource(name), Encoding.UTF8))
-                File.WriteAllText(p, r.ReadToEnd() + string.Concat(Payload.Mods.Select(id => Payload.Of(id, name)).Where(b => b != null).Select(b => "\r\n\r\n" + Meta.Text(b).Replace("\r\n", "\n").Replace("\n", "\r\n"))), new UTF8Encoding(true));
+            var names = L.Order.Select(c => c == "zh" ? "manual.txt" : "manual-" + c + ".txt").ToList();
+            var p = Path.Combine(DataDir, Manuals[Array.IndexOf(L.Codes, L.Code)]);
+            var its = Payload.Mods.Select(id => names.Select(n => Payload.Of(id, n)).FirstOrDefault(b => b != null)).Where(b => b != null);
+            using (var r = new StreamReader(Resource(names[0]), Encoding.UTF8))
+                File.WriteAllText(p, r.ReadToEnd() + string.Concat(its.Select(b => "\r\n\r\n" + Meta.Text(b).Replace("\r\n", "\n").Replace("\n", "\r\n"))), new UTF8Encoding(true));
             return p;
         }
 
@@ -78,6 +81,14 @@ namespace AbyssalLauncher
             try { File.AppendAllText(LogFile, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss  ") + L.T(line, with) + Environment.NewLine, new UTF8Encoding(false)); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
+        }
+
+        // The backups, the newest first; the copies of the saves lie beside them.
+        public static IEnumerable<string> Backups()
+        {
+            if (!Directory.Exists(BackupDir)) return new string[0];
+            return Directory.GetDirectories(BackupDir).Where(d => Regex.IsMatch(Path.GetFileName(d), @"^\d{8}-\d{6}"))
+                .OrderByDescending(d => Path.GetFileName(d).Substring(0, 15), StringComparer.Ordinal).ThenByDescending(d => d.Length).ThenByDescending(d => d, StringComparer.Ordinal);
         }
 
         // A folder name with the time in it that is not taken yet.
@@ -196,13 +207,17 @@ namespace AbyssalLauncher
         public static readonly List<string> Lost = new List<string>(); // files of UE4SS that are not there, or a dll that is not the one this manager was made with
         static readonly Dictionary<string, string> hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         static readonly List<string[]> old = new List<string[]>();
+        // The folder UE4SS lies in the first one. In the second there is only what was downloaded and could not be written into the first.
+        static string[] Homes { get { return new[] { App.Dir, App.DataDir }.Select(d => Path.Combine(d, "UE4SS")).ToArray(); } }
 
-        static Payload()
+        static Payload() { Load(); }
+        static void Load()
         {
+            Files.Clear(); hashes.Clear(); Mods.Clear(); Lost.Clear(); old.Clear();
             foreach (var l in App.Lines("ue4ss.txt", 2))
             {
-                var b = Read(Path.Combine(App.Dir, "UE4SS", l[1].Replace('/', '\\')));
-                if (b == null || !Add(l[1], b) || l[1].EndsWith(".dll") && hashes[l[1]] != l[0]) Lost.Add(l[1]);
+                var b = Homes.Select(d => Read(Path.Combine(d, l[1].Replace('/', '\\')))).FirstOrDefault(x => Fits(l, x));
+                if (b == null) Lost.Add(l[1]); else Add(l[1], b);
             }
             var list = Read(Path.Combine(App.BuiltInDir, List));
             if (list == null || Lost.Count > 0) return;
@@ -217,6 +232,38 @@ namespace AbyssalLauncher
             }
         }
         static bool Add(string rel, byte[] b) { Files[rel] = b; hashes[rel] = Hash(new MemoryStream(b)); return true; }
+        // l: a line of ue4ss.txt, the sha256 and the name. The texts may have been changed by somebody, a dll has to be the right one.
+        static bool Fits(string[] l, byte[] b) { return b != null && (!l[1].EndsWith(".dll") || Hash(new MemoryStream(b)) == l[0]); }
+
+        // Uses the dlls of a download from now on. its: the files by their paths. False when they are not the ones this manager was made with.
+        public static bool Take(Dictionary<string, byte[]> its)
+        {
+            var dlls = App.Lines("ue4ss.txt", 2).Where(l => l[1].EndsWith(".dll")).ToList();
+            if (!dlls.All(l => its.ContainsKey(l[1]) && Fits(l, its[l[1]]))) return false;
+            foreach (var l in dlls) Add(l[1], its[l[1]]);
+            return true;
+        }
+        // Writes what is lost from a download beside this exe, or into the data folder when that must not be, and reads everything again. Returns what went wrong, or null.
+        public static string Keep(Dictionary<string, byte[]> its)
+        {
+            string wrong = null;
+            foreach (var home in Homes)
+                try
+                {
+                    foreach (var rel in Lost.Where(its.ContainsKey))
+                    {
+                        var f = Path.Combine(home, rel.Replace('/', '\\'));
+                        Directory.CreateDirectory(Path.GetDirectoryName(f));
+                        File.WriteAllBytes(f, its[rel]);
+                    }
+                    wrong = null;
+                    break;
+                }
+                catch (IOException e) { wrong = e.Message; }
+                catch (UnauthorizedAccessException e) { wrong = e.Message; }
+            Load();
+            return wrong;
+        }
         static byte[] Read(string path)
         {
             try { return File.Exists(path) ? File.ReadAllBytes(path) : null; }

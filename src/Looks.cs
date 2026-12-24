@@ -76,6 +76,7 @@ namespace AbyssalLauncher
         internal bool Rebind;                  // it has keys that can be changed
         internal byte[] Picture;               // its own icon
         internal string Settings, Home;        // a file, a web page; null without one
+        internal bool Shares;                  // can be packed for others: not a mod that its own installer makes from the files of this game
 
         public Card() { Id = Name = Version = Author = About = State = Order = Kinds = Needs = ""; Keys = new List<string>(); Places = new List<string>(); Problems = new List<Row>(); }
         public string Id { get; set; }

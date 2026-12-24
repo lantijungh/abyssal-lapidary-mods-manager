@@ -54,6 +54,7 @@ namespace AbyssalLauncher
         string selected; // the id of the mod whose details are shown
         DateTime started;
         TaskCompletionSource<int> asking;
+        bool choosing, replaced; // the menu of the languages is open; a window in another language has taken the place of this one
         UIElement focused; // what had the keys before the question
 
         T Get<T>(string name) where T : class { return (T)Window.FindName(name); }
@@ -66,9 +67,7 @@ namespace AbyssalLauncher
             this.autoPlay = autoPlay;
             this.open = open;
             savePath = AskPath; madeFile = ShowFile; openPage = Open; copyText = t => Clipboard.SetDataObject(t, true);
-            string look;
-            using (var r = new StreamReader(App.Resource("window.xaml"), Encoding.UTF8)) look = r.ReadToEnd().Replace("assembly=launcher", "assembly=" + typeof(Manager).Assembly.GetName().Name); // where it finds the classes of this program
-            Window = (Window)XamlReader.Parse(Regex.Replace(look, "(?<==\")[^\"]*[\\u3000-\\uffef][^\"]*(?=\")", m => T(m.Value).Replace("\"", "&quot;")));
+            Window = Look();
             Window.Title = App.Title;
             message = Get<TextBlock>("message");
             search = Get<TextBox>("search");
@@ -81,7 +80,7 @@ namespace AbyssalLauncher
             Get<TextBlock>("signature").Text = T("{0} 制作", Signature.Author);
             Get<TextBlock>("creditPartner").Text = T("{0}　原安装器与界面设计", Signature.Partner);
             Get<TextBlock>("creditAuthor").Text = T("{0}　管理器", Signature.Author);
-            Get<Button>("language").Content = L.English ? "中文" : "English";
+            Get<TextBlock>("languageName").Text = L.Names[Array.IndexOf(L.Codes, L.Code)];
             Fit(SystemParameters.WorkArea);
 
             Click("play", () => Do(() => Run(true)));
@@ -109,6 +108,7 @@ namespace AbyssalLauncher
             Click("detailShare", () => { var id = selected; Do(() => ShareMod(id), false); });
             Click("browse", Browse);
             Click("openGame", () => Open(engine.Root));
+            Click("runtimeFix", () => { if (fetching != null) fetching.Stop(); else Do(FixRuntime); });
             Click("shortcut", MakeShortcut);
             Click("manual", () => Edit(App.WriteManual()));
             Click("saves", () => Do(BackUpSaves, false));
@@ -123,7 +123,7 @@ namespace AbyssalLauncher
             Click("rateLater", RateLater);
             Click("rateNever", RateNever);
             Get<UIElement>("rated").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((s, e) => { try { Visit((Page)((FrameworkElement)e.OriginalSource).DataContext); } catch (Exception x) { Fail("操作没有完成", x); } }));
-            Click("language", SwitchLanguage);
+            Click("language", ChooseLanguage);
             Click("minimize", () => Window.WindowState = WindowState.Minimized);
             Click("maximize", () => Window.WindowState = Window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
             Click("close", Window.Close);
@@ -170,6 +170,15 @@ namespace AbyssalLauncher
             Window.SourceInitialized += (s, e) => HwndSource.FromHwnd(new WindowInteropHelper(Window).Handle).AddHook(Hook);
             watch.Tick += async (s, e) => await Tick();
             Window.Loaded += async (s, e) => await Begin();
+        }
+
+        // window.xaml with its texts and fonts for the language of the player
+        public static Window Look()
+        {
+            string look;
+            using (var r = new StreamReader(App.Resource("window.xaml"), Encoding.UTF8)) look = r.ReadToEnd().Replace("assembly=launcher", "assembly=" + typeof(Manager).Assembly.GetName().Name); // where it finds the classes of this program
+            foreach (var f in Fonts) if (f[0] == L.Code) look = look.Replace(f[1], f[2]);
+            return (Window)XamlReader.Parse(Regex.Replace(look, "(?<==\")[^\"]*[\\u3000-\\uffef][^\"]*(?=\")", m => T(m.Value).Replace("\"", "&quot;")));
         }
 
         static ImageSource Picture(string name) { using (var s = App.Resource(name)) return Picture(s, 0); }
@@ -229,13 +238,42 @@ namespace AbyssalLauncher
             return IntPtr.Zero; // WPF adds the smallest size
         }
 
-        // A new window in the other language takes the place of this one.
-        void SwitchLanguage()
+        // window.xaml names the fonts for Simplified Chinese, whose letters look wrong in other languages, or are not there. language, what to replace, by what
+        static readonly string[][] Fonts =
+        {
+            new[] { "zh-Hant", "\"Microsoft YaHei UI, Microsoft YaHei\"", "\"Microsoft JhengHei UI, Microsoft JhengHei, Microsoft YaHei UI\"" }, new[] { "zh-Hant", "Noto Serif SC, SimSun", "Noto Serif TC, PMingLiU, SimSun" },
+            new[] { "ru", "\"Microsoft YaHei UI, Microsoft YaHei\"", "\"Segoe UI, Microsoft YaHei UI, Microsoft YaHei\"" },
+            new[] { "ko", "\"Microsoft YaHei UI, Microsoft YaHei\"", "\"Malgun Gothic, Microsoft YaHei UI, Microsoft YaHei\"" }, new[] { "ko", "Noto Serif SC, SimSun", "Noto Serif KR, Batang, Malgun Gothic" }
+        };
+
+        // Every language is in the menu with its own name.
+        void ChooseLanguage()
         {
             if (busy || asking != null) return;
-            L.English = !L.English;
+            var m = new ContextMenu { Style = (Style)Window.FindResource("Menu"), PlacementTarget = Get<Button>("language"), Placement = PlacementMode.Bottom };
+            for (int n = 0; n < L.Codes.Length; n++)
+            {
+                var code = L.Codes[n];
+                var i = new MenuItem { Header = L.Names[n], Style = (Style)Window.FindResource("MenuItem") };
+                if (code == L.Code) i.Foreground = Paint.Gold;
+                i.Click += (s, e) => { try { if (code != L.Code) SwitchLanguage(code); } catch (Exception x) { Fail("操作没有完成", x); } };
+                m.Items.Add(i);
+            }
+            choosing = true;
+            m.Closed += (s, e) => Window.Dispatcher.BeginInvoke(new Action(() => choosing = false), DispatcherPriority.Background); // the click on a language comes after this
+            m.IsOpen = true;
+        }
+        // Until the player has chosen, nothing starts by itself that would keep the language from changing. false: it is for the new window now.
+        async Task<bool> Chosen() { while (choosing) await Task.Delay(100); return !replaced; }
+
+        // A new window in the other language takes the place of this one.
+        void SwitchLanguage(string code)
+        {
+            if (busy || asking != null) return;
+            replaced = true;
+            L.Code = code;
             KeepSize();
-            var next = new Manager(false, new List<string>()) { starting = starting, started = started, sawGame = sawGame, selected = selected };
+            var next = new Manager(false, open) { starting = starting, started = started, sawGame = sawGame, selected = selected };
             next.Window.WindowStartupLocation = WindowStartupLocation.Manual;
             var at = Window.RestoreBounds;
             if (!at.IsEmpty) { next.Window.Left = at.Left; next.Window.Top = at.Top; }
@@ -251,6 +289,7 @@ namespace AbyssalLauncher
             var root = await Task.Run(() => Game.Find());
             if (root != null) Take(root);
             await Refresh();
+            if (!await Chosen()) return;
             Hint();
             watch.Start();
             if (autoPlay && engine != null) Do(() => Run(true));
@@ -278,7 +317,7 @@ namespace AbyssalLauncher
         // ---- what it says ----
 
         void Say(string text, Brush color = null) { message.Text = text; message.ToolTip = text == "" ? null : text; message.Foreground = color ?? Paint.Muted; }
-        void SayMore(string text, Brush color) { Say(message.Text + (L.English ? " " : "") + text, color); }
+        void SayMore(string text, Brush color) { Say(message.Text + L.Space + text, color); }
 
         // what: a Chinese text, see L.T
         void Fail(string what, Exception e)
@@ -342,6 +381,7 @@ namespace AbyssalLauncher
             c.Keys = Check.Uses(e, m).Select(l => l.Key).Union(Check.Ordered(Check.KeysOf(e, m))).Select(Check.Shown).ToList();
             var about = About(m.Id, m.Meta);
             var item = m.Note == null ? "" : m.Note.Item;
+            var own = Known.Of("own", m).Select(l => l[2]).FirstOrDefault();
             var from = T(item == "" ? "自己安装的模组" : "从创意工坊导入");
             c.About = about != "" ? about : c.Keys.Count > 0 ? T("{0} · 按键 {1}", from, L.List(c.Keys)) : from;
             c.Needs = L.List(Check.Needs(m));
@@ -349,7 +389,8 @@ namespace AbyssalLauncher
             c.Problems = findings.Where(x => c.On && x.Mods.Contains(m.Id)).Select(Brief).ToList();
             c.Settings = e.SettingsOf(m);
             c.Rebind = e.ChoicesOf(m).Count > 0;
-            c.Home = m.Meta.Home != "" ? m.Meta.Home : item != "" ? Workshop.Page(item) : null;
+            c.Home = m.Meta.Home != "" ? m.Meta.Home : item != "" ? Workshop.Page(item) : own != null ? Workshop.Page(own) : null;
+            c.Shares = !m.BuiltIn && own == null;
             c.Picture = e.IconOf(m);
 
             var note = c.On ? findings.Where(x => x.Notes.ContainsKey(m.Id)).Select(x => x.Notes[m.Id]).FirstOrDefault() : null;
@@ -379,14 +420,18 @@ namespace AbyssalLauncher
                 .Select(p => p.Kind == Kind.Ue4ss ? cpp(p.Part) ? "C++" : "Lua" : p.Kind == Kind.BaseMod ? "BaseMod" : p.Kind == Kind.Pak ? "pak" : p.Kind == Kind.Plugin ? "asi" : T("文件")).Distinct());
         }
 
+        int reads, shown; // how often the folder was read, and which time is on show
+
         public async Task Refresh()
         {
             var e = engine;
+            var mine = ++reads;
             try
             {
                 var look = shopping;
                 var f = await Task.Run(() => Read(e, look));
-                if (e == engine) facts = f;
+                while (held != null) await Task.Delay(30); // the player is moving a card, and showing it now would put the card back
+                if (e == engine && mine > shown) { facts = f; shown = mine; }
             }
             catch (Exception x) { Fail("读取游戏目录失败", x); }
             Show();
@@ -433,16 +478,7 @@ namespace AbyssalLauncher
             var game = facts.GameVersion == "" ? T("已找到") : "v" + facts.GameVersion;
             Fact("gameFact", !found ? T("未找到") : facts.Running ? T("{0} · 正在运行", game) : other ? T("{0} · 未测试的版本", game) : game, !found || other ? Paint.Warn : facts.Running ? Paint.Good : Paint.Light,
                 !found ? null : engine.Root + (other ? "\n" + T("管理器是按游戏 v{0} 做的。游戏更新后，有的模组要等作者更新。出现异常时，先把模组关掉再启动。", App.TestedGame) : ""));
-            var needed = cards.Any(c => c.On && c.NeedsUe4ss);
-            if (!found) Fact("runtimeFact", "—", Paint.Muted, null);
-            else if (facts.Runtime == RuntimeState.Missing) Fact("runtimeFact", T(needed ? "未安装 · 启动时装好" : "未安装"), needed ? Paint.Warn : Paint.Muted, T("管理器自带 UE4SS v4.0.0，不用自己下载。"));
-            else if (facts.Unhooked) Fact("runtimeFact", T(needed ? "已停用 · 启动时恢复" : "已停用"), needed ? Paint.Warn : Paint.Muted, null);
-            else if (facts.Runtime == RuntimeState.Broken) Fact("runtimeFact", T("文件不全 · 启动时补好"), Paint.Warn, null);
-            else if (facts.Runtime == RuntimeState.Older) Fact("runtimeFact", T("旧版本 · 启动时更新"), Paint.Warn, T("现在的版本：{0}。会换成 v4.0.0，旧文件先备份。", facts.RuntimeFull));
-            else if (facts.Runtime == RuntimeState.Unknown) Fact("runtimeFact", T("其他版本 · 启动前会问"), Paint.Warn, T("现在的版本：{0}", facts.RuntimeFull));
-            else if (facts.Spare) Fact("runtimeFact", T("有重复的 · 启动时清理"), Paint.Warn, T("游戏文件夹里有两份 UE4SS，多余的那份不会生效。清理时移到备份，里面的模组会移到正确的位置。"));
-            else if (facts.Runtime == RuntimeState.Newer) Fact("runtimeFact", T("比 v4.0.0 新 · 保留"), Paint.Light, T("现在的版本：{0}。它比管理器带的 v4.0.0 新，所以保留。", facts.RuntimeFull));
-            else Fact("runtimeFact", T("{0} · 已就绪", facts.RuntimeName), Paint.Light, T("现在的版本：{0}", facts.RuntimeFull));
+            ShowRuntime(found, cards.Any(c => c.On && c.NeedsUe4ss));
             int on = cards.Count(c => c.On && c.Installed), all = cards.Count(c => c.Installed);
             Get<TextBlock>("modFact").Text = !found ? T("模组") : all > 0 ? T("已启用 {0} 个，共 {1} 个", on, all) : T("还没有安装模组");
 
@@ -469,6 +505,30 @@ namespace AbyssalLauncher
             if (!Calm) Visible("plead", false);
         }
 
+        // The state of UE4SS, and a button for what can be done about it at once.
+        void ShowRuntime(bool found, bool needed)
+        {
+            string fix = null, state, tip = null;
+            if (!found) state = "—";
+            else if (facts.Runtime == RuntimeState.Missing) { state = L.Short("未安装"); fix = "安装"; tip = T("从 GitHub 下载 UE4SS v4.0.0（8.4 MB），装进游戏。下不了就用管理器自带的那份。"); }
+            else if (facts.Unhooked) { state = L.Short("已停用"); fix = "启用"; tip = T("游戏现在不会加载 UE4SS，靠它运行的模组都不起作用。"); }
+            else if (facts.Runtime == RuntimeState.Broken) { state = T("缺少文件"); fix = "修复"; tip = T("补上缺少的文件，你的设置和模组不变。"); }
+            else if (facts.Runtime == RuntimeState.Older) { state = T("旧版本"); fix = "更新"; tip = T("现在的版本：{0}。会换成 v4.0.0，旧文件先备份。", facts.RuntimeFull); }
+            else if (facts.Runtime == RuntimeState.Unknown) { state = T("其他版本"); fix = "更换…"; tip = T("现在的版本：{0}", facts.RuntimeFull); }
+            else if (facts.Spare) { state = T("有两份"); fix = "清理"; tip = T("游戏文件夹里有两份 UE4SS，多余的那份不会生效。清理时移到备份，里面的模组会移到正确的位置。"); }
+            else if (facts.Runtime == RuntimeState.Newer) { state = T("比 v4.0.0 新 · 保留"); tip = T("现在的版本：{0}。它比管理器带的 v4.0.0 新，所以保留。", facts.RuntimeFull); }
+            else { state = T("{0} · 已就绪", facts.RuntimeName); tip = T("现在的版本：{0}", facts.RuntimeFull); }
+            var asks = found && facts.Runtime == RuntimeState.Unknown;
+            if (fix != null) tip += "\n" + T(!needed && !facts.Spare ? "现在没有启用的模组需要它，可以先不管。" : asks ? "不点也行，启动游戏前会问你。" : "不点也行，启动游戏时会自动处理。");
+            Fact("runtimeFact", state, !found || !needed && (facts.Runtime == RuntimeState.Missing || facts.Unhooked) ? Paint.Muted : fix != null ? Paint.Warn : Paint.Light, tip);
+            var b = Get<Button>("runtimeFix");
+            if (fetching != null) { fix = "不等了"; tip = T("停止下载，直接用管理器自带的那份，版本一样。"); }
+            b.Content = fix == null ? null : T(fix);
+            b.ToolTip = tip;
+            b.IsEnabled = Free || fetching != null;
+            Visible("runtimeFix", fix != null);
+        }
+
         void Fact(string name, string text, Brush color, string tip) { var t = Get<TextBlock>(name); t.Text = text; t.Foreground = color; t.ToolTip = tip; }
 
         // What the next start puts in order first.
@@ -491,7 +551,7 @@ namespace AbyssalLauncher
         {
             if (engine == null) return T("先选择游戏文件夹");
             if (facts.Running) return T("退出游戏后才能更改模组");
-            if (todo.Count > 0) return T("先{0}，再进游戏", string.Join(L.English ? ", " : "，", todo));
+            if (todo.Count > 0) return T("先{0}，再进游戏", string.Join(L.Code == "ru" ? L.Semicolon : L.Comma, todo)); // in Russian every part ends in a list of its own
             return T(cards.Any(c => c.On && c.Installed) ? "模组已就绪，点一下就进游戏" : "没有启用模组，直接进游戏");
         }
 
@@ -556,7 +616,7 @@ namespace AbyssalLauncher
             Visible("detailSettings", c.Settings != null);
             Visible("detailHome", c.Home != null);
             Get<Button>("detailHome").ToolTip = c.Home;
-            Visible("detailShare", c.Installed && !c.BuiltIn);
+            Visible("detailShare", c.Installed && c.Shares);
             Visible("detailKeys", c.Rebind);
         }
 
