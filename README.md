@@ -106,7 +106,7 @@ This is a fan project and has no connection to the developers of the game.
 
 ![管理器的窗口，装了几个模组](docs/window-zh.png)
 
-装好、更新和管理[《地渊珠宝匠》](https://store.steampowered.com/app/3797790/)的模组，再启动游戏。**冬眠**和 **Lanti** 制作。
+装好、更新和管理[《地渊珠宝匠》](https://store.steampowered.com/app/3797790/)的模组，再启动游戏。 **Lanti** 制作。
 
 **[下载最新版](https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases/latest)**
 
