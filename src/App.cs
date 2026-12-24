@@ -93,7 +93,7 @@ namespace AbyssalLauncher
 
         public static void Log(string line, params object[] with)
         {
-            try { File.AppendAllText(LogFile, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss  ") + L.T(line, with) + Environment.NewLine, new UTF8Encoding(false)); }
+            try { File.AppendAllText(LogFile, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss  ") + Logs.Nameless(L.T(line, with), null) + Environment.NewLine, new UTF8Encoding(false)); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
