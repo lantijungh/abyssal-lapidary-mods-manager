@@ -90,6 +90,8 @@ namespace AbyssalLauncher
         static IEnumerable<string> Order { get { return L.Chinese ? new[] { L.Code, "zh", "", "en" } : new[] { L.Code, "en", "", "zh" }; } }
 
         public IEnumerable<KeyValuePair<string, string>> All { get { return all; } }
+        // Is there one in the language of the window? A plain one without a Chinese character counts as English.
+        public bool Here { get { string plain; return all.ContainsKey(L.Code) || all.TryGetValue("", out plain) && L.Code == (Regex.IsMatch(plain, "[\u4e00-\u9fff]") ? "zh" : "en"); } }
         // For the language of the window.
         public string Best { get { return Order.Where(all.ContainsKey).Select(o => all[o]).Concat(all.Values).FirstOrDefault() ?? ""; } }
         public Words Or(Words other) { return new Words(all.Concat(other.all).ToArray()); }
@@ -112,6 +114,8 @@ namespace AbyssalLauncher
 
         public string Title { get { return title.Best; } }
         public string About { get { return about.Best; } }
+        public bool Named { get { return title.Here; } } // the author has written it in the language of the window
+        public bool Told { get { return about.Here; } }
         public IEnumerable<string> Titles { get { return title.All.Select(t => t.Value); } }
         public string Home { get { return Regex.IsMatch(home, @"^https?://[^\s""<>]+$", RegexOptions.IgnoreCase) ? home : ""; } } // it is opened with a click, so nothing but a web page
 

@@ -74,13 +74,23 @@ namespace AbyssalLauncher
         public static string Bare(string part) { return part.Substring(part.LastIndexOf('/') + 1); }
         static bool Same(string a, string b) { return a.Equals(b, StringComparison.OrdinalIgnoreCase); }
 
+        static string NumberOf(string id) { return Regex.Match(id, @"^item_(\d+)$").Groups[1].Value; } // see Item.Folder
+        // The line in known.txt with a name for this mod, or null.
+        static string[] Listed(string id)
+        {
+            var number = NumberOf(id);
+            return Known.Of("name").FirstOrDefault(l => Known.Means(l[1], id)) ?? Known.Of("item").FirstOrDefault(l => Same(l[2], id) || l[1] == number);
+        }
+        // Does its author call it what known.txt calls it? Then it is that mod, and what the author has not written in the language of the window can come from there.
+        public static bool IsKnown(string id, Meta meta) { var known = Listed(id); return known != null && meta.Titles.Contains(known[3]); }
+
         public static string NameOf(string id, Meta meta, string title)
         {
             var was = Known.Of("was").Any(l => Same(l[1], id) && l[3] == meta.Title); // an older version, with the name that it had then
-            if (meta.Title != "" && !was) return meta.Title;
-            var number = Regex.Match(id, @"^item_(\d+)$").Groups[1].Value; // see Item.Folder
-            var known = Known.Of("name").FirstOrDefault(l => Known.Means(l[1], id)) ?? Known.Of("item").FirstOrDefault(l => Same(l[2], id) || l[1] == number);
-            if (known != null && (was || L.Code != "zh" || title == "" || title.Length > 20)) return L.T(known[3]);
+            if (meta.Title != "" && !was && (meta.Named || !IsKnown(id, meta))) return meta.Title;
+            var number = NumberOf(id);
+            var known = Listed(id);
+            if (known != null && (meta.Title != "" || L.Code != "zh" || title == "" || title.Length > 20)) return L.T(known[3]);
             return title != "" ? title : number != "" ? L.T("工坊物品 {0}", number) : KindOf(id) == Kind.Pak && !id.StartsWith("Paks/GCMC-", StringComparison.OrdinalIgnoreCase) ? Plain(id) : Bare(id);
         }
         // Of a mod that belongs to this copy.

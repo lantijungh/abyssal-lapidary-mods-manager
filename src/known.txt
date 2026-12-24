@@ -17,6 +17,7 @@
 # ready <mod> - <text>   what it writes to UE4SS.log behind [<mod>] once it runs
 # warn <mod> - <text>    shown when the player imports it for the first time; the saves are then backed up unless the player says no
 # lasting <mod>          it changes a save for good: not ticked beforehand when several mods of the Workshop are imported at once
+# after <mod> - <text>   shown when the player uninstalls it: what stays in the game without it
 # settings <mod> <file>  the player's settings in the folder of the mod, never overwritten, and put back when it is installed again. Also other files that it has written for the player
 # page <mod> <site> <address>   where players can rate it and say something about it: workshop or github. The first one is the manager itself
 # folder <mod> <text>    the folder of a mod whose package does not name it, known by a text in its script or dll
@@ -157,12 +158,15 @@ item 3859444950 AbyssalLapidaryInfinity 无损工坊
 item 3860223874 OreXray 矿物透视
 item 3860840871 - 渊光工坊
 item 3861737743 GcmcBigOre 放大矿石与宝石
+item 3862192695 Stonewhisper 石语
+item 3862210993 CommissionRewardBoost 委托报酬加成
 hand OreXray - 只导入它的脚本看不到画面，还要装它自带的程序。请打开它的文件夹，双击里面的“一键安装_OreXray.bat”
 warn StorageLab - 它把仓库扩到 6 页，存档也会变成 6 页的格式。以后想停用它，请先备份存档。
 warn AbyssalLapidaryInfinity - 它会把存档里已有的材料都补到 999,999,999，停用以后也不会变回来。想保留现在的进度，请先备份存档。
 warn ModSettingsPage - 作者注明这是半成品，请谨慎使用。
 lasting StorageLab
 lasting AbyssalLapidaryInfinity
+after CommissionRewardBoost - 已经加成过的委托，报酬不会变回去。之后新来的委托恢复正常。
 about GCMCHelper - 喷酸液不会腐蚀矿石，按 F8 开关。粉碎机一天出结果，没有破损
 about FacetTweak - 刻面机自动连切，完成评分加 50
 about StorageLab - 矿石仓储从 3 页扩到 6 页
@@ -170,6 +174,8 @@ about ModSettingsPage - 在游戏的设置里开关和调整支持它的模组
 about OreHelper - 按 R 收起工作台上的碎矿，入库时列出每颗宝石敲坏了多少
 about AbyssalLapidaryInfinity - 工具和耗材用不完，已有的材料补到 999,999,999
 about GcmcBigOre - 矿石放大 1.6 倍，宝石 5 倍，商人桌上会挤。仓库、重量和价格不变
+about Stonewhisper - 用头戴式放大镜看矿石，镜片旁会出现一句谜语，提示里面有什么
+about CommissionRewardBoost - 新来的委托报酬翻倍，倍数在 config.ini 里改
 vk 1 LEFT_MOUSE_BUTTON 鼠标左键
 vk 2 RIGHT_MOUSE_BUTTON 鼠标右键
 vk 4 MIDDLE_MOUSE_BUTTON 鼠标中键

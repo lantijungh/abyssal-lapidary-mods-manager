@@ -495,12 +495,21 @@ namespace AbyssalLauncher
             }, "");
         }
 
+        // What stays in the game without these mods. With more than one of them, the names go with it.
+        static IEnumerable<string> After(List<string> ids)
+        {
+            return ids.Where(id => Known.Said("after", id) != "").Select(id => ids.Count == 1 ? T(Known.Said("after", id)) : T("{0}：{1}", NameOf(id), T(Known.Said("after", id))));
+        }
+
         async Task Remove(string id)
         {
             if (!await LeaveStacks(id, true)) return;
             var name = NameOf(id);
             var stays = facts.Shop.Any(h => h.Old != null && h.Old.Id == id);
-            if (await Ask(T("卸载{0}？", name), T("文件会移到备份文件夹，存档不受影响。") + (stays ? "\n" + T("你还在创意工坊订阅着它。以后想用，点“工坊订阅”就能再装。") : ""), "卸载", "取消") != 0) return;
+            var q = new Question { Title = T("卸载{0}？", name), Text = { T("文件会移到备份文件夹，存档不受影响。") }, Buttons = new[] { "卸载", "取消" } };
+            q.Text.AddRange(After(new List<string> { id }));
+            if (stays) q.Text.Add(T("你还在创意工坊订阅着它。以后想用，点“工坊订阅”就能再装。"));
+            if (await Ask(q) != 0) return;
             var eng = engine;
             await Work("正在卸载…", () => { var m = eng.Find(id); if (m != null) eng.Remove(m); return Done(T("已卸载{0}", name), T("原文件在备份里")); }, "");
         }
@@ -509,10 +518,11 @@ namespace AbyssalLauncher
         async Task RemoveAll()
         {
             if (cards.Any(c => c.Id == Engine.Stacks) && !await LeaveStacks(Engine.Stacks, true)) return;
-            var all = cards.Where(c => c.Installed).Select(c => c.Name).ToList();
+            var all = cards.Where(c => c.Installed).Select(c => c.Id).ToList();
             var q = new Question { Title = T("全部卸载？"), Buttons = new[] { "卸载", "取消" } };
-            if (all.Count > 0) q.Text.Add(T("将卸载{0}。", L.List(all)));
+            if (all.Count > 0) q.Text.Add(T("将卸载{0}。", L.List(all.Select(NameOf))));
             q.Text.Add(T("文件会移到备份文件夹，存档不受影响。"));
+            q.Text.AddRange(After(all));
             if (facts.Runtime != RuntimeState.Missing) q.Ticks.Add(new Tick { Text = T("同时移除 UE4SS，让游戏回到没装模组的样子"), On = true });
             if (await Ask(q) != 0) return;
             var eng = engine;
@@ -855,15 +865,17 @@ namespace AbyssalLauncher
             var eng = engine;
             var m = await Task.Run(() => eng.Find(id));
             if (m == null) return;
-            var fields = new[] { new Field { Label = T("名称"), Value = m.Name }, new Field { Label = T("版本"), Value = eng.VersionOf(m) }, new Field { Label = T("作者"), Value = Author(m.Id, m.Meta) },
-                new Field { Label = T("介绍"), Value = About(m.Id, m.Meta), Tall = true }, new Field { Label = T("主页（可以不填）"), Value = m.Meta.Home } };
+            // What goes back into the author's file: the author's own words where there are any, not what the window shows in their place.
+            string called = Engine.IsKnown(m.Id, m.Meta) ? m.Meta.Title : m.Name, about = m.Meta.About != "" ? m.Meta.About : About(m.Id, m.Meta);
+            var fields = new[] { new Field { Label = T("名称"), Value = called }, new Field { Label = T("版本"), Value = eng.VersionOf(m) }, new Field { Label = T("作者"), Value = Author(m.Id, m.Meta) },
+                new Field { Label = T("介绍"), Value = about, Tall = true }, new Field { Label = T("主页（可以不填）"), Value = m.Meta.Home } };
             var q = new Question { Title = T("打包分享{0}", m.Name), Buttons = new[] { "打包…", "取消" }, Form = fields.ToList(), Ticks = { new Tick { Text = T("连管理器和 UE4SS 一起打包：玩家解压后打开管理器就能装好"), On = true } } };
             q.Text.Add(T("会打包它现在的文件，包括你改过的设置。请只分享自己做的，或者作者允许转发的模组。"));
             var common = eng.CommonFiles(m);
             if (common.Count > 0) q.Text.Add(T("{0} 也会打包，但同一个文件夹里还有别的模组，它不一定属于这个模组。", L.List(common)));
             if (await Ask(q) != 0) return;
             var said = fields.Select(f => (f.Value ?? "").Trim()).ToList();
-            if (said[0] == "") said[0] = m.Name;
+            if (said[0] == "") said[0] = called;
             var meta = m.Meta.With(said[0], said[1], said[2], said[3], said[4]);
             var name = Regex.Replace(said[0] + (meta.Version == "" ? "" : " v" + meta.Version), "[\\\\/:*?\"<>|]", "");
             var path = savePath((q.Ticked(0) ? T("{0} 安装包", name) : name) + ".zip");

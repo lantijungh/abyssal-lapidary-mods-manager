@@ -61,6 +61,7 @@ namespace AbyssalLauncher
             q.Text.Add(T(one != null ? "它已经不在你的创意工坊订阅里了，可能是你取消了订阅，也可能是作者删掉了它。它还装在游戏里。" : "它们已经不在你的创意工坊订阅里了，可能是你取消了订阅，也可能是作者删掉了它们。它们还装在游戏里。"));
             if (one != null && its(one) != "") q.Text.Add(T("{0} 需要它，卸载以后可能无法运行。", its(one)));
             q.Text.Add(T("卸载时，文件和你的设置会移到备份文件夹，存档不受影响。"));
+            q.Text.AddRange(After(gone.Select(m => m.Id).ToList()));
             q.Text.Add(T(one != null ? "选了留着，以后就不再问。" : "没有勾选的会留着，以后不再问。"));
             if (one == null) q.Ticks.AddRange(gone.Select(m => new Tick { Text = its(m) == "" ? m.Name : T("{0}（{1} 需要它）", m.Name, its(m)), On = !stay.Contains(m.Id) }));
             var answer = await Ask(q);

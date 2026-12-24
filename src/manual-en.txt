@@ -284,6 +284,9 @@ Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. CHANGES
 
+v2.6.1   The manager knows Stonewhisper and Commission Reward Boost and describes them in your language.
+         When you uninstall Commission Reward Boost, you are told first that commissions with a raised reward keep it.
+         The line that says when a mod will be updated is shorter, so that more of the description fits behind it.
 v2.6.0   There is a button beside the state of UE4SS at the top of the window. One click downloads UE4SS from GitHub
          (8.4 MB) and installs it, even before you have any mods. If the download fails, or if you click "Skip", the copy
          that came with the manager is used. The button also adds missing files, updates an old version, clears a second

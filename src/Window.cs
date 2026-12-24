@@ -410,7 +410,12 @@ namespace AbyssalLauncher
         static string Numbered(string version) { return version == "" ? "" : "v" + version; }
         static void Set(Card c, string state, Brush color) { c.State = state; c.Color = color; }
 
-        static string About(string id, Meta meta) { var known = Known.Said("about", id); return meta.About != "" || known == "" ? meta.About : T(known); }
+        // The author's own words, or ours where these are missing in the language of the window.
+        static string About(string id, Meta meta)
+        {
+            var known = Known.Said("about", id);
+            return known != "" && (meta.About == "" || !meta.Told && Engine.IsKnown(id, meta)) ? T(known) : meta.About;
+        }
         static string Author(string id, Meta meta) { return meta.Author != "" ? meta.Author : Known.Said("author", id); }
 
         // What a mod is made of: Lua + C++, pak and so on.

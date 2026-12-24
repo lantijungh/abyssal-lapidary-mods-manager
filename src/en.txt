@@ -636,10 +636,10 @@ Not installed
 Disabled
 
 可以更新到 v{0}，启动时会更新
-v{0} is ready, updated at the next start
+Updates to v{0} at next start
 
 有新版本，启动时会更新
-A newer version is ready, updated at the next start
+Updates at next start
 
 文件不全，启动时会修复
 Incomplete, repaired at the next start
@@ -1545,6 +1545,12 @@ Refresh the visitor's goods, if on
 矿石放大 1.6 倍，宝石 5 倍，商人桌上会挤。仓库、重量和价格不变
 Ores 1.6x, gems 5x, so the merchant's table gets crowded. Storage, weight and price stay the same
 
+用头戴式放大镜看矿石，镜片旁会出现一句谜语，提示里面有什么
+Look at an ore through the head loupe, and a riddle beside the lens hints at what is inside
+
+新来的委托报酬翻倍，倍数在 config.ini 里改
+New commissions pay twice as much. The multiplier is in config.ini
+
 6 页矿石仓储
 Six Pages of Ore Storage
 
@@ -1566,6 +1572,12 @@ Lapidary Assist
 放大矿石与宝石
 Bigger Ores and Gems
 
+石语
+Stonewhisper
+
+委托报酬加成
+Commission Reward Boost
+
 要用它自带的安装程序来装。先退出游戏，再打开它的文件夹，双击“{0}”，点“安装 / 修复”。装好以后，就能在这里开关和卸载
 It has an installer of its own. Quit the game, open its folder, double-click “{0}” and click “安装 / 修复” (install / repair). After that, you can switch and uninstall it here
 
@@ -1580,6 +1592,9 @@ Its script alone shows nothing, its own program is needed as well. Open its fold
 
 它把仓库扩到 6 页，存档也会变成 6 页的格式。以后想停用它，请先备份存档。
 It gives the storage six pages and writes the saves in a format for six pages. Back up your saves before you switch it off again.
+
+已经加成过的委托，报酬不会变回去。之后新来的委托恢复正常。
+Commissions with a raised reward keep it. New ones pay the usual reward again.
 
 工坊订阅
 Workshop
