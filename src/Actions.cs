@@ -100,6 +100,24 @@ namespace AbyssalLauncher
             var path = engine.PathOf(c.Id, c.Mod.Note);
             if (Directory.Exists(path)) Open(path); else ShowFile(path);
         }
+        void OwnLog() { if (!File.Exists(App.LogFile)) App.Log("日志开始"); Edit(App.LogFile); }
+        // What UE4SS and the mods wrote during the last runs of the game, and what the manager has done.
+        async void ChooseLog()
+        {
+            try
+            {
+                var eng = engine;
+                var runs = await Task.Run(() => { if (eng != null) Logs.Keep(eng); return Logs.Kept(); });
+                if (runs.Count == 0) { OwnLog(); return; }
+                var m = NewMenu(Get<Button>("log"), PlacementMode.Top);
+                foreach (var f in runs) { var run = f; Item(m, T("模组日志 · {0}", Logs.Start(f).ToString("yyyy-MM-dd HH:mm")), true, () => Edit(run)); }
+                Item(m, T("打开日志文件夹"), true, () => madeFile(runs[0]));
+                Line(m);
+                Item(m, T("管理器自己的日志"), true, OwnLog);
+                m.IsOpen = true;
+            }
+            catch (Exception e) { Fail("操作没有完成", e); }
+        }
 
         // ---- starting the game ----
 
@@ -130,6 +148,7 @@ namespace AbyssalLauncher
             {
                 var done = eng.Apply(wanted, swap, false);
                 if (update) done.AddRange(eng.UpdateItems());
+                if (start) Logs.Keep(eng); // UE4SS begins a new one
                 return done;
             }, "模组都已就绪，没有需要改动的文件。") || !start) return;
             started = DateTime.UtcNow; sawGame = false; starting = true;
@@ -199,18 +218,27 @@ namespace AbyssalLauncher
             TakeHanded();
             if (engine == null) return;
             var running = Game.IsRunning(engine.Root);
-            if (starting) Watch(running);
+            if (starting)
+            {
+                await Watch(running);
+                if (busy) return;
+                if (running && !starting) await Refresh(); // the log tells the check something new
+            }
             if (running == facts.Running) { Plead(); return; }
             await Refresh();
             if (running || starting) return;
+            var eng = engine;
+            await Task.Run(() => Logs.Keep(eng)); // the next start may come from Steam
             if (hunt != null && !hunt.Over && asking == null) { Say(T("游戏已退出，问题还在吗？"), Paint.Gold); Panel(true); }
             else if (hunt == null && facts.Findings != null && facts.Findings.Any(f => f.Crash != null && f.Serious)) Say(T("游戏刚才闪退了。点“检查”看看可能的原因。"), Paint.Warn);
             else Say(T("游戏已退出，可以更改模组了。"));
         }
 
-        // Follows the start until the mods report that they run.
-        void Watch(bool running)
+        bool following; // the log is being read
+        // Follows the start until the mods run, or until it is clear which of them do not.
+        async Task Watch(bool running)
         {
+            if (following) return;
             var waited = (DateTime.UtcNow - started).TotalSeconds;
             sawGame |= running;
             if (!sawGame)
@@ -219,19 +247,30 @@ namespace AbyssalLauncher
                 return;
             }
             if (!running) { Ended(T("游戏已退出，没有等到模组的加载记录。"), Paint.Warn); return; }
-            var want = engine.Reporting();
-            var ready = engine.ReadyMods(started);
-            var missing = want.Except(ready).Select(NameOf).ToList();
-            if (missing.Count == 0)
+            var eng = engine;
+            var on = facts.Cards.Where(c => c.On && c.Installed).Select(c => c.Mod).ToList();
+            Launch now;
+            following = true;
+            try { now = await Task.Run(() => Trouble.Started(eng, on, started)); }
+            finally { following = false; }
+            if (!starting || replaced || eng != engine) return;
+            var late = now.Late.Intersect(eng.Reporting()).Select(NameOf).ToList(); // only of these is it certain that they would have told
+            if (now.Dead) Ended(T("游戏已启动，但是 UE4SS 没有启动成功，模组都不会起作用。点“检查”看看怎么办。"), Paint.Warn);
+            else if (now.Late.Count > 0 && waited <= 240) Say(T("游戏已启动，正在等模组加载…"), Paint.Good);
+            else if (now.Failed.Count > 0)
             {
-                Ended(want.Count == 0 ? T("游戏已启动。祝玩得开心！") : T("游戏已启动，{0}已加载。祝玩得开心！", L.List(want.Select(NameOf))), Paint.Good);
+                var failed = Few(now.Failed.Select(NameOf).Concat(late).ToList());
+                Ended(now.Fine.Count == 0 ? T("游戏已启动，{0} 没有加载成功。点“检查”看看原因。", failed) : T("游戏已启动，{0} 个模组已加载，{1} 没有加载成功。点“检查”看看原因。", now.Fine.Count, failed), Paint.Warn);
+            }
+            else if (late.Count > 0) Ended(T("游戏在运行，但没有看到这些模组的加载记录：{0}。点“查看日志”可以打开模组日志。", L.List(late)), Paint.Warn);
+            else
+            {
+                Ended(now.Fine.Count == 0 ? T("游戏已启动。祝玩得开心！") : now.Fine.Count > 3 ? T("游戏已启动，{0} 个模组已加载。祝玩得开心！", now.Fine.Count) : T("游戏已启动，{0}已加载。祝玩得开心！", L.List(now.Fine.Select(NameOf))), Paint.Good);
                 if (!autoPlay) return;
                 var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
                 t.Tick += (s, e) => { t.Stop(); Window.Close(); };
                 t.Start();
             }
-            else if (waited > 240) Ended(T("游戏在运行，但没有看到这些模组的加载记录：{0}。可以查看 ue4ss\\UE4SS.log。", L.List(missing)), Paint.Warn);
-            else Say(T("游戏已启动，正在等模组加载…"), Paint.Good);
         }
         void Ended(string text, Brush color) { starting = false; App.Log(text); Say(text, color); Moving(busy); }
 
@@ -349,7 +388,7 @@ namespace AbyssalLauncher
             var eng = engine;
             var m = f.Mods.Count == 0 ? null : await Task.Run(() => eng.Find(f.Mods[0]));
             var text = new[] { m == null ? null : (m.Name + " " + Numbered(eng.VersionOf(m))).TrimEnd(), T("游戏：{0}", facts.GameVersion == "" ? "?" : "v" + facts.GameVersion), T("UE4SS：{0}", facts.RuntimeFull), f.Title, f.Said }.Where(l => l != null);
-            try { copyText(string.Join("\r\n", text)); copied = f.Title; } catch (ExternalException) { Say(T("没有复制成功，再点一次"), Paint.Warn); }
+            try { copyText(Logs.Nameless(string.Join("\r\n", text), eng.Root)); copied = f.Title; } catch (ExternalException) { Say(T("没有复制成功，再点一次"), Paint.Warn); }
         }
 
         // ---- finding the mod behind a problem, see Trouble.cs ----
@@ -448,17 +487,22 @@ namespace AbyssalLauncher
             Add(r, T("恢复原样"), () => EndHunt(null));
             return r;
         }
+        ContextMenu NewMenu(UIElement at, PlacementMode where) { return new ContextMenu { Style = (Style)Window.FindResource("Menu"), PlacementTarget = at, Placement = where }; }
+        MenuItem Item(ContextMenu m, string text, bool can, Action action)
+        {
+            var i = new MenuItem { Header = text, IsEnabled = can, Style = (Style)Window.FindResource("MenuItem") };
+            i.Click += (s, e) => { try { action(); } catch (Exception x) { Fail("操作没有完成", x); } };
+            m.Items.Add(i);
+            return i;
+        }
+        void Line(ContextMenu m) { m.Items.Add(new Separator { Style = (Style)Window.FindResource("MenuLine") }); }
+
         // at: the button under which the menu opens; null for the mouse
         void Menu(Card c, UIElement at)
         {
-            var m = new ContextMenu { Style = (Style)Window.FindResource("Menu"), PlacementTarget = at ?? list, Placement = at == null ? PlacementMode.MousePoint : PlacementMode.Left };
-            Action<string, bool, Action> add = (text, can, action) =>
-            {
-                var i = new MenuItem { Header = T(text), IsEnabled = can, Style = (Style)Window.FindResource("MenuItem") };
-                i.Click += (s, e) => { try { action(); } catch (Exception x) { Fail("操作没有完成", x); } };
-                m.Items.Add(i);
-            };
-            Action line = () => m.Items.Add(new Separator { Style = (Style)Window.FindResource("MenuLine") });
+            var m = NewMenu(at ?? list, at == null ? PlacementMode.MousePoint : PlacementMode.Left);
+            Action<string, bool, Action> add = (text, can, action) => Item(m, T(text), can, action);
+            Action line = () => Line(m);
             if (c.Installed)
             {
                 add("打开文件夹", true, () => OpenFolder(c));

@@ -39,7 +39,7 @@ namespace AbyssalLauncher
 
         string Full(string rel) { return Path.GetFullPath(Path.Combine(Win64, rel.Replace('/', '\\'))); }
         bool Has(string rel) { return File.Exists(Full(rel)); }
-        static FileStream Shared(string path) { return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); }
+        public static FileStream Shared(string path) { return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); }
         static byte[] Bytes(string path) { using (var f = Shared(path)) using (var ms = new MemoryStream()) { f.CopyTo(ms); return ms.ToArray(); } }
 
         // What was found out about files, until one of them changes.
@@ -524,7 +524,7 @@ namespace AbyssalLauncher
         // Which of them have done so, in a log written after the given time.
         public List<string> ReadyMods(DateTime sinceUtc)
         {
-            var log = Full("ue4ss/UE4SS.log");
+            var log = LogFile;
             if (!File.Exists(log) || File.GetLastWriteTimeUtc(log) < sinceUtc) return new List<string>();
             string text;
             try { text = Encoding.UTF8.GetString(Bytes(log)); }

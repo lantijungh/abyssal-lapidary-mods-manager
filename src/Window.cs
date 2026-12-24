@@ -113,7 +113,7 @@ namespace AbyssalLauncher
             Click("manual", () => Edit(App.WriteManual()));
             Click("saves", () => Do(BackUpSaves, false));
             Click("backups", () => { Directory.CreateDirectory(App.BackupDir); Open(App.BackupDir); });
-            Click("log", () => { if (!File.Exists(App.LogFile)) App.Log("日志开始"); Edit(App.LogFile); });
+            Click("log", ChooseLog);
             Click("feedback", () => Pages(true));
             Click("pagesClose", () => Pages(false));
             Click("sayOnSteam", () => openPage(Comments(PageOf("Manager", "workshop"))));
@@ -250,14 +250,12 @@ namespace AbyssalLauncher
         void ChooseLanguage()
         {
             if (busy || asking != null) return;
-            var m = new ContextMenu { Style = (Style)Window.FindResource("Menu"), PlacementTarget = Get<Button>("language"), Placement = PlacementMode.Bottom };
+            var m = NewMenu(Get<Button>("language"), PlacementMode.Bottom);
             for (int n = 0; n < L.Codes.Length; n++)
             {
                 var code = L.Codes[n];
-                var i = new MenuItem { Header = L.Names[n], Style = (Style)Window.FindResource("MenuItem") };
+                var i = Item(m, L.Names[n], true, () => { if (code != L.Code) SwitchLanguage(code); });
                 if (code == L.Code) i.Foreground = Paint.Gold;
-                i.Click += (s, e) => { try { if (code != L.Code) SwitchLanguage(code); } catch (Exception x) { Fail("操作没有完成", x); } };
-                m.Items.Add(i);
             }
             choosing = true;
             m.Closed += (s, e) => Window.Dispatcher.BeginInvoke(new Action(() => choosing = false), DispatcherPriority.Background); // the click on a language comes after this

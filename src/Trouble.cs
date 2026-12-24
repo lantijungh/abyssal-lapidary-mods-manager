@@ -183,10 +183,11 @@ namespace AbyssalLauncher
 
     partial class Engine
     {
+        public string LogFile { get { return Full("ue4ss/UE4SS.log"); } }
         // null when UE4SS has never run
         public RunLog LastLog()
         {
-            var f = new FileInfo(Full("ue4ss/UE4SS.log"));
+            var f = new FileInfo(LogFile);
             if (!f.Exists || f.Length == 0) return null;
             return Once("log", new[] { f }, () => { using (var r = new StreamReader(Shared(f.FullName), Encoding.UTF8)) return RunLog.Read(r); });
         }
@@ -219,9 +220,37 @@ namespace AbyssalLauncher
         }
     }
 
+    // How the mods get on while the game starts, by their ids.
+    class Launch
+    {
+        public bool Dead;              // UE4SS itself did not start
+        public readonly List<string> Fine = new List<string>(), Failed = new List<string>(), Late = new List<string>(); // Late: the log does not tell yet
+    }
+
     // What the last run of the game tells about the mods.
     static class Trouble
     {
+        // What the log of UE4SS tells about the mods that are on, once the game was started at the given time. UE4SS has been through all of its mods when its event loop starts.
+        public static Launch Started(Engine e, List<Mod> on, DateTime sinceUtc)
+        {
+            var now = new Launch();
+            RunLog log = null;
+            try { if (File.Exists(e.LogFile) && File.GetLastWriteTimeUtc(e.LogFile) >= sinceUtc) using (var r = new StreamReader(Engine.Shared(e.LogFile), Encoding.UTF8)) log = RunLog.Read(r); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            now.Dead = log != null && log.Fatal != null;
+            List<string> tell = e.Reporting(), told = log == null ? new List<string>() : e.ReadyMods(sinceUtc);
+            foreach (var m in on)
+            {
+                bool its = Engine.KindOf(m.Id) == Kind.Ue4ss && e.CanStart(m.Id), all = log != null && log.Began;
+                if (log != null && log.Faults.Any(f => f.Load && Owner(e, f, on) == m) || its && all && !Named(log, m)) now.Failed.Add(m.Id);
+                else if (its) (told.Contains(m.Id) || all && !tell.Contains(m.Id) ? now.Fine : now.Late).Add(m.Id);
+            }
+            return now;
+        }
+        // UE4SS names each mod that it finds.
+        static bool Named(RunLog log, Mod m) { return log.Seen.Contains(Engine.Stem(m.Id)) || log.Seen.Contains(m.Id); }
+
         // every: all mods, also those that are off. running: the game runs, so its log is not finished
         public static List<Finding> LastRun(Engine e, List<Mod> every, bool running)
         {
@@ -242,9 +271,8 @@ namespace AbyssalLauncher
                     if (worst.Load) f1.Notes[g.Key.Id] = L.T("上次没有加载成功");
                     found.Add(f1);
                 }
-                // UE4SS names each mod that it finds
                 if (log.Began && log.Fatal == null)
-                    foreach (var m in on.Where(m => Engine.KindOf(m.Id) == Kind.Ue4ss && e.CanStart(m.Id) && !log.Seen.Contains(Engine.Stem(m.Id)) && !log.Seen.Contains(m.Id) && !log.Faults.Any(f => Owner(e, f, on) == m) && !e.ChangedSince(m, log.From)))
+                    foreach (var m in on.Where(m => Engine.KindOf(m.Id) == Kind.Ue4ss && e.CanStart(m.Id) && !Named(log, m) && !log.Faults.Any(f => Owner(e, f, on) == m) && !e.ChangedSince(m, log.From)))
                         found.Add(new Finding { Title = L.T("上次启动时没有加载 {0}", Check.Name(m)), Text = L.T("UE4SS 的日志里没有它的名字。先停用再启用一次，还不行就重新导入。"), Mods = { m.Id }, Again = m.Id, Notes = { { m.Id, L.T("上次没有加载") } } });
             }
             if (!running) Crashed(e, every, log, found);
