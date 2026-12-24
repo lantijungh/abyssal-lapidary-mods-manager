@@ -28,6 +28,18 @@ Ore Marks
 给矿石贴标签，放进仓库也认得，名字可以自己改
 Label your ore with the keys 1 to 4 or a right click
 
+首饰上锁
+Jewellery Lock
+
+给想留着的首饰和宝石上锁，免得误卖误交
+Locks the jewellery and gems you want to keep
+
+留声机
+Gramophone
+
+店里放什么音乐自己挑，也能接自己的音乐软件
+Choose the music in your shop, or play your own
+
 整理动画
 Auto-Sort Animation
 
@@ -133,6 +145,12 @@ Switch the bonus score for a finished gem on or off
 
 显示或隐藏刻面估价
 Show or hide Facet Planner
+
+给鼠标指着的首饰上锁、解锁
+Lock or unlock what you point at
+
+打开留声机，挑音乐
+Open the gramophone and pick music
 
 图鉴，点宝石双锤图标设置综合模组
 Settings of the All-in-One Mod
@@ -741,8 +759,20 @@ The game closed before the mods reported that they run.
 游戏已启动，{0}已加载。祝玩得开心！
 The game is running with {0}. Have fun!
 
-游戏在运行，但没有看到这些模组的加载记录：{0}。可以查看 ue4ss\UE4SS.log。
-The game is running, but these mods have not reported that they run: {0}. See ue4ss\UE4SS.log.
+游戏已启动，{0} 个模组已加载。祝玩得开心！
+The game is running with {0} mods. Have fun!
+
+游戏已启动，{0} 没有加载成功。点“检查”看看原因。
+The game is running, but {0} did not load. Click the check to see why.
+
+游戏已启动，{0} 个模组已加载，{1} 没有加载成功。点“检查”看看原因。
+The game is running. Mods loaded: {0}. Not loaded: {1}. Click the check to see why.
+
+游戏已启动，但是 UE4SS 没有启动成功，模组都不会起作用。点“检查”看看怎么办。
+The game is running, but UE4SS did not start, so none of the mods work. Click the check to see what to do.
+
+游戏在运行，但没有看到这些模组的加载记录：{0}。点“查看日志”可以打开模组日志。
+The game is running, but these mods have not reported that they run: {0}. “Log” opens the mod log.
 
 游戏已启动，正在等模组加载…
 The game has started. Waiting for the mods to load…
@@ -1434,6 +1464,18 @@ replaces the same files as {0}
 
 日志开始
 Log started
+
+模组日志 · {0}
+Mod log · {0}
+
+打开日志文件夹
+Open log folder
+
+管理器自己的日志
+Log of the manager
+
+模组日志没有保存成功：{0}
+The mod log could not be saved: {0}
 
 备份到 {0}
 Backup in {0}

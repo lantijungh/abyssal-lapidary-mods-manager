@@ -161,6 +161,9 @@ instead of registering them with UE4SS. So there can be a problem even when it s
 A crash record does not always tell which mod it was. The log and the crash records are only read on your computer.
 "Copy for the author" copies the versions and the error message and nothing else.
 
+To read what UE4SS and the mods wrote themselves, or to send it to the author of a mod, click "Log" at the bottom of
+the window. The manager keeps the logs of the last five runs, without your user name.
+
 If you do not know which mod causes a problem, use "Not sure which mod it is? Find it step by step" in the same place:
 
   1. The manager disables some of the mods. Click "Start the game", do what you did when the problem came up, and exit
@@ -226,7 +229,8 @@ them on the Workshop. Your settings stay.
   disabled pak and asi files get .off at the end of their name. Do not delete these unless you no longer want the mod.
 - The manager does not overwrite files of the game itself. If a file of another program is in the way, it asks first,
   or leaves that file alone and tells you.
-- The log is  %LOCALAPPDATA%\AbyssalLapidaryLauncher\launcher.log
+- The log of the manager is  %LOCALAPPDATA%\AbyssalLapidaryLauncher\launcher.log
+  The mod logs of the last five runs are in the folder "logs" beside it.
 - Ore Torch and Auction Rival Forecast find a part of theirs by a small text file. Like their own installers, the
   manager writes it into  %LOCALAPPDATA%\GCMC\Saved  and removes it when you uninstall the mod.
 - The manager reads the folder in which Steam keeps the Workshop items of this game and never changes anything there.
@@ -260,7 +264,8 @@ A mod from the Workshop is      Wait until Steam has downloaded it, then go back
 not in the list                 listed. The manager cannot find any if the game is not in a Steam library.
 A file cannot be written        Make sure the game is closed and that you may write to the game folder.
 The game does not start         See whether Steam is updating the game or asking something.
-The mods do not report          Open GCMC\Binaries\Win64\ue4ss\UE4SS.log and look for the names of their folders.
+The mods do not report          Click "Log" at the bottom of the window, open the newest mod log and look for the names
+                                of their folders.
 An imported mod has no effect   See whether the line at the top names a problem, then read the notes of its author. It
                                 may only work with one version of the game.
 The game crashes or acts up     Click the check at the top for possible reasons, or use the step-by-step search. See 6.
@@ -284,6 +289,13 @@ Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. CHANGES
 
+v2.7.0   "Log" opens the mod logs of the last five runs, for you or for the author of a mod. Your user name is taken out.
+         Once the game runs, the manager tells how many mods have loaded and which ones have not, or that UE4SS itself
+         did not start.
+         You can change the keys of Jewellery Lock and Gramophone here, too.
+         The window is quicker when you have many mods.
+         Fixed: the manager could fail to open while Steam or an antivirus program was using a file. On a full disk its
+         window could refuse to close, and your choices could get lost.
 v2.6.1   The manager knows Stonewhisper and Commission Reward Boost and describes them in your language.
          When you uninstall Commission Reward Boost, you are told first that commissions with a raised reward keep it.
          The line that says when a mod will be updated is shorter, so that more of the description fits behind it.

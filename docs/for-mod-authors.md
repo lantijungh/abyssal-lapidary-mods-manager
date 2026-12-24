@@ -144,6 +144,8 @@ The manager reads the files without running them and finds:
 
 After the game has run, the manager reads `UE4SS.log` and shows errors from your scripts and dlls under the name of your mod. **Copy for the author** gives the player a text with the versions and the message to send to you. Lines that you print yourself are not taken for errors. What you catch with `pcall` does not show up.
 
+If that is not enough, ask for the log: **Log** in the window opens the mod logs of the last five runs. The Windows user name of the player is taken out.
+
 ## Adding what the manager knows
 
 If you cannot add a `mod.json`, please open an issue, or add a line to [src/known.txt](../src/known.txt):
@@ -314,6 +316,8 @@ BaseMod 的模组本来就有这个文件，管理器直接读取。写成 `name
 ## 模组出错的时候
 
 游戏运行过以后，管理器会读 `UE4SS.log`，把你的脚本和 dll 报的错显示在你的模组名下。玩家点「**复制给作者**」，就能把版本和报错的内容发给你。你自己打印的内容不会当作报错，用 `pcall` 接住的错误也不会出现。
+
+还想看得更细，就请玩家点「**查看日志**」，把最新的模组日志发给你。管理器留着最近五次的，里面没有玩家的 Windows 用户名。
 
 ## 让管理器认识你的模组
 

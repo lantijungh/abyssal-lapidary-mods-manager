@@ -39,6 +39,8 @@ page SortAnimation workshop https://steamcommunity.com/sharedfiles/filedetails/?
 page SortAnimation github https://github.com/lantijungh/abyssal-lapidary-mods
 page OreMarks workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615
 page OreMarks github https://github.com/lantijungh/abyssal-lapidary-mods
+page JewelryLock workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3862526695
+page JewelryLock github https://github.com/lantijungh/abyssal-lapidary-mods
 get Ultimate-ASI-Loader https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest
 name StorageArranger - 更好的整理
 was StorageArranger - 智能整理
@@ -58,6 +60,14 @@ name OreMarks - 矿石标记
 about OreMarks - 给矿石贴标签，放进仓库也认得，名字可以自己改
 author OreMarks - Lanti
 ready OreMarks - ready
+name JewelryLock - 首饰上锁
+about JewelryLock - 给想留着的首饰和宝石上锁，免得误卖误交
+author JewelryLock - Lanti
+ready JewelryLock - ready
+name Gramophone - 留声机
+about Gramophone - 店里放什么音乐自己挑，也能接自己的音乐软件
+author Gramophone - Lanti
+ready Gramophone - ready
 name DailyAuction - 综合模组
 about DailyAuction - 每日拍卖、无限耐久和消耗品、矿石与遗物设置、原创剧情
 author DailyAuction - 冬眠
@@ -117,8 +127,12 @@ same files/AbyssalQoLMod plugins/AbyssalQoL
 same files/AbyssalLatheMod plugins/AbyssalLathe
 use StorageArranger F7 整理仓库，再按一次换升降序
 use FacetPlanner F8 显示或隐藏刻面估价
+use JewelryLock X 给鼠标指着的首饰上锁、解锁
+use Gramophone M 打开留声机，挑音乐
 rebind StorageArranger options.txt key_sort
 rebind FacetPlanner options.txt key_prices
+rebind JewelryLock options.txt key_lock
+rebind Gramophone options.txt key_music
 keyrow OreMarks options.txt Scripts/texts.lua marks
 use Paks/~mods/LapidaryAssist/ F8 接待台刷新，先在设置里打开
 key Paks/~mods/LapidaryAssist/ F8
@@ -147,6 +161,7 @@ item 3860996286 StorageArranger 更好的整理
 item 3860996316 FacetPlanner 刻面估价
 item 3861979150 SortAnimation 整理动画
 item 3862146615 OreMarks 矿石标记
+item 3862526695 JewelryLock 首饰上锁
 item 3856570885 GCMCHelper 酸液不伤矿
 about WorkshopLoader - 工坊 Mod 框架，直接运行创意工坊里的模组
 item 3856670940 WorkshopLoader WorkshopLoader

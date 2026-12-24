@@ -18,3 +18,8 @@ body:
     attributes:
       label: Version info · 版本信息
       description: In the manager click "Feedback", then "Copy version info", and paste it here. · 在管理器里点「反馈和评价」，再点「复制版本信息」，贴在这里。
+  - type: textarea
+    id: log
+    attributes:
+      label: Mod log · 模组日志
+      description: Only if a mod does not load or reports errors. In the manager click "Log", then "Open log folder", and drop the newest file here. · 模组没有加载成功或者报错时才需要。在管理器里点「查看日志」，再点「打开日志文件夹」，把最新的那个文件拖进来。

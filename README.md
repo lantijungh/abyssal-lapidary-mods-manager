@@ -12,6 +12,7 @@ Installs, updates and manages mods for [Abyssal Lapidary](https://store.steampow
 - **Mods from the Steam Workshop take one click.** When you subscribe to a mod, Steam only downloads it. The manager lists what you have subscribed to, tells you what the mods do, imports them all at once and updates them before the game starts when there is a new version. After you unsubscribe, it asks whether to uninstall the mod as well. Mods that change your save for good are only imported if you tick them yourself. It gets along with WorkshopLoader, and no mod runs twice.
 - **What a mod needs is taken care of.** UE4SS 4.0.0 is installed when a mod needs it. To have it right away, click **Install**: the manager downloads it from GitHub (8.4 MB), and if that fails, it uses the copy that came with it. Older versions of it are updated and a second copy is cleared away. If a mod needs anything else, such as BaseMod or a loader for asi plugins, the manager looks for it in your Downloads folder, on the desktop and in the Workshop folder, and offers to install it too.
 - **It finds out what is wrong.** After a crash or an error the manager reads the log of UE4SS and the crash record of the game. It tells you in plain words which mod may be the cause and has buttons to repair it.
+- **It tells you whether the mods have loaded.** Once the game runs, it says how many mods have loaded and which ones have not. **Log** opens the mod logs of the last five runs, to read or to send to an author. Your Windows user name is taken out.
 - **Step-by-step search.** If nobody knows which mod causes a problem, the manager switches some of them off at a time and you tell it whether the problem is still there. Ten mods take four tries at most, and everything can be put back as it was.
 - **Switch, update and uninstall** every mod on its own, or switch all of them off with one click.
 - **Conflicts.** See which mods use the same key, replace the same files, are installed twice or do not go together.
@@ -22,7 +23,7 @@ Installs, updates and manages mods for [Abyssal Lapidary](https://store.steampow
 - **Five languages.** English, Russian, Korean, Simplified and Traditional Chinese. The window uses the language of the game, and the button at the top right changes it.
 - **For authors:** pack your mod together with the manager and UE4SS. Players unpack it, open the manager and are done. See [for mod authors](docs/for-mod-authors.md).
 
-It is a manager and nothing else: no mods are inside. If you are looking for mods to begin with, have a look at [Much better smart auto-sort, Facet Planner and Auto-Sort Animation](https://github.com/lantijungh/abyssal-lapidary-mods) by Lanti, and at Ore Marks ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615), [GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)).
+It is a manager and nothing else: no mods are inside. If you are looking for mods to begin with, have a look at [Much better smart auto-sort, Facet Planner and Auto-Sort Animation](https://github.com/lantijungh/abyssal-lapidary-mods) by Lanti, at Ore Marks ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615), [GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)) and at Jewellery Lock, a beta ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862526695), [GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)).
 
 Mods by other authors who agreed to a link here:
 
@@ -67,7 +68,7 @@ In the `GCMC` folder of the game:
 
 Outside of it:
 
-- `%LOCALAPPDATA%\AbyssalLapidaryLauncher`: backups, copies of your saves, the log, your choices, and notes on the mods you have added.
+- `%LOCALAPPDATA%\AbyssalLapidaryLauncher`: backups, copies of your saves, its own log, the mod logs of the last five runs, your choices, and notes on the mods you have added.
 - `%LOCALAPPDATA%\GCMC\Saved`: for two mods, Ore Torch and Auction Rival Forecast, a small text file that tells them where a part of theirs is. Their own installers write the same files.
 - A shortcut on your desktop if you create one.
 
@@ -121,6 +122,7 @@ This is a fan project and has no connection to the developers of the game.
 - **创意工坊的模组一键导入。** 点了订阅，Steam 只会把模组下载下来。管理器会列出你订阅的模组，写明它们是做什么的，一次全部导入，作者更新以后，启动游戏时自动更新。取消订阅以后，它会问要不要把那个模组也从游戏里卸载。会永久改动存档的模组，要你自己勾选才会导入。和 WorkshopLoader 也能一起用，同一个模组不会运行两次。
 - **前置自动补齐。** 有模组需要 UE4SS v4.0.0 时会自动装好。想先装上，就点「安装」，管理器会从 GitHub 下载（8.4 MB），下不了就用自带的那份。旧版的 UE4SS 自动更新，重复的那份自动清理。模组还需要别的前置时，例如 BaseMod 或者 asi 加载器，管理器会在下载文件夹、桌面和创意工坊文件夹里找，找到就问你要不要一起装上。
 - **帮你排错。** 游戏闪退或者模组报错以后，管理器会读 UE4SS 的日志和游戏的闪退记录，用大白话告诉你可能是哪个模组的问题，旁边就有修复的按钮。
+- **告诉你模组加载了没有。** 游戏启动以后，会说几个已加载、哪个没有加载成功。点「**查看日志**」可以打开最近五次的模组日志，自己看或者发给作者都行，里面没有你的 Windows 用户名。
 - **逐步排查。** 不知道是哪个模组的问题时，管理器每次只开一部分模组，你告诉它问题还在不在。十个模组最多试四次，最后可以恢复原样。
 - **每个模组单独开关、更新和卸载**，也可以一次全部停用。
 - **检查冲突**，看看哪些模组用了同一个按键、替换了同样的文件、装了两份，或者不能一起用。
@@ -131,7 +133,7 @@ This is a fan project and has no connection to the developers of the game.
 - **五种语言：** 简体中文、繁体中文、英语、俄语和韩语。窗口跟随游戏的语言，也可以点右上角的按钮换。
 - **给模组作者：** 可以把你的模组和管理器、UE4SS 一起打包，玩家解压后打开就能装。见[给模组作者](docs/for-mod-authors.md#给模组作者)。
 
-这里只有管理器，不带任何模组。想先找几个模组用，可以看看 Lanti 的[更好的整理、刻面估价和整理动画](https://github.com/lantijungh/abyssal-lapidary-mods)，还有矿石标记（[创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615)、[GitHub 下载页](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)）。
+这里只有管理器，不带任何模组。想先找几个模组用，可以看看 Lanti 的[更好的整理、刻面估价和整理动画](https://github.com/lantijungh/abyssal-lapidary-mods)，还有矿石标记（[创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615)、[GitHub 下载页](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)）和首饰上锁（测试版，[创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3862526695)、[GitHub 下载页](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)）。
 
 下面是别的作者做的，作者同意放在这里：
 
@@ -176,7 +178,7 @@ This is a fan project and has no connection to the developers of the game.
 
 别的地方：
 
-- `%LOCALAPPDATA%\AbyssalLapidaryLauncher`：备份、存档的副本、日志、你的选择，以及你导入的模组的资料。
+- `%LOCALAPPDATA%\AbyssalLapidaryLauncher`：备份、存档的副本、管理器自己的日志、最近五次的模组日志、你的选择，以及你导入的模组的资料。
 - `%LOCALAPPDATA%\GCMC\Saved`：「手电照到什么矿」和「拍卖对手预测」这两个模组，要靠这里的一个小文本文件找到自己的一部分。它们自己的安装程序写的也是同样的文件。
 - 你创建快捷方式时，桌面上会多一个快捷方式。
 
