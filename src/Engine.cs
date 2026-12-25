@@ -24,9 +24,10 @@ namespace AbyssalLauncher
         static readonly string[] AlsoGood = { "5b50eff7680de1e33487d0a8dd2f0c7f4b42d4ee2da3946b52c6c2233a93de5e", "ee1d0722c8f9be01a56ac6cb9d87f11b2ce7f404971ff1b4685144b4ace3df94" };
         // Where a second UE4SS may lie that is not used: the old layout beside the game exe, or one unpacked into itself.
         static readonly string[] Spare = { "", "ue4ss/ue4ss/" };
-        // What UE4SS itself puts under Mods.
+        // What UE4SS itself puts under Mods, and at the end what the manager does, see Mend.
+        const string Fix = "ManagerWorkshopFix";
         public static readonly string[] BuiltIn = { "shared", "ActorDumperMod", "BPML_GenericFunctions", "BPModLoaderMod", "CheatManagerEnablerMod", "ConsoleCommandsMod", "ConsoleEnablerMod",
-            "EventViewerMod", "jsbLuaProfilerMod", "Keybinds", "KismetDebuggerMod", "LineTraceMod", "SplitScreenMod" };
+            "EventViewerMod", "jsbLuaProfilerMod", "Keybinds", "KismetDebuggerMod", "LineTraceMod", "SplitScreenMod", Fix };
         public static bool IsBuiltIn(string name) { return BuiltIn.Contains(name, StringComparer.OrdinalIgnoreCase); }
         static readonly Lazy<Pe> Ours = new Lazy<Pe>(() => Pe.Read(Payload.Files[Dll]));
 
@@ -475,6 +476,26 @@ namespace AbyssalLauncher
             return done;
         }
 
+        // Below the Workshop designs at the Jewellery Bench the game complains about every mod that the player has subscribed to, and with a dozen of them no room is left for the designs.
+        // workshop.lua, the same file as in our own mods, makes one line of that. It is the only thing that the manager itself puts into the game, and not one of the player's mods:
+        // it does not stand among them, and its switch is on the page with the subscriptions.
+        static readonly Lazy<KeyValuePair<string, byte[]>[]> fix = new Lazy<KeyValuePair<string, byte[]>[]>(() => new[]
+        {
+            new KeyValuePair<string, byte[]>(ModsRel + Fix + "/Scripts/workshop.lua", Inside("workshop.lua")),
+            new KeyValuePair<string, byte[]>(ModsRel + Fix + "/Scripts/main.lua", Inside("workshop-main.lua")),
+            new KeyValuePair<string, byte[]>(Flag(Fix), FlagText) // the last one, so that UE4SS never starts half of it
+        });
+        static byte[] Inside(string name) { using (var s = App.Resource(name)) using (var ms = new MemoryStream()) { s.CopyTo(ms); return ms.ToArray(); } }
+        public void Mend(bool on)
+        {
+            if (on) { if (Has(Dll)) foreach (var f in fix.Value) if (!Holds(f.Key, f.Value)) Write(f.Key, f.Value); } // by itself it is no reason to install UE4SS
+            else if (Directory.Exists(FolderOf(Fix)))
+            {
+                ours.UnionWith(fix.Value.Where(f => Holds(f.Key, f.Value)).Select(f => Full(f.Key))); // nobody needs a backup of it
+                Remove(Fix);
+            }
+        }
+
         // The files go to the backup folder; nothing is deleted for good.
         public void Remove(string id)
         {
@@ -495,6 +516,7 @@ namespace AbyssalLauncher
         {
             foreach (var id in Payload.Mods) { App.Want(id, false); Remove(id); }
             if (alsoOthers) foreach (var m in Mods()) Remove(m);
+            if (alsoOthers || alsoRuntime) Mend(false);
             if (!alsoRuntime) return;
             var others = OtherMods().Count > 0; // they need their lists when UE4SS comes back
             foreach (var f in RuntimeFiles().Concat(new[] { "UE4SS.dll", "ue4ss/UE4SS.log", Loader + Off }).ToList())

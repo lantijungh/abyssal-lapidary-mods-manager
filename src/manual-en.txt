@@ -5,7 +5,7 @@ by {AUTHOR}
 Installs, updates and manages mods for Abyssal Lapidary and starts the game.
 Drop a downloaded mod on the window to install it. Mods that you have subscribed to on the Steam Workshop take one click.
 The manager puts the files in the right place and takes care of the UE4SS version, missing requirements and conflicts.
-UE4SS v4.0.0, which most mods need, comes with it. No mods come with the manager itself.
+UE4SS v4.0.0, which most mods need, comes with it. No mods come with the manager itself, only one small fix. See 3.
 If a mod reports errors or the game crashes, the manager also helps you to find out which mod it is.
 
 1. GETTING STARTED
@@ -85,12 +85,16 @@ the rest:
   already.
 - When an author updates a mod, Steam downloads the new version by itself. The next time you click "Play", the manager
   updates the mod first and then starts the game. Your settings stay. This only happens to mods that you have imported
-  from the Workshop and that are enabled. If you would rather do it yourself, untick the box below the list and click
-  "Update" when you want to.
+  from the Workshop and that are enabled. If you would rather do it yourself, untick the first box below the list
+  and click "Update" when you want to.
 - If you no longer want a mod, just unsubscribe on the Workshop. That alone does not take it out of the game, so the next
   time you open the manager, it asks whether to uninstall the mod. If you keep it, you are not asked again. This also lets
   you keep a mod that its author has removed from the Workshop. Uninstalling moves your settings to the backup.
 - The game loads jewellery designs by itself. They need no import and are not in the list.
+- With many subscribed mods, the game's messages about them hide the designs under Steam Workshop at the Jewellery Bench.
+  Once you have started the game with the manager, the messages take one line and you can pick a design again. This is a
+  small script that the manager puts into the game. It changes neither the gameplay nor your saves, and it needs UE4SS.
+  If you do not want it, untick it under "Workshop".
 - Lapidary Assist (渊光工坊) needs its own installer, so the manager cannot import it. Quit the game, click "Open folder"
   beside it in the list "Workshop", double-click 渊光工坊.exe and click "安装 / 修复" (install / repair). After that, you
   can switch and uninstall it in the manager. When it gets an update, install it like this once more. The list tells you.
@@ -233,6 +237,9 @@ them on the Workshop. Your settings stay.
   The mod logs of the last five runs are in the folder "logs" beside it.
 - Ore Torch and Auction Rival Forecast find a part of theirs by a small text file. Like their own installers, the
   manager writes it into  %LOCALAPPDATA%\GCMC\Saved  and removes it when you uninstall the mod.
+- The small fix for the Workshop designs is in the game folder, in  GCMC\Binaries\Win64\ue4ss\Mods\ManagerWorkshopFix
+  If you do not want it, untick it under "Workshop". If you only delete the folder, it comes back the next time you
+  start the game with the manager.
 - The manager reads the folder in which Steam keeps the Workshop items of this game and never changes anything there.
 - The manager goes online only to download UE4SS from GitHub when you click for it, and it sends nothing. The buttons in
   "Feedback", the website of a mod and the buttons for its Workshop page, the Workshop or a rating open your browser or
@@ -262,6 +269,8 @@ UE4SS is missing                Click "Download": the manager gets UE4SS from Gi
                                 the folder you get.
 A mod from the Workshop is      Wait until Steam has downloaded it, then go back to the manager. Jewellery designs are not
 not in the list                 listed. The manager cannot find any if the game is not in a Steam library.
+Messages hide the Workshop      Install UE4SS, then start the game with the manager once. See 3.
+designs
 A file cannot be written        Make sure the game is closed and that you may write to the game folder.
 The game does not start         See whether Steam is updating the game or asking something.
 The mods do not report          Click "Log" at the bottom of the window, open the newest mod log and look for the names
@@ -289,6 +298,9 @@ Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. CHANGES
 
+v2.8.0   However many mods you have subscribed to, and whoever made them, the game's messages about them no longer hide
+         the designs under Steam Workshop at the Jewellery Bench. Just start the game with the manager once.
+         If you do not want this, untick it under "Workshop".
 v2.7.0   "Log" opens the mod logs of the last five runs, for you or for the author of a mod. Your user name is taken out.
          Once the game runs, the manager tells how many mods have loaded and which ones have not, or that UE4SS itself
          did not start.

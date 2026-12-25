@@ -752,6 +752,7 @@
             <Button x:Name="shopAll" DockPanel.Dock="Right" Style="{StaticResource Main}" Padding="20,0" Margin="12,0"/>
             <Button x:Name="shopWeb" Style="{StaticResource Btn}" Content="打开创意工坊" Padding="16,0" ToolTip="在 Steam 里打开"/>
           </DockPanel>
+          <CheckBox x:Name="shopFix" DockPanel.Dock="Bottom" Style="{StaticResource Tick}" FontSize="12.5" HorizontalAlignment="Left" Margin="0,8,0,0" ToolTip="订阅的模组一多，游戏给它们的提示会占满那一页，饰品就选不了。管理器启动游戏时会放一个小脚本进去，把提示收成一行，不改玩法，也不碰存档"/>
           <CheckBox x:Name="shopAuto" DockPanel.Dock="Bottom" Style="{StaticResource Tick}" Content="有新版本时，启动游戏前自动更新" FontSize="12.5" HorizontalAlignment="Left"/>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,14,-16,12"><ItemsControl x:Name="shopRows" ItemTemplate="{StaticResource Subscribed}" Margin="0,0,16,0" Focusable="False"/></ScrollViewer>
         </DockPanel>

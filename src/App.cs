@@ -164,7 +164,7 @@ namespace AbyssalLauncher
         // Should a mod that belongs to this copy be installed at the next start? Every copy of the manager writes down what the player has uninstalled,
         // so that no other copy brings it back.
         public static bool Wanted(string id) { return Chosen(id) != "0"; }
-        public static void Want(string id, bool on) { if (!new[] { "Crash", "Hunt", "Language", "Maximized", "Offered", "Paused", "Rate", "SavesFirst", "Shop", "ShopShortcut", "ShopUpdate", "Window" }.Contains(id, StringComparer.OrdinalIgnoreCase)) Choose(id, on ? "1" : "0"); }
+        public static void Want(string id, bool on) { if (!new[] { "Crash", "Hunt", "Language", "Maximized", "Offered", "Paused", "Rate", "SavesFirst", "Shop", "ShopFix", "ShopShortcut", "ShopUpdate", "Window" }.Contains(id, StringComparer.OrdinalIgnoreCase)) Choose(id, on ? "1" : "0"); }
         // A one-click version that the player has not opened yet.
         public static bool IsNew { get { return Payload.Mods.Count > 0 && !Stamps().Contains(Stamp(BuiltInDir)); } }
         // Whoever opens a new one-click version wants these mods, even after uninstalling them some time ago. installed: is one of them still there?

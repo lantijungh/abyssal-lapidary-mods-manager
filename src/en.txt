@@ -1477,6 +1477,9 @@ Log of the manager
 模组日志没有保存成功：{0}
 The mod log could not be saved: {0}
 
+修复创意工坊饰品的脚本没有放好：{0}
+The script that keeps the Workshop designs in view could not be put into the game: {0}
+
 备份到 {0}
 Backup in {0}
 
@@ -1655,6 +1658,15 @@ Opens in Steam
 
 有新版本时，启动游戏前自动更新
 Update them by itself before the game starts
+
+不让模组的提示挡住首饰工作台里的工坊饰品
+Keep mod messages from hiding Workshop designs at the Jewellery Bench
+
+{0}（要先装 UE4SS）
+{0} (needs UE4SS)
+
+订阅的模组一多，游戏给它们的提示会占满那一页，饰品就选不了。管理器启动游戏时会放一个小脚本进去，把提示收成一行，不改玩法，也不碰存档
+With many subscribed mods, the game's messages about them fill that page and you cannot pick a design. When the manager starts the game, it puts in a small script that makes one line of them. Gameplay and saves stay as they are
 
 Steam 已经下载好的模组。首饰图纸由游戏自己读取，不在这里列出。
 The mods that Steam has downloaded. Jewellery designs are not listed here, the game reads them itself.

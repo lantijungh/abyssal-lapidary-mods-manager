@@ -22,6 +22,14 @@ namespace AbyssalLauncher
         static List<string> Asked { get { return (App.Chosen("Shop") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).ToList(); } }
         static void HaveAsked(IEnumerable<string> ids) { App.Choose("Shop", string.Join(",", Asked.Union(ids))); }
         static bool UpdatesItself { get { return App.Chosen("ShopUpdate") != "0"; } }
+        static bool ShowsDesigns { get { return App.Chosen("ShopFix") != "0"; } }
+        // Puts the fix for the list of Workshop designs into the game, or takes it out, see Mend. It must not keep the game from starting.
+        static void ShowDesigns(Engine e)
+        {
+            try { e.Mend(ShowsDesigns); }
+            catch (IOException x) { App.Log("修复创意工坊饰品的脚本没有放好：{0}", x.Message); }
+            catch (UnauthorizedAccessException x) { App.Log("修复创意工坊饰品的脚本没有放好：{0}", x.Message); }
+        }
         // Will the next start replace the installed mod by this one?
         static bool ComesItself(Held h) { return h.State == Fresh.Update && UpdatesItself && h.Old.Note != null && h.Old.Note.Item == h.Item.Id; }
         static bool IsReady(Held h) { return h.Mod != null && (h.State == Fresh.New || h.State == Fresh.Update); }
@@ -118,6 +126,9 @@ namespace AbyssalLauncher
             Get<Button>("shopAll").IsEnabled = Free;
             Get<Button>("shopAll").Content = ready.All(h => h.State == Fresh.Update) ? T("全部更新（{0} 个）", ready.Count) : T("全部导入（{0} 个）", ready.Count);
             Get<CheckBox>("shopAuto").IsChecked = UpdatesItself;
+            var view = T("不让模组的提示挡住首饰工作台里的工坊饰品");
+            Get<CheckBox>("shopFix").Content = facts.Runtime == RuntimeState.Missing ? T("{0}（要先装 UE4SS）", view) : view;
+            Get<CheckBox>("shopFix").IsChecked = ShowsDesigns;
             Visible("shopAuto", !none);
             Get<ItemsControl>("shopRows").ItemsSource = facts.Shop.Where(h => !h.Fine).OrderBy(h => h.State == Fresh.Update ? 0 : h.Mod == null ? 3 : h.State == Fresh.New ? 1 : 2).Select(RowOf).Concat(facts.Dropped.Select(RowOf)).Concat(Here()).ToList();
         }

@@ -93,6 +93,7 @@ namespace AbyssalLauncher
             Click("shopAll", () => { var all = facts.Shop.Where(h => h.Mod != null && h.State != Fresh.Current).ToList(); Do(() => ImportShop(all)); });
             Click("shopWeb", () => openPage(ShopPage));
             Click("shopAuto", () => { App.Choose("ShopUpdate", Get<CheckBox>("shopAuto").IsChecked == true ? "1" : "0"); Do(() => Task.FromResult(0), false); });
+            Click("shopFix", () => { var on = Get<CheckBox>("shopFix").IsChecked == true; var eng = engine; Do(() => { App.Choose("ShopFix", on ? "1" : "0"); return Task.Run(() => eng.Mend(on)); }); });
             Click("usual", () => Do(() => { var eng = engine; return Reorder(() => eng.UsualOrder()); }));
             Click("pause", () => Do(() => cards.Any(c => c.On) ? Pause() : Resume()));
             Click("check", () => Panel(true));

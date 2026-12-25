@@ -21,6 +21,7 @@ ue4ss/Mods/YourMod/Scripts/main.lua
 - Everything under [The package](#the-package) works too, also a zip inside the item.
 - When you update the item, the manager compares the `version` in the `mod.json`. Without one it goes by the date of the item. Mods that were imported from the Workshop are updated before the game starts, unless the player has switched that off.
 - WorkshopLoader starts scripts from the Workshop folder, and the manager puts them into the game folder. Do not write either path into your script. Find the folder of your mod with `debug.getinfo(1, "S").source`.
+- The game takes every item for a jewellery design. At the Jewellery Bench it complains about each mod, and with many of them this hides the designs of the player. The manager makes one line of it, so there is nothing you have to do.
 
 ## A download with everything in it
 
@@ -194,6 +195,7 @@ ue4ss/Mods/你的模组/Scripts/main.lua
 - [压缩包](#压缩包)一节里的写法都可以用，物品里放一个 zip 也行。
 - 你更新物品以后，管理器会比较 `mod.json` 里的 `version`，没有写就看物品的日期。从创意工坊导入的模组会在启动游戏前自动更新，除非玩家关掉了这个功能。
 - WorkshopLoader 从创意工坊的文件夹里运行脚本，管理器把脚本放进游戏文件夹。所以不要在脚本里写死路径，用 `debug.getinfo(1, "S").source` 找到模组自己的文件夹。
+- 游戏会把模组也当成首饰图纸，在首饰工作台里提示缺少文件，订阅的模组多了，玩家的饰品就被挡住。管理器会把这些提示收成一行，你不用做什么。
 
 ## 什么都带齐的下载
 

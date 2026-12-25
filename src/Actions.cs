@@ -148,7 +148,7 @@ namespace AbyssalLauncher
             {
                 var done = eng.Apply(wanted, swap, false);
                 if (update) done.AddRange(eng.UpdateItems());
-                if (start) Logs.Keep(eng); // UE4SS begins a new one
+                if (start) { ShowDesigns(eng); Logs.Keep(eng); } // UE4SS begins a new log
                 return done;
             }, "模组都已就绪，没有需要改动的文件。") || !start) return;
             started = DateTime.UtcNow; sawGame = false; starting = true;
