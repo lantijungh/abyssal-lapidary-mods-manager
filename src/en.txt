@@ -1726,7 +1726,7 @@ Workshop page
 New version on the Workshop
 
 已停用 · 创意工坊有新版本
-Disabled · new version on the Workshop
+Disabled · new Workshop version
 
 从创意工坊导入
 Imported from the Workshop
