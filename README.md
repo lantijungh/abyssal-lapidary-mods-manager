@@ -28,6 +28,7 @@ It is a manager and nothing else: no mods are inside. If you are looking for mod
 Mods by other authors who agreed to a link here:
 
 - [AllGemsStack](https://github.com/Milk3ton/Abyssal-Lapidary-AllGemsStack) by Milk3ton: lets the effects of several gems stack.
+- [CounterTools](https://github.com/illusoryRealist/AbyssalLapidary-CounterTools) by illusoryRealist: less clicking when you test, polish and chisel, and jewellery sets that switch by themselves.
 
 Mods run code on your computer. Only import them from sources you trust.
 
@@ -138,6 +139,7 @@ This is a fan project and has no connection to the developers of the game.
 下面是别的作者做的，作者同意放在这里：
 
 - [AllGemsStack](https://github.com/Milk3ton/Abyssal-Lapidary-AllGemsStack)，Milk3ton 做的：多颗宝石的效果可以叠加。
+- [CounterTools](https://github.com/illusoryRealist/AbyssalLapidary-CounterTools)，illusoryRealist 做的：检测、抛光、凿矿少点很多下，饰品套装会自动换。
 
 模组能在你的电脑上运行代码，请只导入信任的来源。
 
