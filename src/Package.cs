@@ -50,7 +50,7 @@ namespace AbyssalLauncher
         }
     }
 
-    // What the player adds: an archive, a folder, or an installer that can be read like an archive, with mods somewhere in it. Nothing in it is ever run.
+    // What the player adds: an archive, a folder, or an installer that can be read like an archive, with mods somewhere in it. Reading it runs nothing; for the programs in it see Installers.cs.
     class Package
     {
         public List<NewMod> Mods = new List<NewMod>();
@@ -61,8 +61,11 @@ namespace AbyssalLauncher
         public bool HasUe4ss;
         public readonly List<string> Left = new List<string>(), Wrong = new List<string>(), Shut = new List<string>(); // files with code in them that have no place; what is wrong with a mod.json; archives inside that cannot be opened
         public string Why = Nothing; // there is nothing to install; {0}: the name of the file
-        const string Nothing = "{0} 里没有认得出的模组。管理器能装 UE4SS、BaseMod、pak、asi 和 dll 模组", NoInstaller = "{0} 是安装程序或单独的工具，读不出里面的模组。管理器不会运行它。请找压缩包版本，或者自己运行它，它装进游戏的模组管理器会认出来",
-            OwnInstaller = "{0} 要用它自带的安装程序来装。管理器不会运行它，请打开它的文件夹自己运行，它装进游戏的模组管理器会认出来",
+        readonly List<string> way = new List<string>();            // the file or folder, and the archives in it that are being read
+        readonly List<Installer> programs = new List<Installer>(); // what a player could run of it
+        public List<Installer> Programs { get { return Installer.Likely(programs); } }
+        const string Nothing = "{0} 里没有认得出的模组。管理器能装 UE4SS、BaseMod、pak、asi 和 dll 模组", NoInstaller = "{0} 是安装程序或单独的工具，读不出里面的模组。把它单独拖进窗口，就能运行它",
+            OwnInstaller = "{0} 要用它自带的安装程序来装。把它单独拖进窗口，就能运行它的安装程序", Itself = "{0} 是这个管理器，不用导入",
             Locked = "{0} 有密码。请先用密码解压，再把解压出来的文件夹拖进来", Broken = "{0} 可能没有下载完整。请重新下载，或者先自己解压，再把文件夹拖进来", Strange = "{0} 解压不了。请先用 7-Zip 之类的软件解压，再把文件夹拖进来";
         Item item; // when the package is an item of the Workshop
 
@@ -77,14 +80,18 @@ namespace AbyssalLauncher
         {
             path = path.TrimEnd('\\');
             var name = Path.GetFileNameWithoutExtension(path);
+            var bare = Regex.IsMatch(path, @"\.(pak|utoc|ucas|sig|asi)$", I) && File.Exists(path); // one file of a mod: the others lie beside it
+            if (!bare) way.Add(Path.GetFullPath(path));
             if (Workshop.IsAll(path)) foreach (var dir in Directory.GetDirectories(path).Where(d => Workshop.Of(d) != null)) Add(new Package(dir)); // each of them is a package of its own
             else if ((item = Workshop.Of(path)) != null) TakeItem();
             else if (Directory.Exists(path)) Take(Files(path), Path.GetFileName(path), 2, true);
-            else if (Regex.IsMatch(path, @"\.(pak|utoc|ucas|sig|asi)$", I)) // one file of a mod: the others lie beside it
+            else if (bare)
                 Take(new DirectoryInfo(Path.GetDirectoryName(Path.GetFullPath(path))).GetFiles(name + ".*").Select(f => new Entry { Name = f.Name, Size = f.Length, Data = () => File.ReadAllBytes(f.FullName) }).ToList(), name, 0, false);
             else if (Regex.IsMatch(path, @"\.(zip|7z|rar|tar|tgz|gz|xz|exe)$", I)) using (var f = File.OpenRead(path)) Open(f, name, 2);
-            else if (Regex.IsMatch(path, @"\.(msi|cmd|bat|ps1|vbs)$", I)) Why = NoInstaller;
+            else if (Installer.Is(path)) Why = NoInstaller;
             else Why = "{0} 不是压缩包，也不是文件夹。如果它是模组里的一个文件，请把装着它的整个文件夹拖进来";
+            if (Mods.Count == 0 && Why != Itself && Installer.Is(path) && File.Exists(path)) programs.Add(new Installer { Way = way.ToArray() });
+            else if (Mods.Count == 0 && (Why == Nothing || Why == NoInstaller) && Programs.Count > 0) Why = Programs.Any(p => p.Sure) ? OwnInstaller : NoInstaller;
         }
 
         // An item can be packed for WorkshopLoader, which also runs a main.lua that lies in no Scripts folder. UE4SS does not, so it gets one, with what lies beside it.
@@ -94,9 +101,20 @@ namespace AbyssalLauncher
             starts = Workshop.Starts(item.Dir);
             foreach (var lone in starts.Where(s => s.Lone)) IntoScripts(files.Where(f => !starts.Any(o => o.At.Length > lone.At.Length && In(f, o.At))), lone.At);
             Take(files, item.Folder, 2, false);
-            if (Mods.Count == 0 && files.Any(f => Regex.IsMatch(f.Name, @"\.(exe|msi|bat|cmd|ps1)$", I))) Why = OwnInstaller;
+            var own = Known.Of("own").FirstOrDefault(l => l[2] == item.Id);
+            if (own != null) foreach (var p in programs) p.Named = p.Name.StartsWith(own[3], StringComparison.OrdinalIgnoreCase);
+            else if (Mods.Count == 0) foreach (var f in files.Where(f => !f.Name.Contains("/") && f.Size < Large && f.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && new Installer { Way = new[] { f.Name } }.Sure).ToList()) Carried(f);
         }
-        const string BesideScripts = @"^(mods|enabled|paks)\.txt$|^mod\.json$|^[^/]*(read[-_ ]?me|licen[sc]e|preview|说明)[^/]*$|\.(pak|utoc|ucas|sig|asi|dll|exe|bat|cmd|ps1|zip|7z|rar|png|jpe?g|gif|webp|gcmdesign)$";
+        // An installer that carries its mod as a zip, which can be read without running it.
+        void Carried(Entry exe)
+        {
+            way.Add(exe.Name);
+            try { foreach (var zip in Zips(exe.Data())) Unzip(new MemoryStream(zip), Path.GetFileNameWithoutExtension(exe.Name), 0); }
+            catch (InvalidDataException e) { App.Log("{0} 打不开：{1}", exe.Name, e.Message); }
+            finally { way.RemoveAt(way.Count - 1); }
+        }
+        const long Large = 300000000;
+        const string BesideScripts = @"^(mods|enabled|paks)\.txt$|^mod\.json$|^[^/]*(read[-_ ]?me|licen[sc]e|preview|说明)[^/]*$|\.(pak|utoc|ucas|sig|asi|dll|exe|msi|bat|cmd|ps1|zip|7z|rar|png|jpe?g|gif|webp|gcmdesign)$";
         List<Workshop.Start> starts = new List<Workshop.Start>();
         static void IntoScripts(IEnumerable<Entry> files, string at)
         {
@@ -160,7 +178,7 @@ namespace AbyssalLauncher
                 {
                     s.Position = 0;
                     var carried = Share.Carried(s);
-                    if (carried == null) Why = "{0} 是这个管理器，不用导入"; else if (!Unzip(new MemoryStream(carried), name, more)) Why = Broken;
+                    if (carried == null) Why = Itself; else if (!Unzip(new MemoryStream(carried), name, more)) Why = Broken;
                     return;
                 }
                 var before = Mods.Count;
@@ -226,30 +244,66 @@ namespace AbyssalLauncher
             }
         }
 
-        // It gets plain names, as it does not take every path.
         bool Untar(Stream s, string name, int more)
         {
-            var tar = Path.Combine(Environment.SystemDirectory, "tar.exe");
-            if (!File.Exists(tar)) return false;
             var dir = App.NewFolder(Path.Combine(App.DataDir, "unpack"));
-            var to = Path.Combine(dir, "out");
-            Directory.CreateDirectory(to);
+            Directory.CreateDirectory(dir);
             try
             {
-                using (var f = File.Create(Path.Combine(dir, "in"))) s.CopyTo(f);
-                using (var p = Process.Start(new ProcessStartInfo(tar, "-xf in -C out") { WorkingDirectory = dir, UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardError = true }))
-                {
-                    p.StandardInput.Close(); // or it waits for a password there
-                    var said = p.StandardError.ReadToEnd();
-                    p.WaitForExit();
-                    if (Regex.IsMatch(said, "passphrase|encrypt(ed|ion)", I)) { Why = Locked; return true; }
-                    if (p.ExitCode != 0) return false;
-                }
-                if (HasLinks(to)) return false; // they could lead out of this folder
-                Take(Files(to), name, more, false);
-                return true;
+                string to;
+                var wrong = Extract(s, dir, out to);
+                if (wrong == null) Take(Files(to), name, more, false);
+                else if (wrong == Locked) Why = Locked;
+                return wrong != Strange;
             }
             finally { Clear(new DirectoryInfo(dir)); }
+        }
+        // Lets tar unpack it into this folder. Returns what is wrong with it, or null. It gets plain names, as it does not take every path.
+        static string Extract(Stream s, string dir, out string to)
+        {
+            to = Path.Combine(dir, "out");
+            var tar = Path.Combine(Environment.SystemDirectory, "tar.exe");
+            if (!File.Exists(tar)) return Strange;
+            Directory.CreateDirectory(to);
+            using (var f = File.Create(Path.Combine(dir, "in"))) s.CopyTo(f);
+            using (var p = Process.Start(new ProcessStartInfo(tar, "-xf in -C out") { WorkingDirectory = dir, UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardError = true }))
+            {
+                p.StandardInput.Close(); // or it waits for a password there
+                var said = p.StandardError.ReadToEnd();
+                p.WaitForExit();
+                if (Regex.IsMatch(said, "passphrase|encrypt(ed|ion)", I)) return Locked;
+                if (p.ExitCode != 0) return Strange;
+            }
+            return HasLinks(to) ? Strange : null; // they could lead out of this folder
+        }
+        // Unpacks an archive with everything in it, as a player would do it by hand. Returns what is wrong with it, or null. to: the folder with the files
+        public static string Unpack(string file, string dir, out string to)
+        {
+            using (var s = File.OpenRead(file))
+            {
+                var head = new byte[4];
+                var n = s.Read(head, 0, 4);
+                s.Position = 0;
+                bool locked = false, rare = true;
+                if (n == 4 && Encoding.ASCII.GetString(head) == "PK\x3\x4") Look(s, out locked, out rare);
+                to = Path.Combine(dir, "out");
+                if (locked) return Locked;
+                if (rare) return Extract(s, dir, out to);
+                Directory.CreateDirectory(to);
+                try
+                {
+                    using (var zip = OpenZip(s))
+                        foreach (var f in Files(zip))
+                        {
+                            var at = Path.Combine(to, Safe(f.Name).Replace('/', '\\'));
+                            Directory.CreateDirectory(Path.GetDirectoryName(at));
+                            File.WriteAllBytes(at, f.Data());
+                        }
+                    return null;
+                }
+                catch (Damaged) { return Broken; }
+                catch (InvalidDataException) { return Strange; } // a name that leads out of the folder
+            }
         }
         public static bool HasLinks(string dir) { return new DirectoryInfo(dir).GetFileSystemInfos().Any(f => (f.Attributes & FileAttributes.ReparsePoint) != 0 || f is DirectoryInfo && HasLinks(f.FullName)); }
         // Deletes a folder with everything in it, but nothing that a link leads to.
@@ -269,19 +323,22 @@ namespace AbyssalLauncher
             // the UE4SS that lies beside a copy of this manager is not part of the mods it brings
             foreach (var own in files.Select(f => Regex.Match(f.Name, @"^(.*/)?UE4SS/(?=ue4ss/UE4SS\.dll$)", I)).Where(m => m.Success && files.Any(f => f.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && Above(f.Name) == m.Groups[1].Value)).Select(m => m.Value).ToList())
                 files.RemoveAll(f => In(f, own));
+            if (way.Count > 0 && !way.Any(Installer.Is)) programs.AddRange(files.Where(f => Installer.Is(f.Name)).Select(f => new Installer { Way = way.Concat(new[] { f.Name }).ToArray(), Item = item }));
             Sort(files, name);
             if (more > 0 && (all || Mods.Count == before))
             {
-                var inner = files.Where(f => !f.Used && f.Size < 300000000 && Regex.IsMatch(f.Name, item == null ? @"\.(zip|7z|rar|exe)$" : @"\.(zip|7z|rar)$", I)).Take(80).ToList(); // the program in an item is its own installer
+                var inner = files.Where(f => !f.Used && f.Size < Large && Regex.IsMatch(f.Name, item == null ? @"\.(zip|7z|rar|exe)$" : @"\.(zip|7z|rar)$", I)).Take(80).ToList(); // the program in an item is its own installer
                 var shut = Shut.Count;
                 foreach (var f in inner)
                 {
                     var had = Mods.Count;
                     Why = Nothing;
+                    way.Add(f.Name);
                     try { Open(new MemoryStream(f.Data()), Path.GetFileNameWithoutExtension(f.Name), more - 1); }
                     catch (Damaged) { throw; } // the archive around it
                     catch (InvalidDataException e) { App.Log("{0} 打不开：{1}", f.Name, e.Message); }
                     catch (IOException e) { App.Log("{0} 打不开：{1}", f.Name, e.Message); }
+                    finally { way.RemoveAt(way.Count - 1); }
                     if (Mods.Count == had && (Why == Locked || Why == Broken || Why == Strange)) { Shut.Add(Last(f.Name)); App.Log(Why, f.Name); }
                 }
                 if (inner.Count > 1 && Shut.Count - shut < inner.Count) Why = Nothing; // what is wrong with one of them says little about the whole
@@ -459,6 +516,8 @@ namespace AbyssalLauncher
                 if (meta.Wrong != null) Wrong.Add("mod.json " + meta.Wrong);
                 m.Meta = m.Meta.Or(meta);
             }
+            m.Parts[0].Files.TryGetValue(Meta.StudioFile, out own);
+            m.Meta = m.Meta.Or(Meta.Studio(own));
             if (alone && m.Meta.Title == "") m.Title = Title(source);
             var form = Known.Of("form").FirstOrDefault(l => App.Same(l[1], m.Id) && App.Same(l[2], source));
             if (form != null) m.Title = L.T(form[3]);

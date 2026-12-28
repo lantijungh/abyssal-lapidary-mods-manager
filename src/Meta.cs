@@ -136,6 +136,22 @@ namespace AbyssalLauncher
             Requires = Many(all, "requires", "dependencies"); Conflicts = Many(all, "conflicts"); Keys = Many(all, "keys"); Settings = Many(all, "settings");
         }
 
+        // The same from the file that mods for GCMCModSettings have beside their Scripts: lines name=value, such as requires=GCMCModSettings:2.1.8.
+        public const string StudioFile = "GemStudioWorkshop.txt";
+        public static Meta Studio(byte[] text)
+        {
+            var m = new Meta();
+            if (text == null) return m;
+            var all = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+            foreach (var l in Text(text).Split('\n').Select(l => l.Split(new[] { '=' }, 2)).Where(l => l.Length == 2)) all[l[0].Trim()] = l[1].Trim();
+            m.Id = One(all, 80, "id"); m.Version = One(all, 24, "version").TrimStart('v', 'V');
+            var name = Regex.Replace(One(all, 60, "title"), @"\s+v?\d+(\.\d+)+$", "", RegexOptions.IgnoreCase); // 背包饰品加成 InventoryBonuses v1.1.1
+            m.title = new Words(new KeyValuePair<string, string>("", m.Id != "" && name.EndsWith(" " + m.Id, StringComparison.OrdinalIgnoreCase) ? name.Substring(0, name.Length - m.Id.Length).TrimEnd() : name));
+            m.about = new Words(new[] { "zh", "en" }.Select(l => new KeyValuePair<string, string>(l, One(all, 1000, "intro_" + l))).ToArray());
+            m.Requires = One(all, 500, "requires").Split(',', ';').Select(r => r.Split(':')[0].Trim()).Where(r => r != "").ToList();
+            return m;
+        }
+
         // What this file does not say, another one may.
         public Meta Or(Meta other)
         {

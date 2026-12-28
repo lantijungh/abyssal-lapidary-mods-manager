@@ -75,7 +75,7 @@ A zip works best. Folders above the mod do not matter, and one zip can hold seve
 - **UE4SS** does not have to be in your package. If your mod needs a build newer than v4.0.0, include `dwmapi.dll` and `ue4ss/UE4SS.dll`, and the manager offers it to the player. For a C++ mod it compares the functions your dll needs with those of the installed `UE4SS.dll`.
 - **The dll that loads asi plugins** should be in your package, for example [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) (64-bit), whose license allows it. The manager does not bring one. It uses yours if the game has none, and gives Ultimate ASI Loader a name that is still free. If there is no loader, it looks for `Ultimate-ASI-Loader_x64.zip` in the player's Downloads folder and shows where to get it.
 - **A mod that is a dll** shares its place with others: only one mod can be `version.dll`. As an asi it gets along with all of them. Please give it a `mod.json` with an `id`, so that a later download with another name is seen as the same mod.
-- **Installers** in the package are never run. If one can be read like an archive, the manager takes the mod out of it.
+- **Installers.** If the package holds the mod itself, the manager imports it and leaves the installer alone. It also takes the mod out of an installer that can be read like an archive. If there is only an installer (exe, msi, bat, cmd or ps1), the player can run it from the manager: it comes from the package or the Workshop item, and everything beside it is there too. A name with `setup`, `install` or 安装 in it tells the manager which file it is. Name it after your mod, such as `MyMod-Setup-1.2.0.exe`, and the manager recognizes the installed mod and sees when there is a new version.
 
 ## mod.json
 
@@ -249,7 +249,7 @@ AbyssalLapidaryModsManager.exe /pack 我的模组.zip "我的模组-OneClick.zip
 - **UE4SS** 不需要自带。如果你的模组需要比 v4.0.0 新的版本，放进 `dwmapi.dll` 和 `ue4ss/UE4SS.dll`，管理器会问玩家要不要换。对 C++ 模组，它会比较你的 dll 需要的函数和已安装的 `UE4SS.dll` 提供的函数。
 - **加载 asi 插件的 dll** 最好放在你的包里，例如 64 位的 [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader)，它的许可允许这样做。管理器没有带。游戏里没有加载器时就用你的，Ultimate ASI Loader 还会换成一个空着的文件名。都没有的话，管理器会在玩家的下载文件夹里找 `Ultimate-ASI-Loader_x64.zip`，并告诉玩家去哪里下载。
 - **只有一个 dll 的模组**要和别的模组抢位置，`version.dll` 只能有一个。做成 asi 就能和它们一起用。请放一个写了 `id` 的 `mod.json`，这样以后换了文件名的下载也认得出是同一个模组。
-- **安装程序**不会被运行。能像压缩包一样读出内容的，管理器会取出里面的模组。
+- **安装程序：** 包里有模组本身时，管理器直接导入，不管安装程序。安装程序能像压缩包一样读出内容的，管理器会取出里面的模组。只有安装程序时（exe、msi、bat、cmd 或 ps1），玩家可以在管理器里运行它，压缩包和工坊物品里的都行，旁边的文件也都在。文件名里带 `setup`、`install` 或「安装」，管理器就知道是哪一个。最好用模组的名字开头，例如 `MyMod-Setup-1.2.0.exe`，这样装好以后管理器认得出来，也知道有没有新版本。
 
 ## mod.json
 

@@ -66,7 +66,7 @@ namespace AbyssalLauncher
         {
             this.autoPlay = autoPlay;
             this.open = open;
-            savePath = AskPath; madeFile = ShowFile; openPage = Open; copyText = t => Clipboard.SetDataObject(t, true);
+            savePath = AskPath; madeFile = ShowFile; openPage = Open; copyText = t => Clipboard.SetDataObject(t, true); runProgram = Installer.Run;
             Window = Look();
             Window.Title = App.Title;
             message = Get<TextBlock>("message");
@@ -296,6 +296,7 @@ namespace AbyssalLauncher
             if (!await Chosen()) return;
             Hint();
             watch.Start();
+            var tidied = Task.Run(() => Installer.Tidy());
             if (autoPlay && engine != null) Do(() => Run(true));
             else if (engine != null && open.Count > 0) { var paths = open.ToArray(); open.Clear(); Dropped(paths); }
             else if (!OfferBrought() && engine != null) await OfferShop();

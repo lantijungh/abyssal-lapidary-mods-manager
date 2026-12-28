@@ -11,6 +11,7 @@ Installs, updates and manages mods for [Abyssal Lapidary](https://store.steampow
 - **Drop a mod on the window to install it.** The manager finds the mods in archives and folders and puts every file where it belongs. It knows UE4SS mods (Lua and C++), BaseMod mods, pak mods, asi plugins and mods that are a single dll.
 - **Mods from the Steam Workshop take one click.** When you subscribe to a mod, Steam only downloads it. The manager lists what you have subscribed to, tells you what the mods do, imports them all at once and updates them before the game starts when there is a new version. After you unsubscribe, it asks whether to uninstall the mod as well. Mods that change your save for good are only imported if you tick them yourself. It gets along with WorkshopLoader, and no mod runs twice.
 - **Workshop designs are no longer hidden.** With many subscribed mods, the game's messages about them fill the page under Steam Workshop at the Jewellery Bench and leave no room for the designs. Start the game with the manager and they take one line, whoever made the mods. This needs UE4SS and can be switched off under **Workshop**.
+- **Runs the installers of mods.** Some mods come with an installer of their own. The manager finds it, also inside a zip, and runs it when you click and confirm. Afterwards it looks at what has changed in the game folder and lists the mod, so that you can switch and uninstall it like all others.
 - **What a mod needs is taken care of.** UE4SS 4.0.0 is installed when a mod needs it. To have it right away, click **Install**: the manager downloads it from GitHub (8.4 MB), and if that fails, it uses the copy that came with it. Older versions of it are updated and a second copy is cleared away. If a mod needs anything else, such as BaseMod or a loader for asi plugins, the manager looks for it in your Downloads folder, on the desktop and in the Workshop folder, and offers to install it too.
 - **It finds out what is wrong.** After a crash or an error the manager reads the log of UE4SS and the crash record of the game. It tells you in plain words which mod may be the cause and has buttons to repair it.
 - **It tells you whether the mods have loaded.** Once the game runs, it says how many mods have loaded and which ones have not. **Log** opens the mod logs of the last five runs, to read or to send to an author. Your Windows user name is taken out.
@@ -77,7 +78,7 @@ Outside of it:
 
 It reads the folder in which Steam keeps the Workshop items of this game, to list the mods in them, and never changes anything there. It only looks into your Downloads folder and the desktop when a mod needs something that is missing. It reads the log of UE4SS and the crash records of the game to find the cause of a problem. Nothing of this leaves your computer.
 
-It does not overwrite files of the game, sends nothing and never runs an installer that comes with a mod. It goes online only to download UE4SS from GitHub, and only when you click for it. **Uninstall all…** removes every mod, and UE4SS as well if you leave the box ticked.
+It does not overwrite files of the game and sends nothing. It runs the installer of a mod only after you have clicked and confirmed. It goes online only to download UE4SS from GitHub, and only when you click for it. **Uninstall all…** removes every mod, and UE4SS as well if you leave the box ticked.
 
 ## Known limits
 
@@ -88,6 +89,7 @@ It does not overwrite files of the game, sends nothing and never runs an install
 - BaseMod and other frameworks do not come with the manager, because their authors have not allowed it or could not be found. [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) is free to share, but it is not in the download either, because Microsoft Defender blocked a trial version that had it inside. Download them once, and the manager installs them with the first mod that needs them.
 - A crash record does not always tell which mod was the cause. The step-by-step search helps then.
 - Zip files normally work. 7z and rar depend on your version of Windows. If one cannot be opened or has a password, unpack it yourself and drop the folder on the window.
+- An installer does what its author has made it do, and the manager cannot tell beforehand what that is. It keeps a copy of the mod files that an installer replaces or deletes, except for files over 64 MB. It only sees changes in the game folder.
 - The manager reads the files of the mods to find conflicts and does not run them. Unless the author has listed them, it cannot tell the keys in a dll or asi, keys that a mod only chooses while it runs, and keys that a mod keeps looking at by itself instead of registering them with UE4SS.
 
 ## Feedback
@@ -124,6 +126,7 @@ This is a fan project and has no connection to the developers of the game.
 
 - **把模组拖进窗口就能装。** 管理器会从压缩包和文件夹里找出模组，把每个文件放到正确的位置。支持 UE4SS 模组（Lua 和 C++）、BaseMod 模组、pak 模组、asi 插件，以及只有一个 dll 的模组。
 - **创意工坊的模组一键导入。** 点了订阅，Steam 只会把模组下载下来。管理器会列出你订阅的模组，写明它们是做什么的，一次全部导入，作者更新以后，启动游戏时自动更新。取消订阅以后，它会问要不要把那个模组也从游戏里卸载。会永久改动存档的模组，要你自己勾选才会导入。和 WorkshopLoader 也能一起用，同一个模组不会运行两次。
+- **能运行模组自带的安装程序。** 有的模组要用自己的安装程序来装。管理器会把它找出来，放在压缩包里的也行，你点一下、确认以后就运行。装完它会看看游戏文件夹里多了什么，把模组列出来，和别的模组一样能开关和卸载。
 - **工坊饰品不再被挡住。** 订阅的模组多了，首饰工作台里「创意工坊」的饰品会被游戏的一长串提示挡住。用管理器启动游戏，提示就只占一行，不管模组是谁做的。要装了 UE4SS 才有用，在「**工坊订阅**」里可以关掉。
 - **前置自动补齐。** 有模组需要 UE4SS v4.0.0 时会自动装好。想先装上，就点「安装」，管理器会从 GitHub 下载（8.4 MB），下不了就用自带的那份。旧版的 UE4SS 自动更新，重复的那份自动清理。模组还需要别的前置时，例如 BaseMod 或者 asi 加载器，管理器会在下载文件夹、桌面和创意工坊文件夹里找，找到就问你要不要一起装上。
 - **帮你排错。** 游戏闪退或者模组报错以后，管理器会读 UE4SS 的日志和游戏的闪退记录，用大白话告诉你可能是哪个模组的问题，旁边就有修复的按钮。
@@ -191,7 +194,7 @@ This is a fan project and has no connection to the developers of the game.
 
 它会读 Steam 为这个游戏下载的创意工坊文件夹，列出里面的模组，不会改动那里的文件。只有模组缺少前置时，它才会去下载文件夹和桌面找。它会读 UE4SS 的日志和游戏的闪退记录来找问题的原因。这些内容都不会离开你的电脑。
 
-它不会覆盖游戏本身的文件，不上传任何东西，也不会运行模组自带的安装程序。只有你点按钮装 UE4SS 时，它才会联网，从 GitHub 下载。「**全部卸载…**」会移除所有模组，保留勾选时连 UE4SS 一起移除。
+它不会覆盖游戏本身的文件，也不上传任何东西。模组自带的安装程序，要你点了并且确认以后才会运行。只有你点按钮装 UE4SS 时，它才会联网，从 GitHub 下载。「**全部卸载…**」会移除所有模组，保留勾选时连 UE4SS 一起移除。
 
 ## 已知的限制
 
@@ -202,6 +205,7 @@ This is a fan project and has no connection to the developers of the game.
 - 管理器没有带 BaseMod 之类的框架，因为作者没有允许转发，或者没有找到作者。[Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) 可以自由转发，但也没有放进来，因为带着它的试用版被 Defender 拦下了。你下载一次，管理器会在第一个需要它的模组装上时一起装好。
 - 闪退记录不一定写着是哪个模组的问题。这时可以用逐步排查。
 - zip 一般都能打开。7z 和 rar 要看 Windows 的版本，打不开时请先解压，再把文件夹拖进窗口。有密码的压缩包也要先自己解压。
+- 安装程序会做什么，由它的作者决定，管理器事先看不出来。它换掉或删掉的模组文件，管理器会留一份备份，超过 64 MB 的除外。管理器只看得到游戏文件夹里的变化。
 - 检查冲突靠读取模组的文件，不会运行它们。有些按键读不出来，除非作者写明：dll 和 asi 里的，运行时才决定的，还有模组自己一直在查看、没有向 UE4SS 登记的。
 
 ## 反馈和评价

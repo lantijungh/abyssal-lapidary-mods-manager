@@ -132,6 +132,9 @@ namespace AbyssalLauncher
         public string Text { get; set; }
         public Brush Color { get; set; }
         public List<Fix> Fixes { get; set; }
+        // In the list of the Workshop: beside the text, but three of them would leave it no room.
+        public Dock Side { get { return Fixes.Count > 2 ? Dock.Bottom : Dock.Right; } }
+        public Thickness Gap { get { return Fixes.Count > 2 ? new Thickness(9, 10, 0, 1) : new Thickness(4, 0, 0, 0); } }
     }
     public class Fix
     {
@@ -169,7 +172,23 @@ namespace AbyssalLauncher
     public class Page { public string Text { get; set; } public string Address { get; set; } public string Tip { get; set; } }
     public class Rated { public string Name { get; set; } public List<Page> Pages { get; set; } }
 
-    public class Tick { public string Text { get; set; } public bool On { get; set; } }
+    public class Tick : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler PropertyChanged;
+        internal List<Tick> Others; // only one of these can be ticked, and always one of them is
+        bool on;
+
+        public string Text { get; set; }
+        public bool On
+        {
+            get { return on; }
+            set
+            {
+                if (Others == null) { on = value; return; }
+                foreach (var t in Others) { t.on = value ? t == this : t.on; if (t.PropertyChanged != null) t.PropertyChanged(t, new PropertyChangedEventArgs("On")); }
+            }
+        }
+    }
     public class Field { public string Label { get; set; } public string Value { get; set; } public bool Tall { get; set; } }
 
     // A key in the question for changing them: what it does, and a button with the key, which waits for another one after a click.

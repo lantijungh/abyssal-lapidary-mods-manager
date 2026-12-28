@@ -38,7 +38,15 @@ namespace AbyssalLauncher
 
         public Engine(string root) { Root = root; Win64 = Path.Combine(root, @"GCMC\Binaries\Win64"); }
 
-        string Full(string rel) { return Path.GetFullPath(Path.Combine(Win64, rel.Replace('/', '\\'))); }
+        readonly Dictionary<string, string> full = new Dictionary<string, string>(); // Windows looks on the disk for the long name of a path with a ~ in it, which takes a while for all files of a large mod
+        string Full(string rel)
+        {
+            string path;
+            lock (full) if (full.TryGetValue(rel, out path)) return path;
+            path = Path.GetFullPath(Path.Combine(Win64, rel.Replace('/', '\\')));
+            lock (full) full[rel] = path;
+            return path;
+        }
         bool Has(string rel) { return File.Exists(Full(rel)); }
         public static FileStream Shared(string path) { return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); }
         static byte[] Bytes(string path) { using (var f = Shared(path)) using (var ms = new MemoryStream()) { f.CopyTo(ms); return ms.ToArray(); } }
@@ -166,6 +174,7 @@ namespace AbyssalLauncher
         static string VersionIn(string id, Func<string, byte[]> file)
         {
             var said = new Meta(file("mod.json")).Version;
+            if (said == "") said = Meta.Studio(file(Meta.StudioFile)).Version;
             if (said != "") return said;
             Func<string, string> head = f => { var b = file("Scripts/" + f); return b == null ? "" : Encoding.UTF8.GetString(b, 0, Math.Min(b.Length, 8192)); };
             var m = Regex.Match(head("main.lua"), "^\\s*(?:local +)?(?:MOD_?)?VERSION *= *[\"']v?([^\"'\\r\\n]{1,20})[\"']", RegexOptions.Multiline | RegexOptions.IgnoreCase);
@@ -175,7 +184,7 @@ namespace AbyssalLauncher
         }
         public string VersionOf(string id)
         {
-            var files = new[] { "Scripts\\main.lua", "Scripts\\config.lua", "mod.json" }.Select(f => new FileInfo(FolderOf(id) + "\\" + f)).Where(f => f.Exists).ToList();
+            var files = new[] { "Scripts\\main.lua", "Scripts\\config.lua", "mod.json", Meta.StudioFile }.Select(f => new FileInfo(FolderOf(id) + "\\" + f)).Where(f => f.Exists).ToList();
             return Once("version|" + id, files, () => VersionIn(id, f => Has(ModsRel + id + "/" + f) ? Bytes(Full(ModsRel + id + "/" + f)) : null));
         }
         public static string BundledVersion(string id) { return VersionIn(id, f => Payload.Of(id, f)); }

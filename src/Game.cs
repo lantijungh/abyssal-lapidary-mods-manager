@@ -97,7 +97,8 @@ namespace AbyssalLauncher
         }
 
         // A letter behind the numbers is a small repair of the same version: 1.0.8c is 1.0.8.
-        public static bool IsTested(string version) { return Regex.Match(version ?? "", @"^[0-9.]*[0-9]").Value == App.TestedGame; }
+        public static string Number(string version) { return Regex.Match(version ?? "", @"^[0-9.]*[0-9]").Value; }
+        public static bool IsTested(string version) { return Number(version) == App.TestedGame; }
 
         [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
         [DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr process, out int code);

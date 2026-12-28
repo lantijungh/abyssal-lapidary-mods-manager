@@ -80,6 +80,7 @@ namespace AbyssalLauncher
             if (dir != null)
             {
                 var files = Few(dir, 5000);
+                named |= Known.Of("item").Any(l => l[1] == dir.Name && App.Same(l[2], need)); // the folder of an item has a number for its name
                 return files != null && files.Sum(x => x.Length) < Large && (named && files.Count > 0 || files.Any(x => inside.IsMatch(x.FullName.Substring(dir.FullName.Length).Replace('\\', '/'))));
             }
             if (((FileInfo)f).Length > Large || f.Name.EndsWith(".crdownload", StringComparison.OrdinalIgnoreCase)) return false;

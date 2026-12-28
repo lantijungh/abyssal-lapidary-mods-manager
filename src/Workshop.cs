@@ -63,7 +63,7 @@ namespace AbyssalLauncher
                 {
                     if (Package.HasLinks(dir.FullName)) continue;
                     var item = Make(dir, said);
-                    if (!item.Files.Any(f => Regex.IsMatch(f.Name, @"\.(lua|dll|pak|asi|zip|7z|rar|exe)$", I))) continue;
+                    if (!item.Files.Any(f => Regex.IsMatch(f.Name, @"\.(lua|dll|pak|asi|zip|7z|rar|exe|msi|bat|cmd|ps1)$", I))) continue;
                     // not in the list and older than it: no longer subscribed, and Steam has not cleared it away yet
                     if (list.Exists && !Listed(said, item.Id) && item.Files.Max(f => f.LastWriteTimeUtc) <= list.LastWriteTimeUtc) continue;
                     found.Add(item);
@@ -172,6 +172,7 @@ namespace AbyssalLauncher
         public Item Item;
         public NewMod Mod;  // without the contents of its files; null when the item has nothing to import
         public Mod Old;     // the installed mod it would replace
+        public List<Installer> Programs = new List<Installer>(); // what the player can run instead of importing it
         public Fresh State;
         public string Why = ""; // why there is nothing to import, or what to do instead
         public bool Fine { get { return State == Fresh.Current && !Item.Waiting; } }
@@ -181,7 +182,7 @@ namespace AbyssalLauncher
     partial class Engine
     {
         const long LargeItem = 400000000;
-        class Look { public List<NewMod> Mods = new List<NewMod>(); public List<Dictionary<string, string>> Hashes = new List<Dictionary<string, string>>(); public string Why = ""; }
+        class Look { public List<NewMod> Mods = new List<NewMod>(); public List<Installer> Programs = new List<Installer>(); public List<Dictionary<string, string>> Hashes = new List<Dictionary<string, string>>(); public string Why = ""; }
 
         // The mods the player has subscribed to. Each item is looked into once, until Steam changes it.
         public List<Held> Shop()
@@ -193,35 +194,20 @@ namespace AbyssalLauncher
             foreach (var item in items)
             {
                 var look = Once("item|" + item.Id, item.Files, () => LookInto(item));
-                if (look.Mods.Count == 0) held.Add(PutInByItself(item, all) ?? new Held { Item = item, Why = look.Why });
+                foreach (var p in look.Programs) p.Item = item;
+                if (look.Mods.Count == 0) held.Add(look.Programs.Count > 0 ? Told(item, look.Programs, MadeBy(look.Programs, all)) : new Held { Item = item, Why = look.Why });
                 for (var i = 0; i < look.Mods.Count; i++)
                 {
                     var m = look.Mods[i];
                     m.Item = item;
                     var old = Replaces(m, all);
                     var why = Needless(m, old);
-                    held.Add(why != null ? new Held { Item = item, Why = why } : new Held { Item = item, Mod = m, Old = old, State = StateOf(m, look.Hashes[i], old, items) });
+                    held.Add(why != null ? look.Programs.Count > 0 && ByHand(m.Id) != null ? Told(item, look.Programs, old) : new Held { Item = item, Why = why } : new Held { Item = item, Mod = m, Old = old, State = StateOf(m, look.Hashes[i], old, items) });
                 }
             }
             return held;
         }
 
-        // A mod with a program of its own that puts it into the game, see "own" in known.txt. Its files there tell whether the player has run it, and whether to run it once more. null for all other items.
-        Held PutInByItself(Item item, List<Mod> all)
-        {
-            var own = Known.Of("own").FirstOrDefault(l => l[2] == item.Id);
-            if (own == null) return null;
-            var old = all.FirstOrDefault(m => Known.Means(own[1], m.Id));
-            if (old == null) return new Held { Item = item, Why = L.T("要用它自带的安装程序来装。先退出游戏，再打开它的文件夹，双击“{0}”，点“安装 / 修复”。装好以后，就能在这里开关和卸载", own[3]) };
-            var there = new DirectoryInfo(Full(Home(old.Id))).GetFiles();
-            var same = Once("own|" + item.Stamp, item.Files.Concat(there), () =>
-            {
-                var makes = item.Files.Where(f => Same(f.Extension, ".delta") && f.Length < 50000000).Select(f => Makes(Bytes(f.FullName))).FirstOrDefault(m => m != null);
-                if (makes == null) return new DateTime(1970, 1, 1).AddSeconds(item.Time) <= there.Max(f => f.LastWriteTimeUtc); // changed since they were put in?
-                return makes.All(m => there.Any(f => (Same(f.Name, m.Key) || Same(f.Name, m.Key + Off)) && m.Value == f.Length + " " + Payload.Hash(new MemoryStream(Bytes(f.FullName)))));
-            });
-            return new Held { Item = item, Old = old, State = same ? Fresh.Current : Fresh.Update, Why = L.T(IsOn(old) ? "和创意工坊里的版本不一样，要再装一次。先退出游戏，再打开它的文件夹，双击“{0}”，点“安装 / 修复”" : "和创意工坊里的版本不一样，要再装一次。先启用它，不然它的安装程序会停下来", own[3]) };
-        }
         // What the installer of 渊光工坊 makes out of the files of the game: the names, with length and hash. Its patch says so near the beginning. null for anything else.
         static Dictionary<string, string> Makes(byte[] patch)
         {
@@ -250,6 +236,7 @@ namespace AbyssalLauncher
             {
                 var p = new Package(item.Dir);
                 look.Why = L.T(p.Why, item.Title);
+                look.Programs = p.Programs;
                 foreach (var m in p.Mods.GroupBy(m => m.Id, StringComparer.OrdinalIgnoreCase).Select(g => g.First()))
                 {
                     look.Mods.Add(m.Light());
@@ -299,8 +286,8 @@ namespace AbyssalLauncher
         static string Needless(NewMod m, Mod old)
         {
             if (old == null && Same(m.Id, Workshop.Loader)) return L.T("不用装它，管理器自己就能导入你订阅的模组");
-            var hand = Known.Of("hand").FirstOrDefault(l => Same(l[1], m.Id));
-            return hand == null ? null : L.T(hand[3]);
+            var hand = ByHand(m.Id);
+            return hand == null ? null : L.T(hand);
         }
 
         // These mods with their files, as one package.

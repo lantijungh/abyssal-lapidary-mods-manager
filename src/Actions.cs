@@ -212,21 +212,25 @@ namespace AbyssalLauncher
             finally { fetching = null; busy = reading = false; }
         }
 
+        string ran; // the folder of the game that was seen running, until its end has been told
         async Task Tick()
         {
             if (busy || held != null) return;
             TakeHanded();
             if (engine == null) return;
             var running = Game.IsRunning(engine.Root);
+            if (running) ran = engine.Root;
             if (starting)
             {
                 await Watch(running);
                 if (busy) return;
                 if (running && !starting) await Refresh(); // the log tells the check something new
             }
-            if (running == facts.Running) { Plead(); return; }
+            var ended = !running && !starting && ran == engine.Root; // not by the facts: whatever else has read them may have come first
+            if (!ended && running == facts.Running) { Plead(); return; }
+            if (ended) ran = null;
             await Refresh();
-            if (running || starting) return;
+            if (!ended || facts.Running || starting) return;
             var eng = engine;
             await Task.Run(() => Logs.Keep(eng)); // the next start may come from Steam
             if (hunt != null && !hunt.Over && asking == null) { Say(T("游戏已退出，问题还在吗？"), Paint.Gold); Panel(true); }
@@ -508,6 +512,8 @@ namespace AbyssalLauncher
                 add("打开文件夹", true, () => OpenFolder(c));
                 if (c.Settings != null) add("打开设置文件", true, () => Edit(c.Settings));
                 if (c.Rebind) add("更改按键…", Free, () => Do(() => ChangeKeys(c.Id)));
+                var its = facts.Shop.FirstOrDefault(h => h.Programs.Count > 0 && h.Old != null && h.Old.Id == c.Id); // many can also repair the mod, or offer a choice
+                if (its != null) add(its.Programs.Any(p => p.Sure) ? "运行安装程序…" : "运行它的程序…", Free, () => Do(() => RunInstaller(its.Programs, its.Name)));
                 if (c.Home != null) add("打开主页", true, () => Open(c.Home));
                 line();
             }
@@ -740,7 +746,7 @@ namespace AbyssalLauncher
 
         async Task PickMod()
         {
-            var d = new Microsoft.Win32.OpenFileDialog { Title = T("选择模组文件，可以一次选多个"), Filter = "Mod (*.zip;*.7z;*.rar;*.exe;*.pak;*.asi)|*.zip;*.7z;*.rar;*.exe;*.pak;*.asi", Multiselect = true };
+            var d = new Microsoft.Win32.OpenFileDialog { Title = T("选择模组文件，可以一次选多个"), Filter = "Mod (*.zip;*.7z;*.rar;*.exe;*.pak;*.asi)|*.zip;*.7z;*.rar;*.exe;*.msi;*.bat;*.cmd;*.ps1;*.pak;*.asi", Multiselect = true };
             if (d.ShowDialog(Window) == true) await Import(d.FileNames);
         }
 
@@ -754,6 +760,8 @@ namespace AbyssalLauncher
             var eng = engine;
             var all = new Package();
             var not = new List<string>(); // what holds no mod, and why
+            var runs = new List<Installer>(); // programs that came instead of a mod
+            var from = new List<string>();
             busy = reading = true;
             try
             {
@@ -766,6 +774,7 @@ namespace AbyssalLauncher
                     {
                         var p = await Task.Run(() => new Package(path));
                         all.Add(p);
+                        if (Engine.IsByHand(p) && p.Programs.Count > 0) { runs.AddRange(p.Programs); from.Add(file); }
                         if (p.Mods.Count == 0) not.Add(T(p.Why, file));
                     }
                     catch (Exception e) { App.Log("{0} 打不开：{1}", path, e); not.Add(T("{0} 打不开：{1}", file, e.Message.Trim().TrimEnd('。', '.'))); }
@@ -773,6 +782,7 @@ namespace AbyssalLauncher
             }
             finally { busy = reading = false; Show(); }
             Func<NewMod, Held> held = m => shop == null || m.Item == null ? null : shop.FirstOrDefault(h => h.Item.Id == m.Item.Id && Same(h.Mod.Id, m.Id));
+            if (shop == null && !brought && runs.Count > 0 && Engine.IsByHand(all)) { await RunInstaller(runs, L.List(from)); return; }
             if (shop != null) all.Mods.RemoveAll(m => held(m) == null);
             var skipped = string.Join(L.Semicolon, not);
             bool newer = false, needs = false;
@@ -850,6 +860,8 @@ namespace AbyssalLauncher
             foreach (var o in q.Mods.Where(o => o.Pick.New))
             {
                 var warnings = Known.Of("warn").Where(l => App.Same(l[1], o.Pick.Mod.Id)).Select(l => T(l[3])).ToList();
+                var stale = Engine.Stale(o.Pick.Mod, facts.GameVersion);
+                if (stale != null) warnings.Insert(0, T(stale));
                 if (warnings.Count == 0) continue;
                 warned = true;
                 if (q.Mods.Count == 1) q.Text.AddRange(warnings); else o.Note = (o.Pick.Lasting ? T("没有默认勾选。") + L.Space : "") + warnings[0];
@@ -881,11 +893,20 @@ namespace AbyssalLauncher
                 done.AddRange(eng.Import(all.Only(q.Mods.Where(o => o.Take).Select(o => o.Pick.Mod)), newer && its.On, left, had.Count > 0 && mine.On));
                 return done;
             }, "")) return;
-            var bad = (facts.Findings ?? new List<Finding>()).Where(f => f.Serious && f.Mods.Any(id => ids.Contains(id, StringComparer.OrdinalIgnoreCase))).ToList();
-            if (bad.Count > 0) SayMore(T(bad.Count == 1 ? "注意：{0}。" : "注意：{0}，等 {1} 个问题。", bad[0].Title, bad.Count), Paint.Warn);
+            Warn(ids);
             if (left.Count > 0) SayMore(T("没有覆盖游戏或别的程序的文件：{0}。", Few(left)), Paint.Warn);
             if (not.Count > 0) SayMore(T("没有导入：{0}。", skipped), Paint.Warn);
-            var card = ids.Count == 1 ? cards.FirstOrDefault(c => Same(c.Id, ids[0])) : null;
+            if (ids.Count == 1) ShowCard(ids[0]);
+        }
+        // Says what the check has found about mods that have just been installed.
+        void Warn(List<string> ids)
+        {
+            var bad = (facts.Findings ?? new List<Finding>()).Where(f => f.Serious && f.Mods.Any(id => ids.Contains(id, StringComparer.OrdinalIgnoreCase))).ToList();
+            if (bad.Count > 0) SayMore(T(bad.Count == 1 ? "注意：{0}。" : "注意：{0}，等 {1} 个问题。", bad[0].Title, bad.Count), Paint.Warn);
+        }
+        void ShowCard(string id)
+        {
+            var card = cards.FirstOrDefault(c => Same(c.Id, id));
             if (card == null) return;
             search.Text = "";
             Select(card.Id);

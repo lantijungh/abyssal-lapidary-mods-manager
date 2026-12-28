@@ -31,7 +31,7 @@ namespace AbyssalLauncher
             catch (UnauthorizedAccessException x) { App.Log("修复创意工坊饰品的脚本没有放好：{0}", x.Message); }
         }
         // Will the next start replace the installed mod by this one?
-        static bool ComesItself(Held h) { return h.State == Fresh.Update && UpdatesItself && h.Old.Note != null && h.Old.Note.Item == h.Item.Id; }
+        static bool ComesItself(Held h) { return h.Mod != null && h.State == Fresh.Update && UpdatesItself && h.Old.Note != null && h.Old.Note.Item == h.Item.Id; }
         static bool IsReady(Held h) { return h.Mod != null && (h.State == Fresh.New || h.State == Fresh.Update); }
         List<Held> Unasked() { var asked = Asked; return facts.Shop.Where(h => h.Mod != null && h.State == Fresh.New && !asked.Contains(h.Item.Id)).ToList(); }
 
@@ -50,9 +50,11 @@ namespace AbyssalLauncher
             if (gone.Count > 0) Do(async () => { await AskDropped(gone); if (fresh.Count > 0) await next(); });
             else if (fresh.Count > 0) Do(next);
             else if (OffersShortcut) Do(OfferShortcut, false);
-            else return false;
+            else { var run = Runnable(); if (run.Count > 0) Say(ToRun(run), Paint.Gold); return false; }
             return true;
         }
+        // News of items that can only be run.
+        static string ToRun(List<Held> which) { return T("你订阅的{0}要用自带的安装程序来装，点“工坊订阅”就能运行。", Few(which.Select(h => h.Name).ToList())); }
 
         // Mods from items that the player no longer subscribes to, once as long as the window is open.
         List<Mod> Untold() { return facts.Dropped.Where(m => told.Add("-" + m.Id)).ToList(); }
@@ -87,8 +89,9 @@ namespace AbyssalLauncher
             var now = Workshop.Changed(engine.Root);
             if (now != shelf) { shelf = now; await Refresh(); }
             var more = Unasked().Where(h => told.Add(h.Item.Id)).Select(h => h.Mod.Name).ToList();
+            var run = Runnable().Where(h => told.Add(h.Item.Id)).ToList();
             var gone = busy || facts.Running || asking != null || choosing ? new List<Mod>() : Untold();
-            var news = more.Count > 0 ? T("新订阅了 {0}，点“工坊订阅”就能导入。", Few(more)) : "";
+            var news = more.Count > 0 ? T("新订阅了 {0}，点“工坊订阅”就能导入。", Few(more)) : run.Count > 0 ? ToRun(run) : "";
             if (gone.Count > 0) Do(async () => { await AskDropped(gone); if (news != "") SayMore(news, Paint.Gold); });
             else if (news != "") Say(news, Paint.Gold);
         }
@@ -130,7 +133,7 @@ namespace AbyssalLauncher
             Get<CheckBox>("shopFix").Content = facts.Runtime == RuntimeState.Missing ? T("{0}（要先装 UE4SS）", view) : view;
             Get<CheckBox>("shopFix").IsChecked = ShowsDesigns;
             Visible("shopAuto", !none);
-            Get<ItemsControl>("shopRows").ItemsSource = facts.Shop.Where(h => !h.Fine).OrderBy(h => h.State == Fresh.Update ? 0 : h.Mod == null ? 3 : h.State == Fresh.New ? 1 : 2).Select(RowOf).Concat(facts.Dropped.Select(RowOf)).Concat(Here()).ToList();
+            Get<ItemsControl>("shopRows").ItemsSource = facts.Shop.Where(h => !h.Fine).OrderBy(h => h.State == Fresh.Update ? 0 : h.Mod == null ? h.Programs.Any(p => p.Sure) ? 2 : 4 : h.State == Fresh.New ? 1 : 3).Select(RowOf).Concat(facts.Dropped.Select(RowOf)).Concat(Here()).ToList();
         }
         // Those that are fine take one line together.
         IEnumerable<Row> Here()
@@ -153,6 +156,7 @@ namespace AbyssalLauncher
             else if (h.Mod == null)
             {
                 r.Text = L.Without(r.Title, h.Why);
+                if (h.Programs.Count > 0) Add(r, T(h.Programs.Any(p => p.Sure) ? "运行安装程序…" : "运行它的程序…"), () => RunInstaller(h.Programs, h.Name));
                 if (h.Old != null && !engine.IsOn(h.Old)) Add(r, T("启用"), () => Switch(h.Old.Id, true));
             }
             else if (h.State == Fresh.New) { r.Text = T("还没有导入"); Add(r, T("导入"), () => ImportShop(one)); }

@@ -43,7 +43,12 @@ It installs these kinds:
 All of these are in the GCMC folder of the game.
 
 - Folders inside folders, an installer or a whole UE4SS in the archive do not matter. If an installer can be read, the
-  manager takes the mod out of it. It never runs one.
+  manager takes the mod out of it.
+- Some mods come only with an installer. Drop it on the window by itself, also in a zip: the manager asks you and then
+  runs it. Follow it and close it when it is done. The manager looks at what has changed in the game folder and lists the
+  mod, and you can switch and uninstall it here.
+  Somebody else made that installer, and the manager does not know what it does. Only run it if you trust it. If it
+  replaces files of mods, the old ones are in the backup.
 - If a mod has several parts, such as an asi and a pak, they are installed, switched and uninstalled together.
 - If there are two forms of the same mod, you can pick only one.
 - UE4SS is installed if it is missing, updated to v4.0.0 if it is older, and kept if it is newer.
@@ -95,10 +100,9 @@ the rest:
   Once you have started the game with the manager, the messages take one line and you can pick a design again. This is a
   small script that the manager puts into the game. It changes neither the gameplay nor your saves, and it needs UE4SS.
   If you do not want it, untick it under "Workshop".
-- Abysslight Workshop (渊光工坊, Lapidary Assist) needs its own installer, so the manager cannot import it. Quit the game,
-  click "Open folder" beside it in the list "Workshop", double-click 渊光工坊.exe and click "Install / Repair". After
-  that, you can switch and uninstall it in the manager. When it gets an update, install it like this once more. The list
-  tells you.
+- Some mods need their own installer, such as Abysslight Workshop (渊光工坊, Lapidary Assist). Quit the game, click
+  "Run installer…" beside it in the list "Workshop" and follow it. After that, you can switch and uninstall it in the
+  manager. When it gets an update, install it like this once more. The list tells you.
 - WorkshopLoader can stay. It runs the mods you have subscribed to by itself, and the manager makes sure that no mod runs
   twice and that it does not run those you have disabled. Only pak mods cannot be kept from it: it puts them back after
   you have disabled them, and the manager tells you so. Mods that you have imported are loaded by UE4SS itself, so you
@@ -299,6 +303,9 @@ Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. CHANGES
 
+v2.8.2   Some mods come only with an installer. Now you can run it from the manager with one click, and switch and
+         uninstall the mod here afterwards.
+         Knows more mods. When a mod does not support your version of the game yet, the check tells you.
 v2.8.1   For game version 1.0.8. The version of the game is on the left side of the window again.
          For the new Abysslight Workshop (Lapidary Assist): the manager knows its new keys F6, F7 and F9, and reminds you
          to take your ores out of the Unity Stele before you uninstall it.

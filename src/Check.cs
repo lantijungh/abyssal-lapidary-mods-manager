@@ -119,6 +119,10 @@ namespace AbyssalLauncher
                 }
             }
 
+            // known not to work as it should with this version of the game
+            var game = Game.Version(e.Root);
+            foreach (var m in mods) { var why = e.Stale(m, game); if (why != null) One(found, m, L.T("{0} 还没有适配现在的游戏版本", Name(m)), L.T(why), L.T("还没适配现在的游戏版本")); }
+
             foreach (var m in mods.Where(m => m.Parts.Any(e.OffInGame))) One(found, m, L.T("{0} 在游戏里被关掉了", Name(m)), L.T("BaseMod 在游戏的主菜单里也有一份模组列表。它在那里是关着的，所以不会运行。不想用它的话，可以不管。"), L.T("在游戏里被关掉了，不会运行"), f => { f.Serious = false; f.Enable.Add(m.Id); });
 
             // started from the Workshop as well

@@ -26,8 +26,11 @@
 # get <name> <address>  where the author of something that mods need offers it for download
 # list <mod>             switched by its line in mods.txt alone, and started before the others
 # item <id> <folder of its mod, or -> <name>   an item of the Workshop: Steam keeps no names with what it downloads
-# hand <mod> - <text>    not to be imported, as the files alone do not make it run
-# own <mod> <item> <program>   the player puts it into the game with this program, which lies in the item
+# hand <mod> - <text>    not to be imported, as the files alone do not make it run. The player can run the installer that lies beside it
+# own <mod> <item> <program>   the installer of this item, by how its name begins, and what it installs. Only for those that Installers.cs cannot tell by their names
+# keep <pak>             stays in the game while its mod is off, as the saves have things out of it
+# stale <part> <version of the game> <text>   from this version of the game on it does not work as it should
+# build <part> <how its SHA-256 begins> <file>   the build that this is about. When its author changes it, that counts no more
 # vk <number in Windows> <name in UE4SS> <shown as>
 page Manager workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3860996238
 page Manager github https://github.com/lantijungh/abyssal-lapidary-mods-manager
@@ -187,7 +190,41 @@ item 3860840871 - 渊光工坊
 item 3861737743 GcmcBigOre 放大矿石与宝石
 item 3862192695 Stonewhisper 石语
 item 3862210993 CommissionRewardBoost 委托报酬加成
-hand OreXray - 只导入它的脚本看不到画面，还要装它自带的程序。请打开它的文件夹，双击里面的“一键安装_OreXray.bat”
+item 3862153433 SteleInstant 石碑立即结算
+item 3862353251 AbyssalTeaCollection 更多嗜好品·地渊茗百道
+item 3859762474 GCMCModSettings 模组管理器 GCMCModSettings
+item 3863597891 InventoryBonuses 背包饰品加成
+item 3864343724 BetterCrusher 破碎机拓展升级
+item 3864530004 MineralHunterUpgrades 矿物猎人拓展升级
+item 3864519127 Museum 博物馆
+item 3864519354 GemEffects 新宝石
+item 3864520534 - 结节检测锤不磨损
+item 3864520861 TimeFreeze 时间冻结
+item 3864550058 OwnedCount 已拥有数量
+item 3864837474 NewCuts 新切法
+item 3864837711 MoreSettings 更多镶座
+item 3864845512 WorkshopDay 工坊日
+name GemFX - 新宝石的外观
+name Voidhollow - 新宝石：Voidhollow
+name Paks/~mods/zzz_SoundHammer_P - 结节检测锤不磨损
+with GemEffects Paks/~mods/zzz_MoreMinerals_P
+use TimeFreeze F8 开关时间冻结
+keep Paks/AbyssalTeaCollection_P
+keep Paks/BetterCrusher_P
+keep Paks/MineralHunterUpgrades_P
+keep Paks/~mods/zzz_Museum_P
+keep Paks/~mods/zzz_MoreMinerals_P
+keep Paks/~mods/zzz_NewCuts_P
+keep Paks/~mods/zzz_MoreSettings_P
+settings GCMCModSettings workshop.cfg
+settings GCMCModSettings studio-path.txt
+settings InventoryBonuses bonuses.local.ini
+settings WorkshopDay days.txt
+settings AbyssalTeaCollection tea.local.ini
+settings SteleInstant instant.ini
+stale GcmcStorage 1.0.8 它还没有适配游戏 1.0.8：多出来的 3 页不会出现，要等作者更新。第 4 到 6 页里放过矿石的话，先备份存档。
+build GcmcStorage e70ba3bd86f7a872 dlls/main.dll
+hand OreXray - 只导入它的脚本看不到画面，要用它自带的安装程序来装
 warn StorageLab - 它把仓库扩到 6 页，存档也会变成 6 页的格式。以后想停用它，请先备份存档。
 warn AbyssalLapidaryInfinity - 它会把存档里已有的材料都补到 999,999,999，停用以后也不会变回来。想保留现在的进度，请先备份存档。
 warn ModSettingsPage - 作者注明这是半成品，请谨慎使用。
@@ -195,6 +232,7 @@ lasting StorageLab
 lasting AbyssalLapidaryInfinity
 after Paks/~mods/LapidaryAssist/ - 合一石碑里还放着两块矿石，或者仪式正在进行的话，先取回矿石，或者等仪式完成、收好成品，存档以后再卸载。
 after CommissionRewardBoost - 已经加成过的委托，报酬不会变回去。之后新来的委托恢复正常。
+after AbyssalTeaCollection - 买过或者喝过它的茶，就先别卸载。先进游戏，在设置的“更多嗜好品·地渊茗百道”里点“卸载模组”，再读出每个存档，点“清理当前档”，存好以后再来卸载。
 about GCMCHelper - 喷酸液不会腐蚀矿石，按 F8 开关。粉碎机一天出结果，没有破损
 about FacetTweak - 刻面机自动连切，完成评分加 50
 about StorageLab - 矿石仓储从 3 页扩到 6 页
@@ -204,6 +242,30 @@ about AbyssalLapidaryInfinity - 工具和耗材用不完，已有的材料补到
 about GcmcBigOre - 矿石放大 1.6 倍，宝石 5 倍，商人桌上会挤。仓库、重量和价格不变
 about Stonewhisper - 用头戴式放大镜看矿石，镜片旁会出现一句谜语，提示里面有什么
 about CommissionRewardBoost - 新来的委托报酬翻倍，倍数在 config.ini 里改
+about SteleInstant - 石碑仪式开始后马上出结果，不用过夜
+about AbyssalTeaCollection - 茶商多卖三种茶，当天有效：看穿矿石、免除活化异常、修得更快
+about GCMCModSettings - 在游戏里设置支持它的模组，也会直接运行订阅的脚本模组
+about InventoryBonuses - 背包里的成品饰品也有加成，每种属性算最好的 5 件
+about BetterCrusher - 破碎机满级后还能再升六次：装得更多，出料更多，少伤宝石
+about MineralHunterUpgrades - 矿物猎人多出八条升级路线，能指定品质，找更大的晶体
+about Museum - 首饰室多一扇门，通往自己的博物馆，能摆宝石、矿物和遗物
+about GemEffects - 多 36 种新宝石，各有各的样子和佩戴效果
+about GemFX - 和「新宝石」一套，让新宝石有自己的颜色和光泽
+about Voidhollow - 和「新宝石」一套，戴上 Voidhollow 宝石时画面和文字会变怪
+about Paks/~mods/zzz_SoundHammer_P - 结节检测锤怎么用都不掉耐久
+about TimeFreeze - 干活不花时间，按 T 或者睡觉，时间才会走
+about OwnedCount - 制作和购买时显示已经有几个，做工具时还显示属性
+about NewCuts - 多 21 种切法，每种配三款镶座
+about MoreSettings - 多 41 款镶座，有几款还能再镶小宝石
+about WorkshopDay - 在日历上挑一天不接散客，当天干活只花一半时间
+after GCMCModSettings - 创意工坊里由它运行的模组会跟着停用。那些模组卸载前要先收尾的话，先进游戏弄好、存档，再来卸载它。
+after InventoryBonuses - 先进游戏，在设置的“Mod设置 → 背包饰品加成”里关掉“自动加成”，存好档再卸载。
+after BetterCrusher - 先进游戏，把破碎机里的矿石和产物都取出来，在设置的“破碎机拓展升级”里点“回退当前存档”，再存档。每个存档都要做一遍，然后再来卸载。
+after MineralHunterUpgrades - 先进游戏，收完所有扩展委托的矿石，在设置的“矿物猎人拓展升级”里点“准备卸载”，再存档。每个存档都要做一遍，然后再来卸载。
+after Museum - 先进游戏，把博物馆里的宝石和遗物都拿出来，存好档再卸载。
+after GemEffects - 先进游戏，把新宝石都卖掉或用掉，里面有新宝石的矿石也要处理完，存好档再卸载。不然游戏找不到这些宝石，可能会闪退。
+after NewCuts - 新切法会从背包里消失。切好的宝石形状不变，但用新切法做的首饰会少掉宝石周围的金属。
+after MoreSettings - 用了这些镶座的首饰会变成游戏自带的第一款。这时候再存档，就变不回来了。
 vk 1 LEFT_MOUSE_BUTTON 鼠标左键
 vk 2 RIGHT_MOUSE_BUTTON 鼠标右键
 vk 4 MIDDLE_MOUSE_BUTTON 鼠标中键

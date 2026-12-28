@@ -105,14 +105,14 @@ namespace AbyssalLauncher
         // The name of a pak without the ending that Unreal gives to patches.
         static string Plain(string part) { return Regex.Replace(Bare(part), "_P$", "", RegexOptions.IgnoreCase); }
 
-        // Do two parts belong to one mod, going by their names? FiveGemRing and FiveGemRingCpp, AbyssalLathe and AbyssalLatheMod_P.
+        // Do two parts belong to one mod, going by their names? FiveGemRing and FiveGemRingCpp, AbyssalLathe and AbyssalLatheMod_P, Museum and zzz_Museum_P.
         // Two parts with code of the same kind are always two mods.
         public static bool Kin(string a, int rankA, string b, int rankB)
         {
             if (rankA == rankB && rankA < 5) return false;
             if (IsBaseMod(a) && IsBaseMod(b)) return true; // what loads it, and the rest of it
             if (Known.Of("with").Any(l => Known.Means(l[1], a) && Known.Means(l[2], b) || Known.Means(l[1], b) && Known.Means(l[2], a))) return true;
-            Func<string, string> plain = p => Regex.Replace(Plain(p), @"[\s._-]", "").ToLowerInvariant();
+            Func<string, string> plain = p => Regex.Replace(Regex.Replace(Plain(p), @"^([zZ]+|\d+)_", ""), @"[\s._-]", "").ToLowerInvariant(); // zzz_ in front only makes a pak load last
             string x = plain(a), y = plain(b);
             if (x.Length > y.Length) { var z = x; x = y; y = z; }
             return x.Length > 3 && y.StartsWith(x, StringComparison.Ordinal) && Regex.IsMatch(y.Substring(x.Length), "^(cpp|native|dll|lua|core|helper|hook|ui|paks?|assets?|data|content|mod)?$");
@@ -268,6 +268,7 @@ namespace AbyssalLauncher
                 if (loader != null && m.Has(Kind.Plugin)) m.Parts.Add("loader/" + loader);
                 var own = m.Parts.Where(p => KindOf(p) == Kind.Ue4ss || KindOf(p) == Kind.BaseMod).Select(p => PathOf(p) + "\\mod.json").FirstOrDefault(File.Exists);
                 m.Meta = new Meta(m.Note == null ? null : m.Note.Json).Or(new Meta(own == null ? null : File.ReadAllBytes(own)));
+                if (KindOf(m.Id) == Kind.Ue4ss && Has(ModsRel + m.Id + "/" + Meta.StudioFile)) m.Meta = m.Meta.Or(Meta.Studio(Bytes(Full(ModsRel + m.Id + "/" + Meta.StudioFile))));
             }
             return all.OrderBy(m => KindOf(m.Id) == Kind.Ue4ss ? seen.IndexOf(m.Id) : int.MaxValue).ThenBy(m => KindOf(m.Id)).ThenBy(m => m.Name, StringComparer.CurrentCulture).ToList();
         }
@@ -319,6 +320,17 @@ namespace AbyssalLauncher
             var v = m.Parts.Where(p => KindOf(p) == Kind.Ue4ss).Select(VersionOf).FirstOrDefault(x => x != "") ?? "";
             return m.Note == null ? v : Later(v, m.Note.Version);
         }
+
+        // What known.txt says about a build that does not work as it should with this version of the game. null for all others. hash: that of a file of the part, or null
+        static string Stale(string part, string game, Func<string, string> hash)
+        {
+            var l = Known.Of("stale").FirstOrDefault(x => Same(x[1], part));
+            var build = Known.Of("build").FirstOrDefault(x => Same(x[1], part));
+            game = Game.Number(game);
+            return l == null || build == null || game == "" || IsOlder(game, l[2]) || !(hash(build[3]) ?? "").StartsWith(build[2], StringComparison.Ordinal) ? null : l[3];
+        }
+        public string Stale(Mod m, string game) { return m.Parts.Select(p => Stale(p, game, f => Has(Home(p) + f) ? HashAt(Home(p) + f) : null)).FirstOrDefault(t => t != null); }
+        public static string Stale(NewMod m, string game) { return m.Parts.Select(p => Stale(p.Id, game, f => { byte[] b; return p.Files.TryGetValue(f, out b) ? Payload.Hash(new MemoryStream(b)) : null; })).FirstOrDefault(t => t != null); }
 
         // A picture that came with the mod.
         public byte[] IconOf(Mod m)
@@ -456,6 +468,7 @@ namespace AbyssalLauncher
             var all = Mods();
             foreach (var part in m.Parts)
                 if (KindOf(part) == Kind.Files && part != m.Id) continue; // files beside a mod do nothing without it
+                else if (!on && part != m.Id && Known.Of("keep").Any(l => Known.Means(l[1], part))) continue;
                 else if (on || !Shared(part, m, all, true)) Switch(part, m.Note, on);
             if (on && m.Parts.Any(IsLogic)) LetPaksRun();
             Guard();
@@ -525,6 +538,8 @@ namespace AbyssalLauncher
             SaveList(list);
         }
 
+        const string Studio = "GCMCModSettings"; // it runs the scripts of subscribed items as well, except for those that have a folder or a line in mods.txt here
+
         // The files go to the backup folder; nothing is deleted for good.
         public void Remove(Mod m)
         {
@@ -536,6 +551,7 @@ namespace AbyssalLauncher
             }
             if (m.Note != null) m.Note.Delete();
             if (RunsItems()) Bar(StartedByItems().Intersect(m.Parts.Concat(m.Note == null ? new List<string>() : m.Note.Started), StringComparer.OrdinalIgnoreCase));
+            if (CanStart(Studio) && Enabled(Studio) && m.Note != null && m.Note.Item != "" && Workshop.Items(Root).Any(i => i.Id == m.Note.Item)) Bar(m.Parts.Where(p => KindOf(p) == Kind.Ue4ss));
             foreach (var l in Pointers(m.Id)) if (File.Exists(l.Key) && Payload.Equal(File.ReadAllBytes(l.Key), Encoding.Default.GetBytes(l.Value))) File.Delete(l.Key);
             App.Log("移除 {0}", m.Name);
         }
@@ -722,7 +738,7 @@ namespace AbyssalLauncher
                     if (old.Note != null) old.Note.Delete();
                 }
                 foreach (var o in all.Where(o => o != old && o.Note != null && o.Parts.All(x => KindOf(x) == Kind.Loader || note.Parts.Contains(x, StringComparer.OrdinalIgnoreCase)))) o.Note.Delete(); // it is a part of this mod now
-                if (m.Wrapper != "" && Directory.Exists(FolderOf(m.Wrapper))) Remove(m.Wrapper); // it would put its own copies in place again at every start
+                if (m.Wrapper != "" && Directory.Exists(FolderOf(m.Wrapper)) && m.Parts.Any(x => Directory.GetFileSystemEntries(FolderOf(m.Wrapper), Bare(x.Id) + "*", SearchOption.AllDirectories).Length > 0)) Remove(m.Wrapper); // it would put its own copies in place again at every start. Without a copy in it, it is another mod with this name
                 if (m.Item != null || m.Parts.Count > 1 || !Payload.Has(m.Id) && (m.Title != "" || m.Version != "" || m.Json != null || m.Icon != null || note.Files.Count > 0 || note.Given.Count > 0)) note.Save();
                 names.Add(m.Name);
             }

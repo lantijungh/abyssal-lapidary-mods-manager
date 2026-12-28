@@ -1632,18 +1632,6 @@ Stonewhisper
 委托报酬加成
 Commission Reward Boost
 
-要用它自带的安装程序来装。先退出游戏，再打开它的文件夹，双击“{0}”，点“安装 / 修复”。装好以后，就能在这里开关和卸载
-It has an installer of its own. Quit the game, open its folder, double-click “{0}” and click “Install / Repair”. After that, you can switch and uninstall it here
-
-和创意工坊里的版本不一样，要再装一次。先退出游戏，再打开它的文件夹，双击“{0}”，点“安装 / 修复”
-Not the version that is on the Workshop, so install it once more. Quit the game, open its folder, double-click “{0}” and click “Install / Repair”
-
-和创意工坊里的版本不一样，要再装一次。先启用它，不然它的安装程序会停下来
-Not the version that is on the Workshop, so install it once more. Enable it first, or its installer will refuse to go on
-
-只导入它的脚本看不到画面，还要装它自带的程序。请打开它的文件夹，双击里面的“一键安装_OreXray.bat”
-Its script alone shows nothing, its own program is needed as well. Open its folder and double-click the file whose name ends with _OreXray.bat (one-click install)
-
 它把仓库扩到 6 页，存档也会变成 6 页的格式。以后想停用它，请先备份存档。
 It gives the storage six pages and writes the saves in a format for six pages. Back up your saves before you switch it off again.
 
@@ -1652,6 +1640,30 @@ If there are still two ores in the Unity Stele, or a rite is going on, take the 
 
 已经加成过的委托，报酬不会变回去。之后新来的委托恢复正常。
 Commissions with a raised reward keep it. New ones pay the usual reward again.
+
+石碑立即结算
+Instant Stele Results
+
+石碑仪式开始后马上出结果，不用过夜
+Stele rites finish at once, without sleeping first
+
+更多嗜好品·地渊茗百道
+Abyssal Tea Collection
+
+茶商多卖三种茶，当天有效：看穿矿石、免除活化异常、修得更快
+Teas to see into ore, quicken safely, repair fast
+
+买过或者喝过它的茶，就先别卸载。先进游戏，在设置的“更多嗜好品·地渊茗百道”里点“卸载模组”，再读出每个存档，点“清理当前档”，存好以后再来卸载。
+If you have bought or drunk its teas, do not uninstall it yet. In the game, open Settings → More Indulgences and click “Uninstall mod”. Then load each of your saves, click “Clean current save” and save the game. After that, uninstall it here.
+
+它还没有适配游戏 1.0.8：多出来的 3 页不会出现，要等作者更新。第 4 到 6 页里放过矿石的话，先备份存档。
+It does not support game version 1.0.8 yet: its three extra pages do not appear, and only its author can change that. If there is ore of yours on pages 4 to 6, back up your saves first.
+
+{0} 还没有适配现在的游戏版本
+{0} does not support this version of the game yet
+
+还没适配现在的游戏版本
+not made for this game version yet
 
 工坊订阅
 Workshop
@@ -1827,9 +1839,6 @@ It is very large, so the manager has not opened it by itself. To import it, drag
 打不开：{0}
 It cannot be opened: {0}
 
-{0} 要用它自带的安装程序来装。管理器不会运行它，请打开它的文件夹自己运行，它装进游戏的模组管理器会认出来
-{0} has an installer of its own. The manager does not run it: open its folder and run it yourself, and the manager will recognize the mods it puts into the game
-
 # ---- finding what is missing ----
 
 正在找 {0}…
@@ -1873,9 +1882,6 @@ Replaces {0}: both need {1}, so only one can be installed
 
 {0} 里没有认得出的模组。管理器能装 UE4SS、BaseMod、pak、asi 和 dll 模组
 No known kind of mod was found in {0}. The manager can install UE4SS, BaseMod, pak, asi and dll mods
-
-{0} 是安装程序或单独的工具，读不出里面的模组。管理器不会运行它。请找压缩包版本，或者自己运行它，它装进游戏的模组管理器会认出来
-{0} is an installer or a program of its own, and the mods in it cannot be read. The manager does not run it. Look for an archive of the mod, or run it yourself: the manager recognizes the mods it adds to the game
 
 {0} 里只有加载 asi 的 dll，还没有模组需要它。导入 asi 模组时，管理器会自己来找它
 {0} only holds a dll that loads asi plugins, and no mod needs it yet. When you import an asi mod, the manager looks for it by itself
@@ -2159,3 +2165,234 @@ Switched off in the game, does not run
 
 移到 BaseMod {0}
 Moved {0} to BaseMod
+
+找不到 {0}
+{0} was not found
+
+要用它自带的安装程序来装。点“运行安装程序”，按它的提示装好以后，就能在这里开关和卸载
+It has an installer of its own. Click “Run installer” and follow it. After that, you can switch and uninstall it here
+
+里面没有能直接导入的模组，只有程序。它可能是安装程序，也可能是单独的工具，先看看作者的说明
+There is no mod in it that can be imported, only a program. It can be an installer or a tool. See what the author says about it first
+
+和创意工坊里的版本不一样，要再运行一次它的安装程序
+Not the version from the Workshop. Run its installer again
+
+安装程序改了 {0}
+The installer changed {0}
+
+已装好{0}
+Installed {0}
+
+它换掉或删掉的文件，原来的在备份里
+The files that it replaced or deleted are in the backup
+
+运行哪一个程序？
+Which program do you want to run?
+
+下一步
+Next
+
+看不出哪一个是安装程序。拿不准的话，先看看作者的说明。
+The manager cannot tell which one is the installer. If you are not sure, see what the author says first.
+
+运行“{0}”？
+Run “{0}”?
+
+运行
+Run
+
+它来自“{0}”。
+It comes from “{0}”.
+
+这是模组作者做的程序，管理器不知道它会做什么。只运行你信任的。
+It was made by the author of the mod. The manager does not know what it does. Only run it if you trust it.
+
+这是别人做的程序，可能是安装程序，也可能是单独的工具。管理器不知道它会做什么，只运行你信任的。
+Somebody else made this program. It can be an installer or a tool. The manager does not know what it does. Only run it if you trust it.
+
+它会打开自己的窗口，按它的提示安装就行。要选游戏文件夹的话，选 {0}
+It opens a window of its own. Follow what it says. If it asks for the game folder, choose {0}
+
+{0}现在是停用的，会先启用它，这样安装程序才找得到它的文件。
+{0} is off now. It will be switched on first, so that the installer finds its files.
+
+正在准备安装程序…
+Getting the installer ready…
+
+安装程序准备好了。
+The installer is ready.
+
+{0} 没有运行成功：{1}
+{0} could not be run: {1}
+
+没有运行它。
+It was not run.
+
+运行 {0}
+Ran {0}
+
+正在等“{0}”
+Waiting for “{0}”
+
+在它自己的窗口里安装。装完把它关掉，管理器就会接着检查。
+Install the mod in its own window. Close it when you are done, and the manager goes on.
+
+装好了它却没有关掉的话，点“装好了”。
+If it is done but does not close, click “It is installed”.
+
+装好了
+It is installed
+
+正在看它装了什么…
+Looking at what it has installed…
+
+游戏文件夹没有变化。
+Nothing has changed in the game folder.
+
+游戏文件夹没有变化
+Nothing has changed in the game folder
+
+它还开着别的窗口的话，等它装完，再点“再看一次”。
+If another window of it is still open, wait until it is done and click “Look again”.
+
+也可能装到别的文件夹去了。管理器用的是 {0}
+Or it has used another folder. The manager uses {0}
+
+再看一次
+Look again
+
+不用了
+No, thanks
+
+它改了游戏文件夹里的 {0} 个文件，但管理器认不出里面的模组。改了哪些，写在管理器自己的日志里。
+It has changed {0} files in the game folder, but the manager sees no mod in them. Its log lists the files.
+
+{0} 是安装程序或单独的工具，读不出里面的模组。把它单独拖进窗口，就能运行它
+{0} is an installer or a tool, and the mods in it cannot be read. To run it, drop it on the window by itself
+
+{0} 要用它自带的安装程序来装。把它单独拖进窗口，就能运行它的安装程序
+{0} has an installer of its own. To run it, drop it on the window by itself
+
+你订阅的{0}要用自带的安装程序来装，点“工坊订阅”就能运行。
+{0} from your subscriptions needs its own installer. Click “Workshop” to run it.
+
+运行安装程序…
+Run installer…
+
+运行它的程序…
+Run its program…
+
+只导入它的脚本看不到画面，要用它自带的安装程序来装
+Its script alone shows nothing. Install it with its own installer
+
+模组管理器 GCMCModSettings
+GCMCModSettings
+
+在游戏里设置支持它的模组，也会直接运行订阅的脚本模组
+Settings page for mods, also runs subscribed ones
+
+背包饰品加成
+Inventory Bonuses
+
+背包里的成品饰品也有加成，每种属性算最好的 5 件
+Jewellery in your bag counts, best five per stat
+
+破碎机拓展升级
+Crusher Upgrades
+
+破碎机满级后还能再升六次：装得更多，出料更多，少伤宝石
+Six more crusher upgrades: more ore, safer gems
+
+矿物猎人拓展升级
+Mineral Hunter Upgrades
+
+矿物猎人多出八条升级路线，能指定品质，找更大的晶体
+Eight upgrade lines: quality, bigger crystals, more
+
+博物馆
+Museum
+
+首饰室多一扇门，通往自己的博物馆，能摆宝石、矿物和遗物
+A museum behind a new door for gems, ores and relics
+
+新宝石
+New Gems
+
+多 36 种新宝石，各有各的样子和佩戴效果
+36 new gems with their own looks and effects
+
+新宝石的外观
+New Gems: looks
+
+和「新宝石」一套，让新宝石有自己的颜色和光泽
+Part of New Gems: their colours and shine
+
+新宝石：Voidhollow
+New Gems: Voidhollow
+
+和「新宝石」一套，戴上 Voidhollow 宝石时画面和文字会变怪
+Part of New Gems: this one distorts colours and text
+
+结节检测锤不磨损
+Sounding Hammer
+
+结节检测锤怎么用都不掉耐久
+The Nodule Sounding Hammer does not wear out
+
+时间冻结
+Time Freeze
+
+干活不花时间，按 T 或者睡觉，时间才会走
+Work takes no time, only T or sleep moves the day
+
+开关时间冻结
+switches it on and off
+
+已拥有数量
+Owned Count
+
+制作和购买时显示已经有几个，做工具时还显示属性
+Shows how many you own when you craft or buy
+
+新切法
+New Cuts
+
+多 21 种切法，每种配三款镶座
+21 new cuts, each with three settings
+
+更多镶座
+More Settings
+
+多 41 款镶座，有几款还能再镶小宝石
+41 more settings, some with seats for extra gems
+
+工坊日
+Workshop Day
+
+在日历上挑一天不接散客，当天干活只花一半时间
+A day without walk-ins, work takes half the time
+
+创意工坊里由它运行的模组会跟着停用。那些模组卸载前要先收尾的话，先进游戏弄好、存档，再来卸载它。
+The Workshop mods that it runs stop as well. If one of them needs something done in the game before it goes, do that first and save.
+
+先进游戏，在设置的“Mod设置 → 背包饰品加成”里关掉“自动加成”，存好档再卸载。
+First open its page in the settings of the game (Mod设置 → 背包饰品加成), switch off “自动加成” (automatic bonuses) and save the game. Then uninstall it.
+
+先进游戏，把破碎机里的矿石和产物都取出来，在设置的“破碎机拓展升级”里点“回退当前存档”，再存档。每个存档都要做一遍，然后再来卸载。
+First take all ore and results out of the crusher in the game. Then open Settings → Crusher Upgrades, click “Reset this save” and save the game. Do this in each of your saves, then uninstall it here.
+
+先进游戏，收完所有扩展委托的矿石，在设置的“矿物猎人拓展升级”里点“准备卸载”，再存档。每个存档都要做一遍，然后再来卸载。
+First collect all extended orders in the game. Then open Settings → Mineral Hunter Upgrades, click “Prepare to uninstall” and save the game. Do this in each of your saves, then uninstall it here.
+
+先进游戏，把博物馆里的宝石和遗物都拿出来，存好档再卸载。
+First take all gems and relics out of the museum in the game and save. Then uninstall it.
+
+先进游戏，把新宝石都卖掉或用掉，里面有新宝石的矿石也要处理完，存好档再卸载。不然游戏找不到这些宝石，可能会闪退。
+First sell or use up the new gems in the game, finish every ore that has one inside, and save. Then uninstall it. A save with a gem that is gone can crash the game.
+
+新切法会从背包里消失。切好的宝石形状不变，但用新切法做的首饰会少掉宝石周围的金属。
+The new cuts disappear from your bag. Finished gems keep their shape, but jewellery with such a gem loses the metal around it.
+
+用了这些镶座的首饰会变成游戏自带的第一款。这时候再存档，就变不回来了。
+Jewellery with these settings shows the first one of the game instead. If you save then, it stays that way.

@@ -350,7 +350,7 @@
       <Grid Margin="0,0,0,8">
         <l:Cut Fill="#22363A" Stroke="#3A5356" Size="10"/>
         <DockPanel Margin="16,10,14,11">
-          <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Fixes}" VerticalAlignment="Center" Margin="4,0,0,0" Focusable="False">
+          <ItemsControl DockPanel.Dock="{Binding Side}" ItemsSource="{Binding Fixes}" VerticalAlignment="Center" Margin="{Binding Gap}" Focusable="False">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate><DataTemplate>
               <Button Style="{StaticResource Btn}" Content="{Binding Text}" IsEnabled="{Binding Free}" Height="28" Padding="14,0" Margin="8,0,0,0"/>
