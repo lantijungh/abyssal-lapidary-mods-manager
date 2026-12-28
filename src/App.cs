@@ -18,8 +18,8 @@ namespace AbyssalLauncher
 
         public const string SteamAppId = "3797790", TestedGame = "1.0.8", Home = "https://github.com/lantijungh/abyssal-lapidary-mods-manager";
         // The title of the window and the file with the usage text, in the order of L.Codes. A manager that is already open is found by its title, whatever its language.
-        public static readonly string[] Titles = { "地渊珠宝匠 Mods Manager", "地淵珠寶匠 Mods Manager", "Abyssal Lapidary Mods Manager", "Ювелир Бездны Mods Manager", "심연의 세공사 Mods Manager" };
-        static readonly string[] Manuals = { "使用说明.txt", "使用說明.txt", "Manual.txt", "Руководство.txt", "사용 설명서.txt" };
+        public static readonly string[] Titles = { "地渊珠宝匠 Mods Manager", "地淵珠寶匠 Mods Manager", "Abyssal Lapidary Mods Manager", "Ювелир Бездны Mods Manager", "심연의 세공사 Mods Manager", "Abyssal Lapidary Mods Manager" };
+        static readonly string[] Manuals = { "使用说明.txt", "使用說明.txt", "Manual.txt", "Руководство.txt", "사용 설명서.txt", "Příručka.txt" };
         public static string Title { get { return Titles[Array.IndexOf(L.Codes, L.Code)]; } }
 
         public static string Version
@@ -164,7 +164,7 @@ namespace AbyssalLauncher
         // Should a mod that belongs to this copy be installed at the next start? Every copy of the manager writes down what the player has uninstalled,
         // so that no other copy brings it back.
         public static bool Wanted(string id) { return Chosen(id) != "0"; }
-        public static void Want(string id, bool on) { if (!new[] { "Crash", "Hunt", "Language", "Maximized", "Offered", "Paused", "Rate", "SavesFirst", "Shop", "ShopFix", "ShopShortcut", "ShopUpdate", "Window" }.Contains(id, StringComparer.OrdinalIgnoreCase)) Choose(id, on ? "1" : "0"); }
+        public static void Want(string id, bool on) { if (!new[] { "Crash", "Hunt", "Ignored", "Language", "Maximized", "Offered", "Paused", "Rate", "SavesFirst", "Shop", "ShopFix", "ShopShortcut", "ShopUpdate", "Window" }.Contains(id, StringComparer.OrdinalIgnoreCase)) Choose(id, on ? "1" : "0"); }
         // A one-click version that the player has not opened yet.
         public static bool IsNew { get { return Payload.Mods.Count > 0 && !Stamps().Contains(Stamp(BuiltInDir)); } }
         // Whoever opens a new one-click version wants these mods, even after uninstalling them some time ago. installed: is one of them still there?

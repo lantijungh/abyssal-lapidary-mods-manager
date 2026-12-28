@@ -17,12 +17,12 @@ Installs, updates and manages mods for [Abyssal Lapidary](https://store.steampow
 - **It tells you whether the mods have loaded.** Once the game runs, it says how many mods have loaded and which ones have not. **Log** opens the mod logs of the last five runs, to read or to send to an author. Your Windows user name is taken out.
 - **Step-by-step search.** If nobody knows which mod causes a problem, the manager switches some of them off at a time and you tell it whether the problem is still there. Ten mods take four tries at most, and everything can be put back as it was.
 - **Switch, update and uninstall** every mod on its own, or switch all of them off with one click.
-- **Conflicts.** See which mods use the same key, replace the same files, are installed twice or do not go together.
+- **Conflicts.** See which mods use the same key, replace the same files, are installed twice or do not go together. If you know about a problem and do not mind it, click **Ignore**; you can get it back at any time.
 - **Keys.** Click a mod and give it another key, if it has them in a settings file. When two mods use the same key, one click gives one of them a key that no mod uses.
 - **Load order.** Drag the mods into the order you want.
 - **Backups.** Files that are replaced or removed go to a backup folder. Your saves are never changed. A mod that you install again gets back the settings you had.
 - **Feedback.** The button at the bottom of the window leads to the places where you can report a problem, rate the manager, write a review or give it a star. Now and then a little gem in the window asks for a rating; click **Don't ask again** and it will not come back.
-- **Five languages.** English, Russian, Korean, Simplified and Traditional Chinese. The window uses the language of the game, and the button at the top right changes it.
+- **Six languages.** English, Russian, Czech, Korean, Simplified and Traditional Chinese. The window uses the language of the game, and the button at the top right changes it.
 - **For authors:** pack your mod together with the manager and UE4SS. Players unpack it, open the manager and are done. See [for mod authors](docs/for-mod-authors.md).
 
 It is a manager: apart from that small fix for the designs, no mods are inside. If you are looking for mods to begin with, have a look at [Much better smart auto-sort, Facet Planner and Auto-Sort Animation](https://github.com/lantijungh/abyssal-lapidary-mods) by Lanti, and at Ore Marks ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615), [GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)), Jewellery Lock ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862526695), [GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)) and Gramophone ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862564004), [GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)).
@@ -133,12 +133,12 @@ This is a fan project and has no connection to the developers of the game.
 - **告诉你模组加载了没有。** 游戏启动以后，会说几个已加载、哪个没有加载成功。点「**查看日志**」可以打开最近五次的模组日志，自己看或者发给作者都行，里面没有你的 Windows 用户名。
 - **逐步排查。** 不知道是哪个模组的问题时，管理器每次只开一部分模组，你告诉它问题还在不在。十个模组最多试四次，最后可以恢复原样。
 - **每个模组单独开关、更新和卸载**，也可以一次全部停用。
-- **检查冲突**，看看哪些模组用了同一个按键、替换了同样的文件、装了两份，或者不能一起用。
+- **检查冲突**，看看哪些模组用了同一个按键、替换了同样的文件、装了两份，或者不能一起用。已经知道的问题可以点「**忽略**」，随时能找回来。
 - **更改按键。** 模组把按键写在设置文件里的，点开它就能换成别的键。两个模组用同一个键时，点一下就能把其中一个换成没有模组用的键。
 - **加载顺序**，上下拖动就能调整。
 - **自动备份**，替换或移除的文件都放进备份文件夹，不改动存档。卸载过的模组再装回来，会放回你上次用的设置。
 - **反馈和评价：** 窗口下面的按钮会带你去反馈问题、去工坊点赞、写评价和到 GitHub 点星的地方。偶尔会有一颗小宝石在窗口里求好评，点「**别再弹了**」，它就不会再来。
-- **五种语言：** 简体中文、繁体中文、英语、俄语和韩语。窗口跟随游戏的语言，也可以点右上角的按钮换。
+- **六种语言：** 简体中文、繁体中文、英语、俄语、韩语和捷克语。窗口跟随游戏的语言，也可以点右上角的按钮换。
 - **给模组作者：** 可以把你的模组和管理器、UE4SS 一起打包，玩家解压后打开就能装。见[给模组作者](docs/for-mod-authors.md#给模组作者)。
 
 这里只有管理器，除了上面这个小修复，不带任何模组。想先找几个模组用，可以看看 Lanti 的[更好的整理、刻面估价和整理动画](https://github.com/lantijungh/abyssal-lapidary-mods)，还有矿石标记（[创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615)、[GitHub 下载页](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)）、首饰上锁（[创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3862526695)、[GitHub 下载页](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)）和留声机（[创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3862564004)、[GitHub 下载页](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)）。

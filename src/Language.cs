@@ -8,11 +8,11 @@ using System.Text.RegularExpressions;
 
 namespace AbyssalLauncher
 {
-    // The language of the window. The sources have the Simplified Chinese texts; en.txt, ru.txt, ko.txt and zh-Hant.txt have a translation of each of them.
+    // The language of the window. The sources have the Simplified Chinese texts; en.txt, ru.txt, cs.txt, ko.txt and zh-Hant.txt have a translation of each of them.
     static class L
     {
         // As the game names them, and what they call themselves.
-        public static readonly string[] Codes = { "zh", "zh-Hant", "en", "ru", "ko" }, Names = { "简体中文", "繁體中文", "English", "Русский", "한국어" };
+        public static readonly string[] Codes = { "zh", "zh-Hant", "en", "ru", "ko", "cs" }, Names = { "简体中文", "繁體中文", "English", "Русский", "한국어", "Čeština" };
         static readonly Dictionary<string, Dictionary<string, string>> all = Codes.Where(c => c != "zh").ToDictionary(c => c, c => Read(c + ".txt"));
         static string code;
 
@@ -31,7 +31,14 @@ namespace AbyssalLauncher
         // What the player chose, else the language of the game, which its mods follow too, else the one of Windows.
         public static string Code
         {
-            get { return code ?? (code = Known(App.Chosen("Language") ?? Game.Language() ?? CultureInfo.CurrentUICulture.Name)); }
+            get
+            {
+                if (code != null) return code;
+                var chosen = App.Chosen("Language");
+                code = Known(chosen ?? Game.Language() ?? CultureInfo.CurrentUICulture.Name);
+                if (chosen == null) code = Known(Game.Spoken(code)); // after that, as looking for the game may write to the log, in some language
+                return code;
+            }
             set { code = value; App.Choose("Language", value); }
         }
         // zh-Hans, zh-TW, ru-RU … as one of the codes. English for a language that is not here.

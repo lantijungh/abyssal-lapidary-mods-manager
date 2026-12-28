@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace AbyssalLauncher
@@ -76,6 +78,31 @@ namespace AbyssalLauncher
         public List<string> Lacking = new List<string>(); // what has to be found and imported
         public List<string> Mods = new List<string>(), Enable = new List<string>(); // the player can switch these off, or on
         public Dictionary<string, string> Notes = new Dictionary<string, string>(); // what the card of a mod says about it
+        public string What = "";                // the kind of problem and what else tells it from others, in no language
+
+        // The same problem with the same mods has the same mark, however the window words it.
+        public string Mark
+        {
+            get
+            {
+                var its = Mods.Union(Notes.Keys).Select(id => id.ToLowerInvariant()).OrderBy(id => id, StringComparer.Ordinal);
+                return Payload.Hash(new MemoryStream(Encoding.UTF8.GetBytes(What.ToLowerInvariant() + "\n" + string.Join("\n", its)))).Substring(0, 12);
+            }
+        }
+    }
+
+    // The problems that the player does not want to hear of any more. One comes back when something about it changes.
+    static class Ignored
+    {
+        const int Most = 300; // so that the file does not grow for ever
+        public static List<string> All { get { return (App.Chosen("Ignored") ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).ToList(); } }
+        public static void Set(Finding f, bool on)
+        {
+            var all = All;
+            all.Remove(f.Mark);
+            if (on) all.Add(f.Mark);
+            App.Choose("Ignored", all.Count == 0 ? null : string.Join(" ", all.Skip(all.Count - Most)));
+        }
     }
 
     // Looks for mods that get in each other's way or cannot run.
@@ -91,7 +118,7 @@ namespace AbyssalLauncher
 
             // for BaseMod, but not where BaseMod looks for them: they do not run, so nothing else about them counts
             var astray = mods.Where(m => m.Parts.Any(e.Astray)).ToList();
-            if (astray.Count > 0) found.Add(new Finding { Astray = true, Title = L.T("{0} 放错了文件夹", L.List(astray.Select(Name))), Text = L.T("给 BaseMod 用的模组要放在 BaseMod 的文件夹里，放在现在的位置不会运行。点一下就能移过去，设置也会一起带走。"), Notes = astray.ToDictionary(m => m.Id, m => L.T("放错了文件夹，不会运行")) });
+            if (astray.Count > 0) found.Add(new Finding { What = "astray", Astray = true, Title = L.T("{0} 放错了文件夹", L.List(astray.Select(Name))), Text = L.T("给 BaseMod 用的模组要放在 BaseMod 的文件夹里，放在现在的位置不会运行。点一下就能移过去，设置也会一起带走。"), Notes = astray.ToDictionary(m => m.Id, m => L.T("放错了文件夹，不会运行")) });
             mods.RemoveAll(astray.Contains); all.RemoveAll(m => astray.Any(a => a.Id == m.Id));
 
             // cannot run
@@ -101,44 +128,44 @@ namespace AbyssalLauncher
                 {
                     var names = e.ScriptOf(part).Needs.Where(n => !e.HasModule(part, n)).ToList();
                     var missing = L.List(names);
-                    if (missing != "") One(found, m, L.T("{0} 缺少前置：{1}", Name(m), missing), L.T("没有找到它需要的 Lua 库，可能无法运行。请看看它的下载页面要求什么，把那个压缩包也导入。"), L.T("缺少前置 {0}", missing), f => f.Lacking.AddRange(names));
+                    if (missing != "") One(found, m, L.T("{0} 缺少前置：{1}", Name(m), missing), L.T("没有找到它需要的 Lua 库，可能无法运行。请看看它的下载页面要求什么，把那个压缩包也导入。"), L.T("缺少前置 {0}", missing), "lacks " + string.Join("|", names), f => f.Lacking.AddRange(names));
                     var lacks = e.Lacks(part);
-                    if (lacks > 0) One(found, m, L.T("{0} 和现在的 UE4SS 不匹配", Name(m)), L.T("它的 dll 需要的 {0} 个函数在现在的 UE4SS（{1}）里没有，加载不了。请找支持这个版本的 {2}。", lacks, e.RuntimeName(), Name(m)), L.T("和现在的 UE4SS 不匹配"));
-                    if (!e.CanStart(part)) One(found, m, L.T("{0} 的文件不全", Name(m)), L.T("文件夹里没有 Scripts\\main.lua 或 dlls\\main.dll，UE4SS 无法加载它。请重新导入。"), L.T("文件不全"), f => f.Again = m.Id);
+                    if (lacks > 0) One(found, m, L.T("{0} 和现在的 UE4SS 不匹配", Name(m)), L.T("它的 dll 需要的 {0} 个函数在现在的 UE4SS（{1}）里没有，加载不了。请找支持这个版本的 {2}。", lacks, e.RuntimeName(), Name(m)), L.T("和现在的 UE4SS 不匹配"), "runtime " + e.RuntimeName());
+                    if (!e.CanStart(part)) One(found, m, L.T("{0} 的文件不全", Name(m)), L.T("文件夹里没有 Scripts\\main.lua 或 dlls\\main.dll，UE4SS 无法加载它。请重新导入。"), L.T("文件不全"), "no script", f => f.Again = m.Id);
                 }
                 var gone = e.Gone(m);
-                if (gone.Count > 0) One(found, m, L.T("{0} 的文件不全", Name(m)), L.T("少了 {0}。请重新导入这个模组。", L.List(gone.Select(Engine.Shown))), L.T("文件不全"), f => f.Again = m.Id);
-                if (m.Has(Kind.Plugin) && !e.HasPluginLoader()) One(found, m, L.T("{0} 缺少前置：{1}", Name(m), Engine.AsiLoader), L.T("asi 插件要靠这个加载器才能运行。请从作者 ThirteenAG 的页面下载 Ultimate-ASI-Loader_x64.zip，不用解压，再点“帮我找”，或者拖进窗口。"), L.T("缺少前置 {0}", Engine.AsiLoader), f => f.Lacking.Add(Engine.AsiLoader));
+                if (gone.Count > 0) One(found, m, L.T("{0} 的文件不全", Name(m)), L.T("少了 {0}。请重新导入这个模组。", L.List(gone.Select(Engine.Shown))), L.T("文件不全"), "gone " + string.Join("|", gone), f => f.Again = m.Id);
+                if (m.Has(Kind.Plugin) && !e.HasPluginLoader()) One(found, m, L.T("{0} 缺少前置：{1}", Name(m), Engine.AsiLoader), L.T("asi 插件要靠这个加载器才能运行。请从作者 ThirteenAG 的页面下载 Ultimate-ASI-Loader_x64.zip，不用解压，再点“帮我找”，或者拖进窗口。"), L.T("缺少前置 {0}", Engine.AsiLoader), "lacks " + Engine.AsiLoader, f => f.Lacking.Add(Engine.AsiLoader));
                 foreach (var need in Needs(m))
                 {
                     if (need.Equals("UE4SS", StringComparison.OrdinalIgnoreCase) || need.Equals(Workshop.Loader, StringComparison.OrdinalIgnoreCase) || need == "BaseMod" && e.HasBaseMod()) continue;
                     var other = every.FirstOrDefault(o => o.Id != m.Id && Called(need, o.Meta, o.Parts));
                     if (other != null && e.IsOn(other)) continue;
                     One(found, m, L.T(other == null ? "{0} 缺少前置：{1}" : "{0} 需要 {1}，它现在是停用的", Name(m), other == null ? need : Name(other)),
-                        other != null ? L.T("没有它，{0} 可能无法运行。", Name(m)) : need == "BaseMod" ? L.T("BaseMod 是另一位作者做的模组框架，要先装好它，这个模组才会运行。请下载 BaseMod，把它的压缩包也导入。") : L.T("它的作者写明需要这个模组。请把那个压缩包也导入。"), L.T("缺少前置 {0}", other == null ? need : Name(other)), f => { if (other != null) f.Enable.Add(other.Id); else f.Lacking.Add(need); });
+                        other != null ? L.T("没有它，{0} 可能无法运行。", Name(m)) : need == "BaseMod" ? L.T("BaseMod 是另一位作者做的模组框架，要先装好它，这个模组才会运行。请下载 BaseMod，把它的压缩包也导入。") : L.T("它的作者写明需要这个模组。请把那个压缩包也导入。"), L.T("缺少前置 {0}", other == null ? need : Name(other)), (other == null ? "lacks " : "needs ") + need, f => { if (other != null) f.Enable.Add(other.Id); else f.Lacking.Add(need); });
                 }
             }
 
             // known not to work as it should with this version of the game
             var game = Game.Version(e.Root);
-            foreach (var m in mods) { var why = e.Stale(m, game); if (why != null) One(found, m, L.T("{0} 还没有适配现在的游戏版本", Name(m)), L.T(why), L.T("还没适配现在的游戏版本")); }
+            foreach (var m in mods) { var why = e.Stale(m, game); if (why != null) One(found, m, L.T("{0} 还没有适配现在的游戏版本", Name(m)), L.T(why), L.T("还没适配现在的游戏版本"), "stale " + game); }
 
-            foreach (var m in mods.Where(m => m.Parts.Any(e.OffInGame))) One(found, m, L.T("{0} 在游戏里被关掉了", Name(m)), L.T("BaseMod 在游戏的主菜单里也有一份模组列表。它在那里是关着的，所以不会运行。不想用它的话，可以不管。"), L.T("在游戏里被关掉了，不会运行"), f => { f.Serious = false; f.Enable.Add(m.Id); });
+            foreach (var m in mods.Where(m => m.Parts.Any(e.OffInGame))) One(found, m, L.T("{0} 在游戏里被关掉了", Name(m)), L.T("BaseMod 在游戏的主菜单里也有一份模组列表。它在那里是关着的，所以不会运行。不想用它的话，可以不管。"), L.T("在游戏里被关掉了，不会运行"), "off in the game", f => { f.Serious = false; f.Enable.Add(m.Id); });
 
             // started from the Workshop as well
             var doubled = e.Doubled(every);
             foreach (var g in doubled.GroupBy(e.IsOn))
-                found.Add(new Finding { Twice = true, Anyway = !g.Key, Title = L.T(g.Key ? "{0} 会运行两次" : "{0} 停用了，但还会运行", L.List(g.Select(Name))), Text = L.T("WorkshopLoader 会直接从创意工坊的文件夹里运行你订阅的模组，不管管理器有没有装它们。"), Notes = g.ToDictionary(m => m.Id, m => L.T("会运行两次")) });
+                found.Add(new Finding { What = g.Key ? "twice" : "off but runs", Twice = true, Anyway = !g.Key, Title = L.T(g.Key ? "{0} 会运行两次" : "{0} 停用了，但还会运行", L.List(g.Select(Name))), Text = L.T("WorkshopLoader 会直接从创意工坊的文件夹里运行你订阅的模组，不管管理器有没有装它们。"), Notes = g.ToDictionary(m => m.Id, m => L.T("会运行两次")) });
             var back = e.Restored(every);
             if (back.Count > 0)
-                found.Add(new Finding { Anyway = true, Title = L.T("{0} 停用了，但还会运行", L.List(back.Select(Name))), Text = L.T("WorkshopLoader 会把创意工坊里的 pak 文件重新放进游戏。不想用这个模组，就到创意工坊取消订阅，或者停用 WorkshopLoader。"), Notes = back.ToDictionary(m => m.Id, m => ""), Mods = { Workshop.Loader } });
+                found.Add(new Finding { What = "off but comes back", Anyway = true, Title = L.T("{0} 停用了，但还会运行", L.List(back.Select(Name))), Text = L.T("WorkshopLoader 会把创意工坊里的 pak 文件重新放进游戏。不想用这个模组，就到创意工坊取消订阅，或者停用 WorkshopLoader。"), Notes = back.ToDictionary(m => m.Id, m => ""), Mods = { Workshop.Loader } });
 
             // the same mod twice, and mods that are known not to get along
             foreach (var pair in Pairs(mods))
-                if (Engine.SameName(pair[0].Id, pair[1].Id) || Lua(pair[0]).Any(p => Lua(pair[1]).Any(o => e.SameScript(p, o)))) Two(found, pair, "{0} 和 {1} 是同一个模组", "装了两份，两份都会运行。请停用其中一份。", "和 {0} 是同一个模组");
-                else if (SameMod(pair[0].Parts, pair[0].Meta, pair[1].Parts, pair[1].Meta)) Two(found, pair, "{0} 和 {1} 是同一个模组", "这是同一个模组的两种版本，一起开会互相干扰。请停用其中一个。", "和 {0} 是同一个模组");
+                if (Engine.SameName(pair[0].Id, pair[1].Id) || Lua(pair[0]).Any(p => Lua(pair[1]).Any(o => e.SameScript(p, o)))) Two(found, pair, "{0} 和 {1} 是同一个模组", "装了两份，两份都会运行。请停用其中一份。", "和 {0} 是同一个模组", "same");
+                else if (SameMod(pair[0].Parts, pair[0].Meta, pair[1].Parts, pair[1].Meta)) Two(found, pair, "{0} 和 {1} 是同一个模组", "这是同一个模组的两种版本，一起开会互相干扰。请停用其中一个。", "和 {0} 是同一个模组", "same");
                 else if (Apart(pair[0].Parts, pair[0].Meta, pair[1].Parts, pair[1].Meta))
-                    Two(found, pair, "{0} 和 {1} 不能一起用", "两个模组会改动同样的内容，建议只开一个。", "和 {0} 不能一起用");
+                    Two(found, pair, "{0} 和 {1} 不能一起用", "两个模组会改动同样的内容，建议只开一个。", "和 {0} 不能一起用", "apart");
             var said = found.Where(f => f.Mods.Count == 2).Select(f => string.Join("|", f.Mods)).ToList();
 
             // paks with the same files in them
@@ -147,7 +174,7 @@ namespace AbyssalLauncher
                 if (said.Contains(Key(pair))) continue;
                 var both = Paks(e, pair[0]).Except(pair[1].Parts).SelectMany(e.PakNames).Intersect(Paks(e, pair[1]).Except(pair[0].Parts).SelectMany(e.PakNames)).Select(Last).ToList();
                 if (both.Count == 0) continue;
-                Two(found, pair, "{0} 和 {1} 替换了同样的游戏文件", "", "和 {0} 替换了同样的文件");
+                Two(found, pair, "{0} 和 {1} 替换了同样的游戏文件", "", "和 {0} 替换了同样的文件", "files");
                 found.Last().Text = L.T("{0}。只有一个模组的文件会生效，建议只开一个。", Some(both));
                 said.Add(Key(pair));
             }
@@ -161,7 +188,7 @@ namespace AbyssalLauncher
                 if (said.Contains(Key(users)) || users.All(m => Engine.IsBuiltIn(m.Id))) continue; // said already, or not ours to judge
                 var which = Shown(g.Select(k => k.Key));
                 var quiet = Quiet(g.First().Key, users);
-                var f = new Finding { Title = L.T("{0}：{1} 都在用", which, L.List(users.Select(Name))), Serious = quiet == null, Mods = users.Select(m => m.Id).ToList(),
+                var f = new Finding { What = "keys " + string.Join("|", Ordered(g.Select(k => k.Key))), Title = L.T("{0}：{1} 都在用", which, L.List(users.Select(Name))), Serious = quiet == null, Mods = users.Select(m => m.Id).ToList(),
                     Text = L.T(quiet ?? "按下去，它们会同时有反应。可以停用其中一个；如果某个模组能换按键，换一个键也行。") };
                 if (quiet == null) foreach (var m in users) f.Notes[m.Id] = L.T("和 {0} 都用 {1}", L.List(users.Where(u => u != m).Select(Name)), which);
                 if (quiet == null) f.Change.AddRange(users.Select(m => e.ChoicesOf(m).FirstOrDefault(c => g.Any(k => k.Key == c.Now))).Where(c => c != null));
@@ -181,9 +208,9 @@ namespace AbyssalLauncher
             var same = hooks.SelectMany(h => h.Value).Distinct().Select(h => new { Name = Last(h), Users = all.Where(m => hooks.ContainsKey(m.Id) && hooks[m.Id].Contains(h)).ToList() })
                 .Where(h => h.Users.Count > 1 && !said.Contains(Key(h.Users))).GroupBy(h => Key(h.Users)).Select(g => new { Users = g.First().Users, Names = g.Select(h => h.Name).Distinct().ToList() }).ToList();
             foreach (var s in same.Take(same.Count > 2 ? 0 : 2))
-                found.Add(new Finding { Serious = false, Mods = s.Users.Select(m => m.Id).ToList(), Title = s.Users.Count == 2 ? L.T("{0} 和 {1} 改动同一处游戏功能", Name(s.Users[0]), Name(s.Users[1])) : L.T("{0} 改动同一处游戏功能", L.List(s.Users.Select(Name))),
+                found.Add(new Finding { What = "functions", Serious = false, Mods = s.Users.Select(m => m.Id).ToList(), Title = s.Users.Count == 2 ? L.T("{0} 和 {1} 改动同一处游戏功能", Name(s.Users[0]), Name(s.Users[1])) : L.T("{0} 改动同一处游戏功能", L.List(s.Users.Select(Name))),
                     Text = L.T(s.Users.Count(m => m.Has(Kind.Ue4ss)) > 1 ? "{0}。通常可以一起用。如果其中一个不起作用，换一下它们的加载顺序再试。" : "{0}。通常可以一起用。如果其中一个不起作用，先停用另一个再试。", Some(s.Names)) });
-            if (same.Count > 2) found.Add(new Finding { Serious = false, Mods = same.SelectMany(s => s.Users).Select(m => m.Id).Distinct().ToList(), Title = L.T("有 {0} 组模组改动同一处游戏功能", same.Count),
+            if (same.Count > 2) found.Add(new Finding { What = "functions", Serious = false, Mods = same.SelectMany(s => s.Users).Select(m => m.Id).Distinct().ToList(), Title = L.T("有 {0} 组模组改动同一处游戏功能", same.Count),
                 Text = L.T("通常可以一起用。如果其中一个不起作用，先停用另一个再试。") + "\n" + string.Join("\n", same.Select(s => L.T("· {0}：{1}", L.List(s.Users.Select(Name)), Some(s.Names)))) });
             var last = Trouble.LastRun(e, every, running);
             last.RemoveAll(f => f.Said != null && found.Any(o => o.Lacking.Count > 0 && f.Mods.Contains(o.Mods[0]))); // the reason is known
@@ -301,15 +328,15 @@ namespace AbyssalLauncher
 
         static IEnumerable<Mod[]> Pairs(List<Mod> mods) { return mods.SelectMany((a, i) => mods.Skip(i + 1).Select(b => new[] { a, b })); }
 
-        static void One(List<Finding> found, Mod m, string title, string text, string note, Action<Finding> more = null)
+        static void One(List<Finding> found, Mod m, string title, string text, string note, string what, Action<Finding> more = null)
         {
-            found.Add(new Finding { Title = title, Text = text, Mods = { m.Id }, Notes = { { m.Id, note } } });
+            found.Add(new Finding { What = what, Title = title, Text = text, Mods = { m.Id }, Notes = { { m.Id, note } } });
             if (more != null) more(found.Last());
         }
-        static void Two(List<Finding> found, Mod[] pair, string title, string text, string note)
+        static void Two(List<Finding> found, Mod[] pair, string title, string text, string note, string what)
         {
             string a = Name(pair[0]), b = Name(pair[1]);
-            found.Add(new Finding { Title = L.T(title, a, b), Text = text == "" ? "" : L.T(text), Mods = pair.Select(m => m.Id).ToList(), Notes = { { pair[0].Id, L.T(note, b) }, { pair[1].Id, L.T(note, a) } } });
+            found.Add(new Finding { What = what, Title = L.T(title, a, b), Text = text == "" ? "" : L.T(text), Mods = pair.Select(m => m.Id).ToList(), Notes = { { pair[0].Id, L.T(note, b) }, { pair[1].Id, L.T(note, a) } } });
         }
     }
 }

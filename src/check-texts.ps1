@@ -1,4 +1,4 @@
-# Compares the Chinese texts in the sources with en.txt, ru.txt, ko.txt and zh-Hant.txt. Prints what is missing, not used or has other placeholders.
+# Compares the Chinese texts in the sources with en.txt, ru.txt, cs.txt, ko.txt and zh-Hant.txt. Prints what is missing, not used or has other placeholders.
 #   .\check-texts.ps1          run it after every change to a text
 #   .\check-texts.ps1 -List    print all texts that need a translation
 # ASCII only on purpose, like build.ps1.
@@ -25,7 +25,7 @@ $used = @($used | Select-Object -Unique)
 if ($List) { $used; return }
 
 $bad = 0
-foreach ($file in 'en.txt', 'ru.txt', 'ko.txt', 'zh-Hant.txt') {
+foreach ($file in 'en.txt', 'ru.txt', 'cs.txt', 'ko.txt', 'zh-Hant.txt') {
   $its = New-Object 'Collections.Generic.Dictionary[string,string]'; $key = $null
   foreach ($l in [IO.File]::ReadAllLines("$PSScriptRoot\$file", $utf8)) {
     if ($l -eq '' -or $l.StartsWith('#')) { continue }

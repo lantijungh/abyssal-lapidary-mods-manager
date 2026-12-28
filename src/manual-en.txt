@@ -25,7 +25,7 @@ If a mod reports errors or the game crashes, the manager also helps you to find 
 closes itself once the mods have loaded. Create the shortcut again if you move or rename the manager.
 
 The window uses the language of the game. The button at the top right lets you choose another one:
-简体中文, 繁體中文, English, Русский, 한국어.
+简体中文, 繁體中文, English, Русский, 한국어, Čeština.
 
 
 2. ADDING MODS
@@ -163,6 +163,10 @@ mods. It looks for:
 - mods that change the same part of the game. This is only a hint, because they usually work together
 - mods that did not load or reported errors in the last run, from the log of UE4SS
 - a crash of the game in the last run and the mod that was running, from the crash record of the game
+
+If you know about a problem and do not mind it, click "Ignore" at its top right. It no longer counts, and the manager stops
+telling you about it, until something about it changes, such as one more mod that uses the same key. "Show what I ignored"
+at the bottom of the list has them all, and "Stop ignoring" brings one back.
 
 The manager only reads the files of the mods and does not run them. Unless the author has listed them, it cannot tell
 the keys in a dll or asi, keys that a mod only chooses while it runs, and keys that a mod keeps looking at by itself
@@ -303,6 +307,8 @@ Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. CHANGES
 
+v2.9.0   In the check you can ignore problems that you know about, and get them back at any time.
+         The manager now also speaks Czech.
 v2.8.2   Some mods come only with an installer. Now you can run it from the manager with one click, and switch and
          uninstall the mod here afterwards.
          Knows more mods. When a mod does not support your version of the game yet, the check tells you.

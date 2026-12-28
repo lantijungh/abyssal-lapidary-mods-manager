@@ -31,6 +31,7 @@ namespace AbyssalLauncher
         public List<Card> Cards = new List<Card>();
         public List<KeyRow> Keys = new List<KeyRow>();
         public List<Finding> Findings;            // null: could not be checked
+        public List<Finding> Ignored = new List<Finding>(); // those of them that the player does not want to hear of
         public List<Held> Shop = new List<Held>(); // the mods in the items of the Workshop
         public List<Mod> Dropped = new List<Mod>(); // installed mods from items that the player no longer subscribes to
     }
@@ -75,7 +76,7 @@ namespace AbyssalLauncher
             list.ItemsSource = cards;
             Get<Image>("art").Source = Picture("art.png");
 
-            if (L.English) Get<TextBlock>("small").Text = "地 渊 珠 宝 匠";
+            if (T("地渊珠宝匠").StartsWith("Abyssal")) Get<TextBlock>("small").Text = "地 渊 珠 宝 匠";
             Get<TextBlock>("version").Text = "Mods Manager  v" + App.Version;
             Get<TextBlock>("signature").Text = T("{0} 制作", Signature.Author);
             Get<TextBlock>("creditPartner").Text = T("{0}　原安装器与界面设计", Signature.Partner);
@@ -98,6 +99,7 @@ namespace AbyssalLauncher
             Click("pause", () => Do(() => cards.Any(c => c.On) ? Pause() : Resume()));
             Click("check", () => Panel(true));
             Click("checkClose", () => Panel(false));
+            Click("ignored", () => { unfolded = !unfolded; ShowFindings(cards.Count(c => c.On)); if (unfolded) Window.Dispatcher.BeginInvoke(new Action(() => Get<ItemsControl>("ignoredRows").BringIntoView()), DispatcherPriority.Background); });
             Click("hunt", () => Do(StartHunt));
             Click("searchClear", () => { search.Text = ""; search.Focus(); });
             Click("detailClose", () => Select(null));
@@ -134,7 +136,7 @@ namespace AbyssalLauncher
                 var card = (Card)b.DataContext;
                 if ((string)b.Tag == "switch") Do(() => Switch(card.Id, !card.On)); else Menu(card, b);
             }));
-            foreach (var where in new[] { "findings", "detail", "shopRows" })
+            foreach (var where in new[] { "findings", "ignoredRows", "detail", "shopRows" })
                 Get<UIElement>(where).AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((s, e) => { var fix = ((FrameworkElement)e.OriginalSource).DataContext as Fix; if (fix != null) Do(fix.Act, fix.Changes); }));
 
             Card pressed = null;
@@ -249,6 +251,7 @@ namespace AbyssalLauncher
         {
             new[] { "zh-Hant", "\"Microsoft YaHei UI, Microsoft YaHei\"", "\"Microsoft JhengHei UI, Microsoft JhengHei, Microsoft YaHei UI\"" }, new[] { "zh-Hant", "Noto Serif SC, SimSun", "Noto Serif TC, PMingLiU, SimSun" },
             new[] { "ru", "\"Microsoft YaHei UI, Microsoft YaHei\"", "\"Segoe UI, Microsoft YaHei UI, Microsoft YaHei\"" },
+            new[] { "cs", "\"Microsoft YaHei UI, Microsoft YaHei\"", "\"Segoe UI, Microsoft YaHei UI, Microsoft YaHei\"" },
             new[] { "ko", "\"Microsoft YaHei UI, Microsoft YaHei\"", "\"Malgun Gothic, Microsoft YaHei UI, Microsoft YaHei\"" }, new[] { "ko", "Noto Serif SC, SimSun", "Noto Serif KR, Batang, Malgun Gothic" }
         };
 
@@ -346,7 +349,13 @@ namespace AbyssalLauncher
             f.RuntimeFull = built == null ? f.RuntimeName : T("{0}（{1}）", f.RuntimeName, built.Value.ToString("yyyy-MM-dd"));
             f.Spare = e.HasSpare();
             f.Unhooked = e.Unhooked;
-            try { f.Findings = Check.Run(e, f.Running); }
+            try
+            {
+                var all = Check.Run(e, f.Running);
+                var not = Ignored.All;
+                f.Ignored = all.Where(x => not.Contains(x.Mark)).ToList();
+                f.Findings = all.Except(f.Ignored).ToList();
+            }
             catch (IOException x) { App.Log("检查冲突没有完成：{0}", x.Message); }
             catch (UnauthorizedAccessException x) { App.Log("检查冲突没有完成：{0}", x.Message); }
             f.Usual = e.InOrder().SequenceEqual(e.UsualOrder());
@@ -354,7 +363,7 @@ namespace AbyssalLauncher
             if (shopping) f.Shop = e.Shop();
             var mods = e.Mods();
             if (shopping) f.Dropped = e.Dropped(mods, f.Shop);
-            foreach (var m in mods) f.Cards.Add(CardOf(e, m, f.Findings ?? new List<Finding>(), f.Shop.FirstOrDefault(h => h.State == Fresh.Update && h.Old != null && h.Old.Id == m.Id)));
+            foreach (var m in mods) f.Cards.Add(CardOf(e, m, f.Findings ?? new List<Finding>(), f.Ignored, f.Shop.FirstOrDefault(h => h.State == Fresh.Update && h.Old != null && h.Old.Id == m.Id)));
             var n = 0;
             foreach (var c in f.Cards.Where(c => c.Movable && c.On)) c.Order = (++n).ToString();
             foreach (var id in Payload.Mods.Where(id => !mods.Any(m => App.Same(m.Id, id))))
@@ -376,7 +385,7 @@ namespace AbyssalLauncher
         }
 
         // newer: the later version of it in the Workshop, or null
-        static Card CardOf(Engine e, Mod m, List<Finding> findings, Held newer)
+        static Card CardOf(Engine e, Mod m, List<Finding> findings, List<Finding> ignored, Held newer)
         {
             var c = new Card { Id = m.Id, Mod = m, BuiltIn = m.BuiltIn, Name = m.Name, Installed = true, On = e.IsOn(m), Now = m.BuiltIn ? e.Mod(m.Id) : ModState.Current, Movable = Engine.KindOf(m.Id) == Kind.Ue4ss, NeedsUe4ss = e.NeedsUe4ss(m) };
             string ours = m.BuiltIn ? Engine.BundledVersion(m.Id) : "", have = e.VersionOf(m);
@@ -399,7 +408,7 @@ namespace AbyssalLauncher
             c.Picture = e.IconOf(m);
 
             var note = c.On ? findings.Where(x => x.Notes.ContainsKey(m.Id)).Select(x => x.Notes[m.Id]).FirstOrDefault() : null;
-            if (!c.On && findings.Any(x => x.Anyway && x.Notes.ContainsKey(m.Id))) Set(c, T("已停用，但还会运行"), Paint.Warn);
+            if (!c.On && findings.Concat(ignored).Any(x => x.Anyway && x.Notes.ContainsKey(m.Id))) Set(c, T("已停用，但还会运行"), Paint.Warn);
             else if (!c.On) Set(c, T(newer == null ? "已停用" : "已停用 · 创意工坊有新版本"), Paint.Muted);
             else if (c.Now == ModState.Outdated) Set(c, ours != "" && ours != have ? T("可以更新到 v{0}，启动时会更新", ours) : T("有新版本，启动时会更新"), Paint.Warn);
             else if (c.Now == ModState.Broken) Set(c, T("文件不全，启动时会修复"), Paint.Warn);
@@ -573,7 +582,7 @@ namespace AbyssalLauncher
         {
             if (engine == null) return T("先选择游戏文件夹");
             if (facts.Running) return T("退出游戏后才能更改模组");
-            if (todo.Count > 0) return T("先{0}，再进游戏", string.Join(L.Code == "ru" ? L.Semicolon : L.Comma, todo)); // in Russian every part ends in a list of its own
+            if (todo.Count > 0) return T("先{0}，再进游戏", string.Join(L.Code == "ru" || L.Code == "cs" ? L.Semicolon : L.Comma, todo)); // in these every part ends in a list of its own
             return T(cards.Any(c => c.On && c.Installed) ? "模组已就绪，点一下就进游戏" : "没有启用模组，直接进游戏");
         }
 
@@ -659,33 +668,40 @@ namespace AbyssalLauncher
             if (f.Again != null) Add(r, T("重新导入"), () => Fetch(new List<string> { f.Again }));
             if (f.Astray) Add(r, T("放到正确的位置"), () => { var eng = engine; return Work("正在处理…", () => Done(T("{0} 已放到正确的位置", L.List(eng.PutRight()))), ""); });
             if (f.Twice) Add(r, T("只运行管理器装的"), () => { var eng = engine; return Work("正在处理…", () => { eng.Guard(); return Done(T("WorkshopLoader 不会再运行它们")); }, ""); });
-            if (f.Crash != null)
-            {
-                Add(r, T("逐步排查"), StartHunt);
-                Add(r, T("不用管它"), () => { App.Choose("Crash", f.Crash); return Task.FromResult(0); }, false);
-            }
+            if (f.Crash != null) Add(r, T("逐步排查"), StartHunt);
+
             if (!string.IsNullOrEmpty(f.Said)) Add(r, T(copied == f.Title ? "已复制" : "复制给作者"), () => Copy(f), false);
+            Put(r, f, true);
             return r;
+        }
+        // One that the player has put aside: nothing but what it is about, and the way back.
+        Row IgnoredRow(Finding f) { var r = Brief(f); r.Color = Paint.Muted; Put(r, f, false); return r; }
+        void Put(Row r, Finding f, bool aside)
+        {
+            r.Aside = new Fix { Text = T(aside ? "忽略" : "不再忽略"), Act = () => { Ignored.Set(f, aside); return Task.FromResult(0); }, Changes = false, Free = !busy };
+            r.AsideTip = T(aside ? "以后不再提醒这一条。情况有变化时会再告诉你" : "重新提醒这一条");
         }
         void Add(Row r, string text, Func<Task> act, bool changes = true) { r.Fixes.Add(new Fix { Text = text, Act = act, Changes = changes, Free = changes ? Free : !busy }); }
         static readonly Dictionary<string, string> names = new Dictionary<string, string>(); // of the mods that were seen last
         static string NameOf(string id) { string name; return names.TryGetValue(id, out name) ? name : id; }
 
+        bool unfolded; // the list of what the player has put aside is open
         void ShowFindings(int on)
         {
             foreach (var c in cards) names[c.Id] = c.Name;
             var failed = facts.Findings == null;
             var all = facts.Findings ?? new List<Finding>();
-            int bad = all.Count(f => f.Serious), hints = all.Count - bad;
-            var able = on > 0 || all.Count > 0 || hunt != null;
+            int bad = all.Count(f => f.Serious), hints = all.Count - bad, put = facts.Ignored.Count;
+            var least = facts.Ignored.Count(f => f.Serious); // problems all the same: it must not say that there are none
+            var able = on > 0 || all.Count > 0 || put > 0 || hunt != null;
             var color = hunt != null ? Paint.Gold : !able ? Paint.Muted : failed || bad > 0 ? Paint.Warn : Paint.Good;
             Get<Button>("check").IsEnabled = able;
             Fact("checkText", hunt != null ? T(hunt.Over ? "排查完了，点这里看结果" : "正在排查，点这里继续") : !able ? engine == null ? "—" : T("没有启用模组") : failed ? T("没有检查成功") : bad > 0 ? T(bad == 1 ? "1 个问题，点这里处理" : "{0} 个问题，点这里处理", bad)
-                : hints > 0 ? T(hints == 1 ? "没有冲突 · 1 条提示" : "没有冲突 · {0} 条提示", hints) : T("没有冲突"), color, null);
+                : least > 0 ? T(least == 1 ? "忽略了 1 个问题" : "忽略了 {0} 个问题", least) : hints > 0 ? T(hints == 1 ? "没有冲突 · 1 条提示" : "没有冲突 · {0} 条提示", hints) : T("没有冲突"), color, null);
             Get<System.Windows.Shapes.Path>("checkMark").Fill = color;
             Visible("hunt", hunt == null && on > 0);
             Get<Button>("hunt").IsEnabled = Free;
-            Get<TextBlock>("checkTitle").Text = hunt != null ? T("逐步排查") : failed ? T("没有检查成功") : bad > 0 ? T(bad == 1 ? "有 1 个问题" : "有 {0} 个问题", bad) : T("没有发现冲突");
+            Get<TextBlock>("checkTitle").Text = hunt != null ? T("逐步排查") : failed ? T("没有检查成功") : bad > 0 ? T(bad == 1 ? "有 1 个问题" : "有 {0} 个问题", bad) : T(least > 0 ? "没有别的问题" : "没有发现冲突");
             var hides = cards.Where(c => c.On && c.Installed && Check.Hides(engine, c.Mod)).ToList();
             List<string> hidden = hides.Where(c => c.Keys.Count == 0).Select(c => c.Name).ToList(), partly = hides.Where(c => c.Keys.Count > 0).Select(c => c.Name).ToList(); // a script tells some of its keys, a dll does not
             Visible("checkNote", hunt == null || !hunt.Over);
@@ -693,6 +709,11 @@ namespace AbyssalLauncher
                 + (hidden.Count > 0 ? "\n" + T("{0} 的代码在 dll 里，查不到它用哪些按键。", L.List(hidden)) : "")
                 + (partly.Count > 0 ? "\n" + T("{0} 有一部分代码在 dll 里，可能还有查不到的按键。", L.List(partly)) : "");
             Get<ItemsControl>("findings").ItemsSource = hunt != null ? new List<Row> { HuntRow() } : all.Select(RowOf).ToList();
+            if (put == 0) unfolded = false;
+            Visible("ignored", hunt == null && put > 0);
+            Visible("ignoredRows", hunt == null && unfolded);
+            Get<Button>("ignored").Content = T(unfolded ? "收起忽略的 {0} 条" : "已忽略 {0} 条，点这里看", put);
+            Get<ItemsControl>("ignoredRows").ItemsSource = facts.Ignored.Select(IgnoredRow).ToList();
             if (!able) Panel(false);
         }
 
@@ -737,6 +758,7 @@ namespace AbyssalLauncher
             text.AddRange(cards.Where(c => c.Installed).Select(c => "- " + (c.Name + " " + c.Version).TrimEnd() + " [" + string.Join(" + ", c.Mod.Parts) + "] " + c.State));
             if (facts.Findings == null) text.Add(T("没有检查成功"));
             else if (facts.Findings.Count > 0) { text.Add(T("检查：")); text.AddRange(facts.Findings.Select(f => "- " + f.Title)); }
+            if (facts.Ignored.Count > 0) { text.Add(T("已忽略：")); text.AddRange(facts.Ignored.Select(f => "- " + f.Title)); }
             return string.Join("\r\n", text);
         }
 

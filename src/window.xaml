@@ -331,6 +331,7 @@
         <l:Cut Fill="#22363A" Stroke="#3A5356" Size="12"/>
         <StackPanel Margin="16,12,16,8">
           <DockPanel>
+            <Button x:Name="aside" DockPanel.Dock="Right" Style="{StaticResource Link}" DataContext="{Binding Aside}" Content="{Binding Text}" IsEnabled="{Binding Free}" ToolTip="{Binding DataContext.AsideTip, RelativeSource={RelativeSource AncestorType=StackPanel}}" FontSize="12" VerticalAlignment="Top" Margin="16,-5,0,-5"/>
             <Path Data="M4,0 L8,4 4,8 0,4 Z" Fill="{Binding Color}" VerticalAlignment="Top" Margin="0,6,9,0"/>
             <TextBlock Text="{Binding Title}" FontWeight="Bold" TextWrapping="Wrap"/>
           </DockPanel>
@@ -343,6 +344,9 @@
           </ItemsControl>
         </StackPanel>
       </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Aside}" Value="{x:Null}"><Setter TargetName="aside" Property="Visibility" Value="Collapsed"/></DataTrigger>
+      </DataTemplate.Triggers>
     </DataTemplate>
 
     <!-- the same in fewer lines, for the list of the Workshop -->
@@ -736,7 +740,13 @@
             <Button x:Name="hunt" Style="{StaticResource Btn}" Content="不知道是哪个模组的问题？逐步排查" Padding="16,0" ToolTip="游戏打不开、闪退或者不对劲时，分几次停用一部分模组，找出是哪一个"/>
           </DockPanel>
           <TextBlock x:Name="checkNote" DockPanel.Dock="Bottom" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" LineHeight="19"/>
-          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,-16,12"><ItemsControl x:Name="findings" ItemTemplate="{StaticResource Finding}" Margin="0,0,16,0" Focusable="False"/></ScrollViewer>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,-16,12">
+            <StackPanel Margin="0,0,16,0">
+              <ItemsControl x:Name="findings" ItemTemplate="{StaticResource Finding}" Focusable="False"/>
+              <Button x:Name="ignored" Style="{StaticResource Link}" FontSize="12.5" HorizontalAlignment="Left" Margin="0,0,0,8" Visibility="Collapsed"/>
+              <ItemsControl x:Name="ignoredRows" ItemTemplate="{StaticResource Finding}" Opacity="0.75" Focusable="False" Visibility="Collapsed"/>
+            </StackPanel>
+          </ScrollViewer>
         </DockPanel>
       </l:Cut>
     </Grid>

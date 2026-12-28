@@ -1,0 +1,311 @@
+Abyssal Lapidary Mods Manager   v{VERSION}
+autor: {AUTHOR}
+English: Manual.txt   中文说明：使用说明.txt
+
+Instaluje, aktualizuje a spravuje mody pro Abyssal Lapidary a spouští hru.
+Stažený mod stačí přetáhnout do okna. Mody, které odebíráte ve Workshopu služby Steam, přidáte jedním kliknutím.
+Správce dá soubory na správné místo a pohlídá verzi UE4SS, chybějící součásti a konflikty.
+UE4SS v4.0.0, které většina modů potřebuje, má s sebou. Žádné mody v něm nejsou, jen jedna malá oprava, viz 3.
+Když mod hlásí chyby nebo hra padá, pomůže také zjistit, který mod za to může.
+
+1. ZAČÍNÁME
+
+1. Úplně ukončete hru a rozbalte celý zip do složky, kde může zůstat. Program potřebuje vedle sebe složku UE4SS.
+   Když chybí, nabídne správce stažení UE4SS z GitHubu.
+   Správce z Workshopu se nerozbaluje. Jak ho otevřít, najdete v bodě 3.
+2. Otevřete AbyssalLapidaryModsManager.exe. Složku hry najde sám. Pokud ne, klikněte na „Změnit…“ a vyberte GCMC.exe
+   ve složce hry, nebo složku hry přetáhněte do okna. Obvykle je to steamapps\common\Abyssal Lapidary v knihovně Steamu.
+3. Přetáhněte do okna stažené mody a klikněte na „Přidat“. Pokud nějaké odebíráte ve Workshopu, správce se zeptá, zda je
+   má přidat. Chybějící UE4SS se nainstaluje s nimi. Mody, které už ve hře jsou, se v seznamu objeví samy.
+4. Klikněte na „Hrát“.
+
+„Vytvořit zástupce“ dá na plochu zástupce „Abyssal Lapidary (s mody)“. Ten rovnou spustí hru a správce se zavře, jakmile
+se mody načtou. Když správce přesunete nebo přejmenujete, vytvořte zástupce znovu.
+
+Okno používá jazyk hry. Jiný vyberete tlačítkem vpravo nahoře: 简体中文, 繁體中文, English, Русский, 한국어, Čeština.
+Čeština ve hře nahrazuje ruštinu. Pokud ji máte nainstalovanou, otevře se správce česky.
+
+
+2. PŘIDÁVÁNÍ MODŮ
+
+Přetáhněte do okna archivy nebo složky, klidně několik najednou. Můžete také kliknout na „Přidat mody…“, nebo soubory
+zkopírovat a stisknout Ctrl+V. Správce ukáže, které mody našel. Zrušte zaškrtnutí u těch, které nechcete, a klikněte na
+„Přidat“. Umí tyto druhy:
+
+  mody pro UE4SS (Lua a C++)  do Binaries\Win64\ue4ss\Mods
+  mody pro BaseMod            do Binaries\Win64\ue4ss\BaseMod\BaseMods
+  mody pak                    do Content\Paks\~mods, blueprintové mody do Content\Paks\LogicMods
+  moduly asi                  do Binaries\Win64\plugins, dll, které je načítá, do Binaries\Win64
+  mody z jediného dll         do Binaries\Win64, pod názvem jako version.dll
+
+To vše je ve složce GCMC ve hře.
+
+- Nevadí složky ve složkách, instalátor ani celé UE4SS v archivu. Pokud jde instalátor přečíst, správce si mod vezme z něj.
+- Některé mody mají jen instalátor. Přetáhněte ho do okna samotný, klidně i v zipu: správce se zeptá a pak ho spustí.
+  Postupujte podle něj, a až skončí, zavřete ho. Správce zjistí, co se ve složce hry změnilo, a mod dá do seznamu. Tam ho
+  půjde zapínat, vypínat a odinstalovat.
+  Instalátor vytvořil někdo jiný a správce neví, co dělá. Spouštějte jen to, čemu věříte. Pokud přepíše soubory modů,
+  původní jsou v záloze.
+- Pokud má mod víc částí, třeba asi a pak, instalují, zapínají a odinstalují se společně.
+- Pokud jsou v archivu dvě podoby stejného modu, jde vybrat jen jedna.
+- UE4SS se nainstaluje, když chybí, starší se aktualizuje na v4.0.0 a novější zůstane.
+  Chcete-li ho hned, klikněte nahoře vedle „UE4SS“ na „Nainstalovat“. Správce ho stáhne z GitHubu (8,4 MB). Když to nejde
+  nebo když kliknete na „Nečekat“, použije kopii, kterou má s sebou. Je to stejná verze.
+  Správce se předem zeptá, pokud verzi nezná nebo pokud některý z vašich modů v C++ běží jen na té staré.
+- Pokud jsou ve složce hry dvě kopie UE4SS, ta bez účinku se přesune do zálohy a mody z ní na správné místo. Když je stejný
+  mod v obou, zůstane ten používaný a druhý je v záloze. Správce řekne, kterých modů se to týká.
+- Pokud mod přináší novější UE4SS, můžete zvolit, zda ho vyměnit. U modu v C++, který bez něj neběží, je to předem
+  zaškrtnuté.
+- Pokud mod potřebuje ještě něco, správce to hledá vedle archivu, ve stažených souborech, na ploše a ve složce Workshopu a
+  nabídne, že to nainstaluje také. Když to nenajde, řekne, co chybí. Stáhněte to, klikněte nahoře na kontrolu a pak na
+  „Najít…“, nebo to sami přetáhněte do okna. BaseMod je základ od jiného autora a správce ho s sebou nemá, přidejte ho
+  tedy takto.
+- Moduly asi potřebují zavaděč. Často ho mají s sebou. Pokud ne, stáhněte Ultimate-ASI-Loader_x64.zip ze stránky autora
+  ThirteenAG a použijte „Najít…“, nebo ho přetáhněte do okna. Správce mu dá název, který je ještě volný.
+- Některé mody jsou jen soubor version.dll a tak se může jmenovat jen jeden. Než správce jeden mod nahradí druhým,
+  upozorní vás a starý dá do zálohy.
+- Když mod přidáte znovu, aktualizuje se. Staré soubory se předtím zálohují a soubory s nastavením, které jste změnili,
+  obvykle zůstanou.
+- Když přidáte mod, který jste dříve odinstalovali, dostane zpět vaše minulé nastavení. Pokud to nechcete, zrušte
+  zaškrtnutí u „Vrátit moje minulé nastavení“.
+
+Archivy zip obvykle fungují. U 7z a rar záleží na verzi Windows. Když nějaký nejde otevřít, sami ho rozbalte a přetáhněte
+do okna složku. Mody spouštějí na vašem počítači kód. Přidávejte jen ty, jejichž zdroji věříte.
+
+
+3. MODY Z WORKSHOPU SLUŽBY STEAM
+
+Když začnete mod odebírat, Steam ho jen stáhne do své složky. Ve hře ještě není. Zbytek udělá správce:
+
+- Po otevření se zeptá, zda má přidat nově odebírané mody. Kdykoli také můžete nahoře kliknout na „Workshop“ a přidat je po
+  jednom nebo všechny najednou. Číslo na tlačítku říká, kolik modů ještě není přidaných nebo má novou verzi.
+- Když přidáváte víc modů najednou, ty, které natrvalo mění uloženou hru, nejsou předem zaškrtnuté, například Infinity
+  Workshop a Six Pages of Ore Storage. Zaškrtněte je, pokud je chcete. Zálohování uložených her už zaškrtnuté je.
+- Když autor mod aktualizuje, Steam novou verzi stáhne sám. Jakmile příště kliknete na „Hrát“, správce mod nejdřív
+  aktualizuje a pak spustí hru. Vaše nastavení zůstane. Týká se to jen zapnutých modů, které jste přidali z Workshopu.
+  Pokud to chcete dělat sami, zrušte první zaškrtnutí pod seznamem a klikněte na „Aktualizovat“, až budete chtít.
+- Pokud mod už nechcete, stačí zrušit jeho odběr. Tím ale ze hry nezmizí, proto se správce při příštím otevření zeptá,
+  zda ho má odinstalovat. Když ho necháte, už se ptát nebude. Tak si můžete nechat i mod, který autor z Workshopu smazal.
+  Při odinstalování se vaše nastavení přesune do zálohy.
+- Vzory šperků si hra načítá sama. Přidávat se nemusí a v seznamu nejsou.
+- Když odebíráte hodně modů, zprávy hry o nich zakryjí u klenotnického stolu vzory z Workshopu. Jakmile hru jednou spustíte
+  přes správce, zaberou zprávy jen jeden řádek a vzory půjde zase vybírat. Je to malý skript, který správce dá do hry.
+  Nemění hratelnost ani uložené hry a potřebuje UE4SS. Pokud ho nechcete, zrušte jeho zaškrtnutí pod „Workshop“.
+- Některé mody potřebují vlastní instalátor, například Abysslight Workshop (渊光工坊, Lapidary Assist). Ukončete hru, klikněte
+  v seznamu „Workshop“ vedle něj na „Spustit instalátor…“ a postupujte podle něj. Potom ho ve správci půjde zapínat,
+  vypínat a odinstalovat. Když vyjde aktualizace, nainstalujte ho takto ještě jednou. Seznam vás upozorní.
+- WorkshopLoader může zůstat. Sám spouští odebírané mody a správce hlídá, aby žádný mod neběžel dvakrát a aby se nespouštěly
+  ty, které jste vypnuli. Jen u modů pak to nejde: po vypnutí je vrátí zpět a správce vám to řekne. Přidané mody načítá
+  samo UE4SS, takže WorkshopLoader už obvykle nepotřebujete.
+
+Ve Workshopu můžete odebírat i správce. Otevřete ho takto: v knihovně Steamu klikněte pravým tlačítkem na hru, zvolte
+„Spravovat“ a „Procházet místní soubory“, vraťte se o dvě složky výš do „steamapps“ a ve složce
+workshop\content\3797790\3860996238 otevřete AbyssalLapidaryModsManager.exe. Poprvé se zeptá, zda má dát zástupce na plochu.
+Potom ho otevřete odtamtud.
+
+- Dokud je správce otevřený, Steam nemůže jeho soubory vyměnit. Až skončíte, zavřete ho, aby se mohl aktualizovat.
+- Když odběr zrušíte, správce zmizí a mody ve hře zůstanou. Pokud je také nechcete, klikněte nejdřív na „Odinstalovat vše…“.
+
+
+4. SPRÁVA MODŮ
+
+Přepínač           Hned zapne nebo vypne mod, soubory zůstanou
+Kliknutí na mod    Vlevo ukáže popis, verzi, autora, klávesy, co vyžaduje a kde má soubory
+Tlačítko „…“       Otevře jeho složku, nastavení nebo web, změní klávesy, posune ho nahoru nebo dolů, sdílí ho nebo
+                   odinstaluje. Totéž nabídne kliknutí pravým tlačítkem na mod.
+Změna klávesy      Klikněte na mod, pak vedle kláves na „Změnit…“ a stiskněte novou. Správce řekne, zda ji už nepoužívá
+                   jiný mod. Pokud tam „Změnit…“ není, jsou klávesy pevně v kódu modu, dokud to autor nezmění.
+Hledat mody        Hledá podle názvu, autora nebo popisu
+Vypnout vše        Vypne všechny mody najednou. Dalším kliknutím je vrátíte
+Záloha her          
+                   Zkopíruje uložené hry a nic v nich nezmění
+Odinstalovat vše…  Odebere všechny mody. Zaškrtněte „Odebrat i UE4SS“, pokud chcete hru jako bez modů.
+
+Když hra běží, mody měnit nejde.
+
+Na klávesnici:
+  Ctrl+O vybrat soubory    Ctrl+V přidat zkopírované    Ctrl+F hledat    F5 zkontrolovat znovu    Esc zavřít nebo zpět
+  Když je mod vybraný: šipky nahoru a dolů vyberou jiný    Mezerník ho přepne    Ctrl+šipky ho posunou
+  Delete ho odinstaluje
+
+
+5. POŘADÍ NAČÍTÁNÍ
+
+Mody pro UE4SS se načítají shora dolů, pořadí ukazují čísla vlevo. Změníte ho přetažením modu, nebo volbami „Nahoru“ a
+„Dolů“ v nabídce „…“. Nové pořadí platí od příštího spuštění hry.
+Potřeba je to málokdy. Když dva mody mění stejnou část hry a jeden z nich nemá účinek, prohoďte je a zkuste to znovu.
+„Výchozí pořadí“ vše vrátí podle názvů složek.
+UE4SS vždy načítá nejdřív mody v C++ a nakonec mody, které mají v názvu složky mezeru. To změnit nejde.
+Mody pro BaseMod, pak a asi v tomto pořadí nejsou a najdete je na konci seznamu.
+
+
+6. KONTROLA A PROBLÉMY
+
+Nahoře správce ukazuje, zda je se zapnutými mody nějaký problém. Kliknutím zobrazíte podrobnosti. Pokud jde něco opravit, je
+u toho tlačítko, třeba pro instalaci toho, co chybí, nebo pro vypnutí jednoho z modů. Hledá:
+
+- mody, které používají stejnou klávesu. Pokud ji mod umí změnit, dostane jedním kliknutím takovou, kterou nepoužívá žádný
+- mod nainstalovaný dvakrát a mody, které nejdou používat zároveň
+- mody pak, které nahrazují stejné soubory hry
+- chybějící součásti, neúplné soubory a mody v C++, které se nehodí k současnému UE4SS
+- mody, které mění stejnou část hry. To je jen tip, obvykle fungují společně
+- mody, které se minule nenačetly nebo hlásily chyby, podle protokolu UE4SS
+- pád hry při minulém běhu a mod, který právě běžel, podle záznamu hry o pádu
+
+Pokud o něčem už víte a nevadí vám to, klikněte u toho vpravo na „Skrýt“. Přestane se to počítat a správce na to nebude
+upozorňovat. Znovu se ozve, když se něco změní, například když se přidá další mod. Skryté najdete dole pod „Zobrazit
+skryté“ a tlačítkem „Znovu hlásit“ je vrátíte.
+
+Správce soubory modů jen čte a nespouští je. Pokud je autor neuvedl, nepozná klávesy v dll nebo asi, klávesy, které mod
+vybírá až za běhu, a klávesy, které si mod hlídá sám bez UE4SS. Problém tedy může být, i když tu stojí „Bez konfliktů“.
+Záznam o pádu vždy neřekne, který mod to byl. Protokol i záznamy o pádech se čtou jen na vašem počítači.
+„Kopírovat pro autora“ zkopíruje verze a text chyby a nic jiného.
+
+Chcete-li vidět, co zapsalo UE4SS a samotné mody, nebo to poslat autorovi, klikněte dole na „Protokol“. Správce uchovává
+protokoly z posledních pěti spuštění, bez vašeho uživatelského jména.
+
+Pokud nevíte, který mod problém způsobuje, použijte tamtéž „Nevíte, který mod to je? Hledejte krok za krokem“:
+
+  1. Správce část modů vypne. Klikněte na „Spustit hru“, udělejte to, při čem se problém objevil, a hru ukončete.
+  2. Vraťte se do správce a zvolte „Problém trvá“ nebo „Bez problému“. Pak pokračuje s jinými mody. Deset modů zabere
+     nejvýš čtyři pokusy.
+  3. Nakonec řekne, který mod to je. Můžete vypnout jen ten, nebo všechno vrátit.
+
+  Může se ukázat i to, že za to mody nemohou nebo že problém způsobuje UE4SS. Kdykoli můžete přestat a všechno vrátit, nebo
+  správce zavřít a pokračovat později. Při hledání raději neukládejte hru: věci, které do ní mod přidal, mohou zmizet, když
+  je vypnutý. Na začátku můžete zaškrtnout zálohu uložených her.
+
+
+7. CO ZNAMENAJÍ STAVY
+
+Mod „Zapnuto“                     Není třeba nic dělat
+Mod „Ve Workshopu je nová verze“  Klikněte na „Workshop“ a pak na „Aktualizovat“
+Mod „Aktualizuje se při spuštění“ „Hrát“ ho před spuštěním hry aktualizuje
+UE4SS „Chybí“ nebo „Neúplné“      Klikněte vedle na „Nainstalovat“ nebo „Opravit“, nebo to nechte být: pokud ho nějaký mod
+                                  potřebuje, vyřeší se to při příštím spuštění
+UE4SS „Stará“ nebo                Klikněte vedle na „Aktualizovat“ nebo „Uklidit“, nebo to nechte na příští spuštění. Staré
+      „Dvě kopie“                 soubory se předtím zálohují
+UE4SS „Jiná verze“                Klikněte vedle na „Vyměnit…“, jinak se správce při spuštění zeptá, zda ho vyměnit
+UE4SS „Novější než v4.0.0“        Zůstane
+Hra „neověřená verze“             Správce je dělaný pro hru 1.0.8. Po aktualizaci hry musí některé mody aktualizovat i jejich
+                                  autoři. Když něco nefunguje, vypněte je a spusťte hru znovu
+
+
+8. VERZE NA JEDNO KLIKNUTÍ
+
+Některé mody mají verzi na jedno kliknutí: je to tento správce s modem ve složce „built-in“ vedle sebe. Rozbalte celý zip,
+otevřete správce a klikněte na „Hrát“. Co chybí, se nejdřív nainstaluje a pak se spustí hra. Mod má označení „Součást
+balíčku“ a navíc je tu tlačítko „Nainstalovat“, které hru nespustí.
+
+- Novější verze na jedno kliknutí svůj mod sama aktualizuje. Vaše nastavení zůstane.
+- „Zapnuto · jiná než přibalená verze, zůstane tak“ znamená, že může být novější nebo že ji někdo upravil, a proto se sama
+  nenahradí. Přibalenou vrátíte volbou „Znovu nainstalovat přibalenou verzi“ v nabídce „…“.
+- Na jednom počítači můžete mít víc takových verzí i samotného správce. Všechny ukazují stejné mody a nastavení a žádná
+  neodebere mody jiné.
+
+
+9. SOUBORY A ZÁLOHY
+
+- Nahrazené a odebrané soubory se zálohují do  %LOCALAPPDATA%\AbyssalLapidaryLauncher\backup
+  Každá akce tam má vlastní složku, uspořádanou stejně jako složka hry.
+  Chcete-li staré soubory zpět, ukončete hru a zkopírujte složku GCMC z dané zálohy do složky hry.
+  V záloze je jen to, co akce nahradila nebo odebrala. Soubory přidané později nezmizí. Soubory, které končí na .off, a mody
+  v BaseMods.off byly tehdy vypnuté. Než je vrátíte, odinstalujte ve správci současnou verzi.
+- Uložené hry se jen kopírují a nikdy nemění. Před přidáním modu můžete zaškrtnout „Nejdřív zálohovat uložené hry“. Kopie
+  jsou tamtéž ve složce „saves“.
+- Vypnuté mody pro UE4SS zůstávají na místě. Vypnuté mody pro BaseMod se přesunou do BaseMods.off vedle jejich složky a
+  vypnuté soubory pak a asi dostanou na konec názvu .off. Nemažte je, pokud mod ještě chcete.
+- Správce nepřepisuje soubory samotné hry. Pokud překáží soubor jiného programu, nejdřív se zeptá, nebo ho nechá být a řekne
+  vám to.
+- Protokol správce je  %LOCALAPPDATA%\AbyssalLapidaryLauncher\launcher.log
+  Protokoly modů z posledních pěti spuštění jsou vedle něj ve složce „logs“.
+- Ore Torch a Auction Rival Forecast hledají svou část podle malého textového souboru. Správce ho stejně jako jejich
+  instalátory zapíše do  %LOCALAPPDATA%\GCMC\Saved  a při odinstalování modu odebere.
+- Malá oprava pro vzory z Workshopu je ve složce hry v  GCMC\Binaries\Win64\ue4ss\Mods\ManagerWorkshopFix
+  Pokud ji nechcete, zrušte její zaškrtnutí pod „Workshop“. Když smažete jen složku, při příštím spuštění se vrátí.
+- Složku, kam Steam ukládá položky Workshopu, správce jen čte a nic v ní nemění.
+- K internetu se správce připojí, jen když si necháte stáhnout UE4SS z GitHubu, a nic neodesílá. Tlačítka ve „Zpětné vazbě“,
+  web modu a stránky ve Workshopu se otevřou v prohlížeči nebo ve Steamu.
+
+
+10. SDÍLENÍ MODU
+
+Klikněte u modu na „…“, zvolte „Sdílet…“ a vyplňte název, verzi, autora a popis.
+
+- Se zaškrtnutým „Přibalit správce a UE4SS“ vznikne zip se správcem, UE4SS a tímto modem. Druhý hráč vše rozbalí, otevře
+  správce a klikne na „Přidat“.
+- Bez toho je v zipu jen mod. Přidá se správcem nebo se rozbalí do složky hry.
+
+Mod se zabalí tak, jak teď je, i s vaším nastavením. Sdílejte prosím jen mody, které jste vytvořili sami nebo u kterých to
+autor dovoluje. Můžete také vedle správce vytvořit složku „mods“, dát do ní archivy několika modů a předat celou složku.
+Správce je po otevření nabídne.
+
+Autoři mohou do archivu přidat soubor mod.json s názvem, verzí, požadavky a klávesami modu. Podrobnosti jsou na stránce
+projektu v části „For mod authors“ (anglicky).
+
+
+11. KDYŽ NĚCO NEFUNGUJE
+
+Chybí UE4SS                     Klikněte na „Stáhnout“: správce stáhne UE4SS z GitHubu a pak se otevře. Když to nejde,
+                                stáhněte znovu zip správce, celý ho rozbalte a otevřete správce v rozbalené složce.
+Mod z Workshopu není v seznamu  Počkejte, až ho Steam stáhne, a vraťte se do správce. Vzory šperků v seznamu nejsou.
+                                Pokud hra není v knihovně Steamu, správce žádné nenajde.
+Zprávy zakrývají vzory          Nainstalujte UE4SS a jednou spusťte hru přes správce, viz 3.
+z Workshopu
+Soubor nejde zapsat             Zkontrolujte, že je hra ukončená a že smíte zapisovat do její složky.
+Hra se nespustí                 Podívejte se, jestli ji Steam neaktualizuje nebo se na něco neptá.
+Mody nehlásí, že běží           Klikněte dole na „Protokol“, otevřete nejnovější protokol modů a hledejte názvy jejich
+                                složek.
+Přidaný mod nic nedělá          Podívejte se, zda řádek nahoře nehlásí problém, a přečtěte si, co píše autor. Možná funguje
+                                jen s jednou verzí hry.
+Hra padá nebo zlobí             Klikněte nahoře na kontrolu a podívejte se na možné příčiny, nebo hledejte krok za
+                                krokem, viz 6.
+Potíže po aktualizaci hry       Klikněte na „Vypnout vše“ a spusťte hru znovu. Když to nepomůže, klikněte na „Odinstalovat
+                                vše…“ a zaškrtněte „Odebrat i UE4SS“. Čeština do hry musí vyjít znovu pro každou novou
+                                verzi hry. Do té doby ji vypněte.
+Windows: neznámý vydavatel      Správce nemá digitální podpis, proto to Windows mohou hlásit. Stahujte ho prosím jen
+                                ze stránky projektu nebo ze stránky autora.
+Antivirus maže soubory          Některé antivirové programy, i ten ve Windows, považují programy bez podpisu za škodlivé.
+                                Názvy s !ml jsou jen odhad strojového učení. Ochranu prosím nevypínejte. Porovnejte SHA-256
+                                souboru s údajem na stránce vydání a dejte nám vědět přes „Zpětná vazba“.
+
+Když nic z toho nepomůže nebo máte nápad, klikněte dole na „Zpětná vazba“. Můžete napsat ve Workshopu nebo to nahlásit na
+GitHubu. „Kopírovat údaje o verzích“ vám dá text, který tam vložte, příčina se pak hledá snáz. Pokud se vám správce líbí,
+můžete ho tam i ohodnotit, napsat recenzi nebo mu dát hvězdu.
+Občas vyskočí malý kamínek a poprosí o hodnocení, nejvýš jednou denně. „Příště určitě!“ ho pošle na pár dní pryč, „Už se
+neptat“ napořád.
+
+Stránka projektu: https://github.com/lantijungh/abyssal-lapidary-mods-manager
+
+
+12. ZMĚNY
+
+v2.9.0   Správce umí česky.
+         V kontrole můžete skrýt problémy, o kterých už víte, a kdykoli je vrátit.
+         Starší změny jsou anglicky v souboru Manual.txt vedle správce.
+
+
+13. PŘÍKAZOVÝ ŘÁDEK (NEPOVINNÉ)
+
+<archiv nebo složka> …                          otevře okno a nabídne tyto mody
+/play                                           nainstaluje nebo aktualizuje, spustí hru a zavře se
+/detect                                         vypíše nalezenou složku hry
+/status    [složka hry]                         vypíše stav a mody v pořadí načítání
+/check     [složka hry]                         hledá konflikty
+/install   [složka hry] [/force]                nainstaluje UE4SS a přibalené mody; /force nahradí i verze, které
+                                                správce nezná
+/import    <archiv nebo složka> [složka hry]    přidá mody
+/workshop  [složka hry] [/import]               vypíše mody odebírané ve Workshopu; /import přidá nové kromě těch, které
+                                                natrvalo mění uloženou hru, a ostatní aktualizuje
+/uninstall [složka hry] [/with-ue4ss] [/all] [/force]
+                                                odebere přibalené mody; /all odebere všechny mody i UE4SS. Dokud jsou
+                                                v modu All-in-One Mod zapnuté nekonečné spotřební předměty, skončí
+                                                upozorněním, pokud nepřidáte /force
+/pack      <zip nebo složka> <nový zip> [/one-click]
+                                                zabalí vaše mody se správcem a UE4SS, s /one-click jako verzi na jedno
+                                                kliknutí
+
+
+{PARTNER}: původní instalátor, vzhled a krystalová grafika, použito se souhlasem
+{AUTHOR}: Mods Manager
+UE4SS: projekt UE4SS-RE, licence MIT, viz ue4ss\LICENSE

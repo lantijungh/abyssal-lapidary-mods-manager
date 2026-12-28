@@ -259,13 +259,13 @@ namespace AbyssalLauncher
             var log = e.LastLog();
             if (log != null)
             {
-                if (log.Fatal != null && on.Any(e.NeedsUe4ss)) found.Add(new Finding { Title = L.T("UE4SS 上次没有启动成功"), Said = log.Fatal,
+                if (log.Fatal != null && on.Any(e.NeedsUe4ss)) found.Add(new Finding { What = "UE4SS " + Bare(log.Fatal), Title = L.T("UE4SS 上次没有启动成功"), Said = log.Fatal,
                     Text = L.T("所以需要它的模组都不会起作用。这种情况常见于游戏更新以后：管理器带的 UE4SS 还不认识新版本。看看管理器有没有新版本；想先玩，就停用全部模组。") });
                 foreach (var g in log.Faults.Select(f => new { Fault = f, Mod = Owner(e, f, on) }).Where(f => f.Mod != null && !e.ChangedSince(f.Mod, log.To)).GroupBy(f => f.Mod))
                 {
                     var worst = g.OrderBy(f => f.Fault.Load ? 0 : 1).First().Fault;
                     var name = Check.Name(g.Key);
-                    var f1 = new Finding { Serious = worst.Load, Mods = { g.Key.Id }, Said = worst.Said, Again = worst.Load && Broken(worst.Said) ? g.Key.Id : null };
+                    var f1 = new Finding { What = (worst.Load ? "load " : "fault ") + Bare(worst.Said), Serious = worst.Load, Mods = { g.Key.Id }, Said = worst.Said, Again = worst.Load && Broken(worst.Said) ? g.Key.Id : null };
                     f1.Title = worst.Load ? L.T("{0} 上次没有加载成功", name) : L.T(worst.Count == 1 ? "{0} 上次运行时报错" : "{0} 上次运行时报错 {1} 次", name, worst.Count);
                     f1.Text = (worst.Load ? "" : L.T("如果它一切正常，可以不管。") + L.Space) + Plain(worst.Said) + (worst.Said == "" ? "" : "\n" + L.T("日志里写的是：{0}", worst.Said));
                     if (worst.Load) f1.Notes[g.Key.Id] = L.T("上次没有加载成功");
@@ -273,7 +273,7 @@ namespace AbyssalLauncher
                 }
                 if (log.Began && log.Fatal == null)
                     foreach (var m in on.Where(m => Engine.KindOf(m.Id) == Kind.Ue4ss && e.CanStart(m.Id) && !Named(log, m) && !log.Faults.Any(f => Owner(e, f, on) == m) && !e.ChangedSince(m, log.From)))
-                        found.Add(new Finding { Title = L.T("上次启动时没有加载 {0}", Check.Name(m)), Text = L.T("UE4SS 的日志里没有它的名字。先停用再启用一次，还不行就重新导入。"), Mods = { m.Id }, Again = m.Id, Notes = { { m.Id, L.T("上次没有加载") } } });
+                        found.Add(new Finding { What = "not loaded", Title = L.T("上次启动时没有加载 {0}", Check.Name(m)), Text = L.T("UE4SS 的日志里没有它的名字。先停用再启用一次，还不行就重新导入。"), Mods = { m.Id }, Again = m.Id, Notes = { { m.Id, L.T("上次没有加载") } } });
             }
             if (!running) Crashed(e, every, log, found);
             return found;
@@ -287,7 +287,7 @@ namespace AbyssalLauncher
             if (c == null)
             {
                 if (log == null || !log.Began || log.Ended || App.Chosen("Crash") == Mark(log)) return;
-                found.Add(new Finding { Serious = false, Crash = Mark(log), Title = L.T("游戏上次没有正常退出"), Text = L.T("日志没有写完。如果是你自己强行关掉的，可以不管。如果是闪退，可以逐个排查是哪个模组。") });
+                found.Add(new Finding { What = "crash " + Mark(log), Serious = false, Crash = Mark(log), Title = L.T("游戏上次没有正常退出"), Text = L.T("日志没有写完。如果是你自己强行关掉的，可以不管。如果是闪退，可以逐个排查是哪个模组。") });
                 return;
             }
             Mod owner = null;
@@ -300,7 +300,7 @@ namespace AbyssalLauncher
             }
             if (owner != null && !e.IsOn(owner)) return; // it is off already
             var lua = c.Frames.Take(8).Any(f => App.Same(f.Key, "UE4SS"));
-            var x = new Finding { Crash = c.Name, Title = owner != null ? L.T("游戏上次闪退了，可能是 {0}", Check.Name(owner)) : L.T("游戏上次闪退了") };
+            var x = new Finding { What = "crash " + c.Name, Crash = c.Name, Title = owner != null ? L.T("游戏上次闪退了，可能是 {0}", Check.Name(owner)) : L.T("游戏上次闪退了") };
             x.Text = L.T(c.Minutes < 2 ? "刚启动就闪退了。" : "玩了 {0} 分钟后闪退。", c.Minutes) + L.Space
                 + (owner != null ? L.T(top ? "闪退就发生在 {0} 的代码里。先停用它试试。" : "闪退时 {0} 的代码正在运行。先停用它试试。", Check.Name(owner))
                 : c.Memory ? L.T("记录里写着内存或显存不够，不一定是模组的问题。关掉别的程序，或者调低画质再试。")
@@ -316,6 +316,8 @@ namespace AbyssalLauncher
             var log = e.LastLog();
             if (c != null && (log == null || c.Time >= log.From)) App.Choose("Crash", c.Name); else if (log != null) App.Choose("Crash", Mark(log));
         }
+        // An error without its numbers: the line, an address and the like are others when the mod has a new version or the game runs again.
+        static string Bare(string said) { return Regex.Replace(said, "0x[0-9A-Fa-f]+|[0-9A-Fa-f]{8,}|[0-9]+", "#"); }
         static string Mark(RunLog log) { return "log-" + log.From.ToString("yyyyMMddHHmmss"); }
 
         static Mod Owner(Engine e, Fault f, List<Mod> mods)

@@ -1,0 +1,2425 @@
+# The Czech texts of the manager. The first line of each pair is the Chinese text as it stands in the sources, the second one its translation.
+# {0}, {1} and so on are filled in: keep every one of them. ↵ is a new line. Empty lines and lines that begin with # do not count.
+# Save the file as UTF-8. check-texts.ps1 tells which texts are missing or not used any more.
+
+# ---- some mods, see known.txt ----
+
+综合模组
+All-in-One Mod
+
+每日拍卖、无限耐久和消耗品、矿石与遗物设置、原创剧情
+Denní aukce, nekonečné předměty, příběh (v čínštině)
+
+更好的整理
+Much better smart auto-sort
+
+自动整理带动画，能撤销重做，放不下时自动腾位
+Úhledné třídění s animací, udělá místo pro novou rudu
+
+刻面估价
+Facet Planner
+
+刻面台按售价排列矿石和切法
+Řadí rudy a výbrusy dle ceny
+
+矿石标记
+Ore Marks
+
+给矿石贴标签，放进仓库也认得，名字可以自己改
+Štítky na rudu: klávesy 1 až 4 nebo pravé tlačítko
+
+首饰上锁
+Jewellery Lock
+
+给想留着的首饰和宝石上锁，免得误卖误交
+Zamkne šperky a drahokamy, které si chcete nechat
+
+留声机
+Gramophone
+
+店里放什么音乐自己挑，也能接自己的音乐软件
+Vyberte hudbu do obchodu, nebo si pusťte vlastní
+
+整理动画
+Auto-Sort Animation
+
+点原版的自动整理，矿石会滑到新位置。「更好的整理」已自带
+Ruda klouže na místo (i v Much better smart auto-sort)
+
+# ---- mods of other authors ----
+
+体验优化
+QoL Tweaks
+
+随时睡觉、辐光石碑和催化石碑预览、刻面词条预览
+Spánek kdykoli, náhledy pro stély a vlastnosti výbrusů
+
+3D 宝石车床
+3D Gem Lathe
+
+在刻面台按 F6 打开 3D 车床
+Klávesa F6 u brusného stolu otevře 3D soustruh
+
+轻量优化
+QoL Tweaks (Light)
+
+随时睡觉、辐光升级锁定、催化和活化刻面预测
+Spánek kdykoli, zámek vylepšení záře, předpověď katalýzy a aktivovaných faset
+
+抛光石强化
+Better Whetstone
+
+磨刀石可以把表面损伤修到 0
+Brousek opraví poškození povrchu až na 0
+
+手电照到什么矿
+Ore Torch
+
+用一个小窗显示手电照到的矿石
+Malé okno ukáže rudy, na které svítí baterka
+
+重新锁定手电，换手电或换矿石后按
+Znovu zaměřit baterku
+
+它会在进游戏后另开一个 PowerShell 小窗，读取游戏的内存来显示结果。点一下小窗再按 Esc 就能关掉。
+Ve hře otevře vlastní malé okno PowerShellu, které čte paměť hry a ukazuje výsledek. Zavřete ho kliknutím do něj a klávesou Esc.
+
+拍卖对手预测
+Auction Rival Forecast
+
+用一个小窗显示拍卖对手可能出到的价钱
+Malé okno ukáže, kolik mohou soupeři v aukci nabídnout
+
+它会在进游戏后另开一个 PowerShell 小窗，读取游戏的内存来显示结果。
+Ve hře otevře vlastní malé okno PowerShellu, které čte paměť hry a ukazuje výsledek.
+
+酸液不伤宝石
+Acid Does Not Harm Gems
+
+酸液修复宝石
+Acid Repairs Gems
+
+首饰属性无上限
+Unlimited Jewelry Stats
+
+工具无限耐久
+Endless Tool Durability
+
+在刻面台打开 3D 车床
+Otevřít 3D soustruh u brusného stolu
+
+辐光石碑预览
+Náhled pro stélu záře
+
+催化石碑预测
+Předpověď pro stélu katalýzy
+
+# ---- the window ----
+
+地渊珠宝匠
+Abyssal Lapidary
+
+{0} 制作
+autor: {0}
+
+{0}　原安装器与界面设计
+{0}: původní instalátor a vzhled
+
+{0}　管理器
+{0}: správce
+
+游戏里的按键
+Klávesy ve hře
+
+整理仓库，再按一次换升降序
+Třídění skladu, podruhé obráceně
+
+半自动刻面机的总开关
+Zap./vyp. poloautomatické broušení
+
+开关刻面机的自动连切
+Zap./vyp. automatické řezání
+
+开关刻面完成时的加分
+Zap./vyp. bonus za hotový kámen
+
+显示或隐藏刻面估价
+Zobrazit nebo skrýt Facet Planner
+
+给鼠标指着的首饰上锁、解锁
+Zámek pro věc pod kurzorem
+
+打开留声机，挑音乐
+Otevřít gramofon a vybrat hudbu
+
+图鉴，点宝石双锤图标设置综合模组
+Nastavení modu All-in-One Mod
+
+模组管理
+Správa modů
+
+打开
+Otevřít
+
+更改…
+Změnit…
+
+游戏
+Hra
+
+UE4SS 运行库
+UE4SS
+
+模组
+Mody
+
+检查启用的模组有没有冲突、缺少前置
+Ukáže, zda si zapnuté mody nepřekážejí a zda jim něco nechybí
+
+恢复默认顺序
+Výchozí pořadí
+
+按文件夹名排列
+Podle názvů složek
+
+导入模组…
+Přidat mody…
+
+加载顺序。上下拖动可以调整
+Pořadí načítání. Změníte ho přetažením nahoru nebo dolů
+
+启用或停用
+Zapnout nebo vypnout
+
+更多
+Další
+
+{0}：更多
+{0}: další
+
+安装、更新或修复打开的模组，不启动游戏
+Nainstaluje, aktualizuje nebo opraví zapnuté mody, ale nespustí hru
+
+一键启动
+Hrát
+
+只安装
+Nainstalovat
+
+不启动游戏
+bez spuštění hry
+
+创建桌面快捷方式
+Vytvořit zástupce
+
+使用说明
+Příručka
+
+打开备份
+Zálohy
+
+查看日志
+Protokol
+
+反馈和评价
+Zpětná vazba
+
+说说遇到的问题、给个评价，或者看看有没有新版本
+Nahlaste problém, ohodnoťte správce nebo se podívejte po nové verzi
+
+反馈问题，或者提建议
+Nahlásit problém nebo poslat nápad
+
+写下你做了什么、看到了什么。贴上版本信息，更容易找到原因。
+Napište, co jste dělali a co jste viděli. S informacemi o verzích se příčina hledá snáz.
+
+在创意工坊留言
+Napsat ve Workshopu
+
+用 Steam 账号就行
+Stačí účet Steam
+
+在 GitHub 上反馈
+Nahlásit na GitHubu
+
+需要 GitHub 账号，可以附上截图和日志
+Potřebujete účet GitHub. Můžete přidat snímky obrazovky a protokol
+
+复制版本信息
+Kopírovat údaje o verzích
+
+已复制，去贴上吧
+Zkopírováno, teď to vložte
+
+没有复制成功，再点一次
+Nepodařilo se, klikněte znovu
+
+版本信息里只有管理器、Windows、游戏、UE4SS 和模组的版本，还有冲突检查的结果，没有文件路径和个人信息。
+Jsou v nich jen verze správce, Windows, hry, UE4SS a modů a nalezené konflikty. Žádné cesty k souborům a nic o vás.
+
+觉得好用，就点个赞、写个评价
+Líbí se vám? Dejte palec nahoru nebo napište recenzi
+
+工坊点赞
+Ohodnotit
+
+打开它的创意工坊页面，在那里点赞或收藏
+Otevře stránku ve Workshopu, kde můžete mod ohodnotit nebo přidat k oblíbeným
+
+写评价
+Recenze
+
+在它的创意工坊页面留言，说说你觉得怎么样
+Napište na stránku ve Workshopu, co si o něm myslíte
+
+GitHub 点星
+Hvězda na GitHubu
+
+打开项目主页，点右上角的 Star。新版本和源码也在那里
+Otevře stránku projektu. Tlačítko Star je vpravo nahoře. Najdete tam i nové verze a zdrojový kód
+
+别的模组请找它们的作者：在列表里点开模组，再点“主页”。
+S ostatními mody se obraťte na jejich autory: klikněte na mod v seznamu a pak na „Web“.
+
+这些按钮只是打开网页。你点按钮装 UE4SS 时，管理器才会联网，不上传任何东西。
+Tato tlačítka jen otevírají webové stránky. Správce se připojí k internetu, jen když si necháte stáhnout UE4SS, a nic neodesílá.
+
+（一键启动版：{0}）
+ (verze na jedno kliknutí: {0})
+
+没有找到游戏
+Hra nebyla nalezena
+
+游戏：{0}
+Hra: {0}
+
+UE4SS：{0}
+UE4SS: {0}
+
+模组：{0}
+Mody: {0}
+
+没有
+žádné
+
+检查：
+Kontrola:
+
+你以前卸载过{0}，这个一键启动版会重新装上。不想装就关掉它的开关。
+Dříve jste odinstalovali: {0}. Tato verze na jedno kliknutí to nainstaluje znovu. Pokud nechcete, vypněte to.
+
+{0} 有两份，保留了正在用的，另一份在备份里
+{0}: byly tu dvě kopie. Používaná zůstává, druhá je v záloze
+
+{0} 也会打包，但同一个文件夹里还有别的模组，它不一定属于这个模组。
+Přibalí se i {0}, ale ve stejné složce jsou i jiné mody, takže to k tomuto modu nemusí patřit.
+
+全部卸载…
+Odinstalovat vše…
+
+关闭
+Zavřít
+
+最小化
+Minimalizovat
+
+你只管导入模组，UE4SS、前置、重复和冲突由管理器来检查。
+Stačí přidat mody. Správce zkontroluje UE4SS, co mody potřebují, duplicity i konflikty.
+
+启用模组后，它们的按键会列在这里。
+Až zapnete mody, objeví se tu jejich klávesy.
+
+自带
+Součást balíčku
+
+文件
+soubor
+
+全部停用
+Vypnout vše
+
+恢复停用的 {0} 个
+Vrátit ({0})
+
+一次关掉所有模组，再点一下恢复
+Vypne všechny mody najednou. Dalším kliknutím je vrátíte
+
+搜索模组
+Hledat mody
+
+清除（Esc）
+Vymazat (Esc)
+
+清除搜索
+Vymazat hledání
+
+没有找到“{0}”
+Nic nenalezeno: „{0}“
+
+打开游戏文件夹
+Otevřít složku hry
+
+选择别的游戏文件夹
+Vybrat jinou složku hry
+
+可以一次选多个，也可以把压缩包或文件夹拖进窗口，或者复制文件后按 Ctrl+V
+Můžete vybrat více souborů, přetáhnout archivy nebo složky do okna, nebo soubory zkopírovat a stisknout Ctrl+V
+
+把模组拖到这里，或点一下选择文件（zip、7z、rar、pak、asi）
+Přetáhněte sem mody, nebo klikněte a vyberte soubory (zip, 7z, rar, pak, asi)
+
+把下载的模组拖到这里
+Přetáhněte sem stažené mody
+
+或点一下选择文件。zip、7z、rar、pak、asi 和文件夹都可以
+nebo klikněte a vyberte soubory. Jde to se zip, 7z, rar, pak, asi i se složkami
+
+不用另外下载 UE4SS，管理器会自己装好
+UE4SS stahovat nemusíte, správce ho nainstaluje sám
+
+松开鼠标就导入
+Pusťte a mody se přidají
+
+压缩包、文件夹、pak 和 asi 都可以，管理器会自己放到正确的位置
+Archivy, složky, pak i asi. Správce je dá na správné místo
+
+备份存档
+Záloha her
+
+把存档复制一份，不改动存档
+Zkopíruje uložené hry a nic v nich nezmění
+
+最大化
+Maximalizovat
+
+启用{0}
+Zapnout {0}
+
+# ---- the little gem that asks for a good rating ----
+
+球球你了给个好评吧！！
+Prosím, prosííím…↵Dejte nám palec nahoru!!
+
+（小宝石眼巴巴地看着你）
+(Kamínek na vás dělá psí oči)
+
+去好评
+Palec nahoru!
+
+在 Steam 里打开管理器的创意工坊页面，在那里点赞
+Otevře ve Steamu stránku správce, kde ho můžete ohodnotit
+
+下次一定
+Příště určitě!
+
+别再弹了
+Už se neptat
+
+谢谢你！！
+Děkujeme!!
+
+（小宝石开心得转圈圈）
+(Kamínek se točí radostí)
+
+说好了哦，过几天再来找你。
+Platí! Uvidíme se za pár dní.
+
+好的，不会再弹了。想评价的时候，点下面的“反馈和评价”。
+Dobře, už se neukáže. Kdybyste chtěli správce ohodnotit, klikněte dole na „Zpětná vazba“.
+
+# ---- the details of a mod ----
+
+关闭（Esc）
+Zavřít (Esc)
+
+关闭详情
+Zavřít podrobnosti
+
+按键
+Klávesy
+
+前置
+Vyžaduje
+
+在游戏文件夹里的位置
+Umístění ve složce hry
+
+设置文件
+Nastavení
+
+主页
+Web
+
+把这个模组做成别人双击就能装的安装包
+Vytvoří z tohoto modu balíček, který si ostatní nainstalují dvojklikem
+
+# ---- the menu of a mod ----
+
+上移
+Nahoru
+
+下移
+Dolů
+
+打开文件夹
+Otevřít složku
+
+重新安装自带的版本
+Znovu nainstalovat přibalenou verzi
+
+现在安装
+Nainstalovat hned
+
+打开设置文件
+Otevřít soubor nastavení
+
+打开主页
+Otevřít web
+
+打包分享…
+Sdílet…
+
+# ---- sharing a mod ----
+
+打包分享{0}
+Sdílet {0}
+
+会打包它现在的文件，包括你改过的设置。请只分享自己做的，或者作者允许转发的模组。
+Zabalí soubory tak, jak teď jsou, i s vaším nastavením. Sdílejte prosím jen mody, které jste vytvořili sami nebo u kterých to autor dovoluje.
+
+名称
+Název
+
+版本
+Verze
+
+作者
+Autor
+
+介绍
+Popis
+
+主页（可以不填）
+Web (nepovinné)
+
+连管理器和 UE4SS 一起打包：玩家解压后打开管理器就能装好
+Přibalit správce a UE4SS: hráči vše rozbalí, otevřou správce a mají hotovo
+
+打包…
+Zabalit…
+
+保存到
+Uložit jako
+
+{0} 安装包
+{0} (instalátor)
+
+正在打包…
+Balení…
+
+已打包到 {0}
+Uloženo: {0}
+
+# ---- the state of the game and of UE4SS ----
+
+已找到
+Nalezena
+
+未找到
+Nenalezena
+
+{0} · 正在运行
+{0} · běží
+
+{0} · 未测试的版本
+{0} · neověřená verze
+
+管理器是按游戏 v{0} 做的。游戏更新后，有的模组要等作者更新。出现异常时，先把模组关掉再启动。
+Správce je dělaný pro hru v{0}. Po aktualizaci hry musí některé mody aktualizovat i jejich autoři. Když něco nefunguje, vypněte mody a spusťte hru znovu.
+
+启用
+Zapnout
+
+从 GitHub 下载 UE4SS v4.0.0（8.4 MB），装进游戏。下不了就用管理器自带的那份。
+Stáhne z GitHubu UE4SS v4.0.0 (8,4 MB) a dá ho do hry. Když to nepůjde, použije se kopie přibalená ke správci.
+
+不等了
+Nečekat
+
+停止下载，直接用管理器自带的那份，版本一样。
+Zastaví stahování a použije kopii přibalenou ke správci. Je to stejná verze.
+
+正在连接 GitHub…
+Připojování ke GitHubu…
+
+正在从 GitHub 下载 UE4SS（8.4 MB）… {0}%
+Stahování UE4SS z GitHubu (8,4 MB)… {0} %
+
+文件是刚从 GitHub 下载的
+Soubory jsou čerstvě stažené z GitHubu
+
+用的是管理器自带的那份
+Použila se kopie přibalená ke správci
+
+下载没有成功，用的是管理器自带的那份
+Stažení se nepovedlo, použila se kopie přibalená ke správci
+
+等了 {0} 秒，没有收到数据
+{0} s nepřišla žádná data
+
+收到的文件不完整，或者和官方发布的不一样
+soubor není úplný, nebo se liší od oficiálního
+
+已从 GitHub 下载 UE4SS
+UE4SS staženo z GitHubu
+
+下载 UE4SS 没有成功：{0}
+UE4SS se nepodařilo stáhnout: {0}
+
+游戏现在不会加载 UE4SS，靠它运行的模组都不起作用。
+Hra teď UE4SS nenačítá, takže mody, které ho potřebují, nefungují.
+
+缺少文件
+Neúplné
+
+修复
+Opravit
+
+补上缺少的文件，你的设置和模组不变。
+Doplní chybějící soubory. Vaše nastavení a mody se nezmění.
+
+旧版本
+Stará
+
+现在的版本：{0}。会换成 v4.0.0，旧文件先备份。
+Teď: {0}. Nahradí se verzí v4.0.0. Staré soubory se předtím zálohují.
+
+其他版本
+Jiná verze
+
+更换…
+Vyměnit…
+
+现在的版本：{0}
+Teď: {0}
+
+有两份
+Dvě kopie
+
+清理
+Uklidit
+
+游戏文件夹里有两份 UE4SS，多余的那份不会生效。清理时移到备份，里面的模组会移到正确的位置。
+Ve složce hry jsou dvě kopie UE4SS a jedna nemá žádný účinek. Přesune se do zálohy a mody z ní na správné místo.
+
+比 v4.0.0 新 · 保留
+Novější než v4.0.0
+
+现在的版本：{0}。它比管理器带的 v4.0.0 新，所以保留。
+Teď: {0}. Je novější než přibalená verze v4.0.0, proto zůstane.
+
+{0} · 已就绪
+{0} · připraveno
+
+{0}（{1}）
+{0} ({1})
+
+版本不明
+neznámá verze
+
+已启用 {0} 个，共 {1} 个
+Zapnuto {0} z {1}
+
+还没有安装模组
+Zatím žádné mody
+
+没有启用模组
+Mody jsou vypnuté
+
+# ---- the state of a mod ----
+
+{0} · 按键 {1}
+{0} · klávesy: {1}
+
+自己安装的模组
+Přidáno vámi
+
+还没有安装，启动时会装好
+Nainstaluje se při příštím spuštění
+
+未安装
+Nenainstalováno¦Chybí
+
+已停用
+Vypnuto
+
+可以更新到 v{0}，启动时会更新
+Je tu v{0}, aktualizuje se při spuštění
+
+有新版本，启动时会更新
+Aktualizuje se při spuštění
+
+文件不全，启动时会修复
+Chybí soubory, opraví se při spuštění
+
+已启用 · {0}
+Zapnuto · {0}
+
+已启用
+Zapnuto
+
+已启用 · 和自带的版本不同，保留不动
+Zapnuto · jiná než přibalená verze, zůstane tak
+
+已启用 · 比自带的版本新
+Zapnuto · novější než přibalená verze
+
+已启用 · 最新版
+Zapnuto · nejnovější verze
+
+# ---- below the big button ----
+
+游戏正在运行
+Hra běží
+
+先选择游戏文件夹
+Nejdřív vyberte složku hry
+
+退出游戏后才能更改模组
+Mody jdou měnit až po ukončení hry
+
+安装{0}
+instalace: {0}
+
+更新{0}
+aktualizace: {0}
+
+修复{0}
+oprava: {0}
+
+清理重复的 UE4SS
+odstranění druhé kopie UE4SS
+
+先{0}，再进游戏
+Nejdřív {0}
+
+模组已就绪，点一下就进游戏
+Vše je připraveno, můžete hrát
+
+没有启用模组，直接进游戏
+Žádný mod není zapnutý, jen se spustí hra
+
+# ---- messages ----
+
+正在检查文件…
+Kontrola souborů…
+
+没有自动找到游戏。请点“更改…”选择游戏文件夹里的 GCMC.exe，或把游戏文件夹拖进来。
+Hra se nenašla sama. Klikněte na „Změnit…“ a vyberte GCMC.exe ve složce hry, nebo sem složku hry přetáhněte.
+
+正在处理文件，请等它完成。
+Soubory se ještě zpracovávají. Počkejte, až to skončí.
+
+操作没有完成
+Nepovedlo se to
+
+读取游戏目录失败
+Složku hry se nepodařilo přečíst
+
+{0}：{1}
+{0}: {1}
+
+{0}：{1}。
+{0}: {1}.
+
+{0}：{1}。请确认游戏已退出、目录可以写入，再试一次。
+{0}: {1}. Zkontrolujte, že je hra ukončená a že se do její složky dá zapisovat, a zkuste to znovu.
+
+游戏正在运行。请先退出游戏，再更改模组。
+Hra běží. Než budete měnit mody, ukončete ji.
+
+正在检查并安装模组…
+Kontrola a instalace modů…
+
+模组都已就绪，没有需要改动的文件。
+Všechny mody jsou připravené. Nebylo třeba nic měnit.
+
+正在启动游戏…
+Spouštění hry…
+
+游戏已退出，可以更改模组了。
+Hra skončila. Mody už jde měnit.
+
+还没有看到游戏启动。请看看 Steam 是否有更新或弹窗。
+Hra se zatím nespustila. Podívejte se, jestli ji Steam neaktualizuje nebo se na něco neptá.
+
+游戏已退出，没有等到模组的加载记录。
+Hra skončila dřív, než mody ohlásily, že běží.
+
+游戏已启动，{0}已加载。祝玩得开心！
+Hra běží, načteno: {0}. Hezkou zábavu!
+
+游戏已启动，{0} 个模组已加载。祝玩得开心！
+Hra běží, načtených modů: {0}. Hezkou zábavu!
+
+游戏已启动，{0} 没有加载成功。点“检查”看看原因。
+Hra běží, ale tohle se nenačetlo: {0}. Proč, zjistíte po kliknutí na kontrolu.
+
+游戏已启动，{0} 个模组已加载，{1} 没有加载成功。点“检查”看看原因。
+Hra běží. Načtených modů: {0}. Nenačteno: {1}. Proč, zjistíte po kliknutí na kontrolu.
+
+游戏已启动，但是 UE4SS 没有启动成功，模组都不会起作用。点“检查”看看怎么办。
+Hra běží, ale UE4SS se nespustilo, takže žádný mod nefunguje. Co s tím, zjistíte po kliknutí na kontrolu.
+
+游戏在运行，但没有看到这些模组的加载记录：{0}。点“查看日志”可以打开模组日志。
+Hra běží, ale tyto mody zatím neohlásily, že fungují: {0}. Jejich protokol otevřete přes „Protokol“.
+
+游戏已启动，正在等模组加载…
+Hra se spustila. Čeká se, až se načtou mody…
+
+已选上{0}。点“一键启动”或“只安装”就会装好。
+Vybráno: {0}. Nainstaluje se tlačítkem „Hrát“ nebo „Nainstalovat“.
+
+不会安装{0}。
+Nenainstaluje se: {0}.
+
+正在更改…
+Probíhá změna…
+
+已调整加载顺序，下次启动游戏时生效
+Pořadí načítání je změněné, platí od příštího spuštění hry
+
+UE4SS 总是先加载 C++ 模组，最后加载文件夹名里有空格的模组。其余的已按你的顺序排好。
+UE4SS vždy načítá nejdřív mody v C++ a nakonec mody, které mají v názvu složky mezeru. Ostatní jsou teď ve vašem pořadí.
+
+这里不是《地渊珠宝匠》的游戏文件夹：{0}
+Tohle není složka hry Abyssal Lapidary: {0}
+
+已选择游戏文件夹。
+Složka hry je vybraná.
+
+选择游戏文件夹里的 GCMC.exe（在 steamapps\common\Abyssal Lapidary）
+Vyberte GCMC.exe ve složce hry (steamapps\common\Abyssal Lapidary)
+
+管理器现在在临时文件夹里。请先把它放到一个固定的文件夹，再创建快捷方式。
+Správce je teď v dočasné složce. Dejte ho nejdřív někam, kde může zůstat, a pak vytvořte zástupce.
+
+地渊珠宝匠（模组版）
+Abyssal Lapidary (s mody)
+
+检查模组并启动游戏
+Zkontroluje mody a spustí hru
+
+已在桌面创建“{0}”，双击它直接进游戏。移动管理器后需要重新创建。
+„{0}“ je na ploše a rovnou spouští hru. Když správce přesunete, vytvořte zástupce znovu.
+
+旧版管理器 v{0} 还开着。要关掉它，换成这个 v{1} 吗？
+Správce verze {0} je ještě otevřený. Zavřít ho a použít tuto verzi (v{1})?
+
+它还没有关掉，可能正在处理文件。等它做完，关掉它，再打开这个。
+Ještě se nezavřel, možná pracuje se soubory. Počkejte, až skončí, zavřete ho a otevřete tento znovu.
+
+另一份管理器 v{0} 还开着。要关掉它，换成刚打开的这一份吗？
+Je otevřená jiná kopie správce v{0}. Zavřít ji a použít tu, kterou jste právě otevřeli?
+
+出了问题：{0}↵↵详细信息在 {1}
+Něco se pokazilo: {0}↵↵Podrobnosti jsou v {1}
+
+正在备份存档…
+Zálohování uložených her…
+
+没有找到存档。
+Žádné uložené hry nebyly nalezeny.
+
+游戏已启动。祝玩得开心！
+Hra běží. Hezkou zábavu!
+
+请先选择游戏文件夹，再导入模组。这里不是《地渊珠宝匠》的游戏文件夹：{0}
+Než přidáte mody, vyberte složku hry. Tohle není složka hry Abyssal Lapidary: {0}
+
+剪贴板里没有文件。先在文件夹里选中模组，按 Ctrl+C 复制。
+Ve schránce nejsou žádné soubory. Nejdřív označte mod v jeho složce a stiskněte Ctrl+C.
+
+# ---- what was done ----
+
+已安装{0}
+Nainstalováno: {0}
+
+卸载 {0} 个不再订阅的模组？
+Odinstalovat mody, které už neodebíráte ({0})?
+
+留着
+Nechat
+
+都留着
+Nechat vše
+
+它已经不在你的创意工坊订阅里了，可能是你取消了订阅，也可能是作者删掉了它。它还装在游戏里。
+Už není mezi vašimi odběry ve Workshopu. Možná jste ho přestali odebírat, nebo ho autor smazal. Ve hře je pořád nainstalovaný.
+
+它们已经不在你的创意工坊订阅里了，可能是你取消了订阅，也可能是作者删掉了它们。它们还装在游戏里。
+Už nejsou mezi vašimi odběry ve Workshopu. Možná jste je přestali odebírat, nebo je autoři smazali. Ve hře jsou pořád nainstalované.
+
+{0} 需要它，卸载以后可能无法运行。
+Potřebuje ho {0} a bez něj nemusí fungovat.
+
+卸载时，文件和你的设置会移到备份文件夹，存档不受影响。
+Při odinstalování se soubory i vaše nastavení přesunou do složky se zálohami. Uložené hry zůstanou beze změny.
+
+选了留着，以后就不再问。
+Když ho necháte, správce se už ptát nebude.
+
+没有勾选的会留着，以后不再问。
+Nezaškrtnuté zůstanou a správce se na ně už ptát nebude.
+
+{0}（{1} 需要它）
+{0} (potřebuje: {1})
+
+好，它会留着。
+Dobře, zůstane tu.
+
+好，它们会留着。
+Dobře, zůstanou tu.
+
+已经不再订阅，还装在游戏里
+Už se neodebírá, ale ve hře je pořád nainstalovaný
+
+卸载…
+Odinstalovat…
+
+已更新{0}
+Aktualizováno: {0}
+
+{0} 的 {1} 换成了新版，你原来的在备份里
+{0}: nová verze přinesla i nový soubor {1}, váš původní je v záloze
+
+{0} 有 {1} 个文件换成了新版，你原来的在备份里
+{0}: nová verze přinesla i nové soubory ({1}), vaše původní jsou v záloze
+
+已修复{0}
+Opraveno: {0}
+
+已启用{0}
+Zapnuto: {0}
+
+已停用{0}
+Vypnuto: {0}
+
+已卸载{0}
+Odinstalováno: {0}
+
+已导入并启用{0}
+Přidáno a zapnuto: {0}
+
+已安装 UE4SS
+UE4SS nainstalováno
+
+已补全 UE4SS
+UE4SS opraveno
+
+已把 UE4SS 更新到 v4.0.0
+UE4SS aktualizováno na v4.0.0
+
+已换成 UE4SS v4.0.0
+UE4SS vyměněno za v4.0.0
+
+已换成包里的 UE4SS
+UE4SS vyměněno za verzi z balíčku
+
+已清理重复的 UE4SS
+Druhá kopie UE4SS je odstraněná
+
+已清理重复的 UE4SS，里面的 {0} 已移到正确的位置
+Druhá kopie UE4SS je odstraněná a její mody jsou na správném místě: {0}
+
+没有找到存档，所以没有备份存档
+Uložené hry nebyly nalezeny, není co zálohovat
+
+已备份存档
+Uložené hry jsou zálohované
+
+原文件在备份里
+Původní soubory jsou v záloze
+
+已卸载模组和 UE4SS
+Mody i UE4SS jsou odinstalované
+
+已卸载模组
+Mody jsou odinstalované
+
+已停用全部模组
+Všechny mody jsou vypnuté
+
+想再打开它们，点“恢复”
+Zpět je zapnete tlačítkem „Vrátit“
+
+已恢复{0}
+Znovu zapnuto: {0}
+
+已卸载 UE4SS
+UE4SS odinstalováno
+
+已停用{0}，它是同一个模组的另一种版本
+Vypnuto: {0}, je to stejný mod v jiné podobě
+
+# ---- questions ----
+
+取消
+Zrušit
+
+卸载
+Odinstalovat
+
+停用
+Vypnout
+
+换掉的文件会先备份。
+Nahrazené soubory se předtím zálohují.
+
+它会改变玩法。默认开启无限耐久、无限消耗品等功能，消耗品的数量会锁定为 999。
+Mění hratelnost. Nekonečná odolnost, nekonečné spotřební předměty a další funkce jsou zapnuté předem a počet spotřebních předmětů je napevno 999.
+
+进游戏后按 C 打开图鉴，点顶栏的宝石双锤图标，可以逐项开关。
+Ve hře stiskněte C a nahoře klikněte na drahokam se dvěma kladívky. Tam jde každou funkci zapnout a vypnout. Texty jsou jen v čínštině.
+
+部分剧情可能暂时大幅减少千年币，请在游戏次日继续接待客人。
+Některé části příběhu vás mohou na čas připravit o hodně peněz. Další den ve hře dál přijímejte hosty.
+
+先备份一份存档（只复制，不改动存档）
+Nejdřív zálohovat uložené hry (jen je zkopíruje)
+
+换成 UE4SS v4.0.0？
+Vyměnit UE4SS za v4.0.0?
+
+{0} 是为现在的 UE4SS（{1}）做的，换成 v4.0.0 后加载不了，要找支持 v4.0.0 的版本。↵别的模组在旧版本上可能无法加载。
+{0}: dělané pro současné UE4SS ({1}), s v4.0.0 se to nenačte. Potřebovali byste verzi pro v4.0.0.↵Ostatní mody se se starým UE4SS nemusí načíst.
+
+游戏文件夹里的 dwmapi.dll 不是 UE4SS 的，可能属于别的工具。UE4SS 也要用这个文件名，换掉以后那个工具就不能用了；不换，模组就不会加载。
+Soubor dwmapi.dll ve složce hry nepatří k UE4SS, možná je z jiného nástroje. UE4SS potřebuje stejný název. Když ho vyměníte, ten nástroj přestane fungovat. Když ne, žádné mody se nenačtou.
+
+认不出游戏里的 UE4SS（{0}），模组在它上面可能无法加载。管理器带的是 v4.0.0。
+Správce nezná UE4SS ve složce hry ({0}) a mody se s ním nemusí načíst. Správce má s sebou v4.0.0.
+
+你自己装的 {0} 可能需要现在这个版本。
+{0} jste přidali sami a možná potřebuje současnou verzi.
+
+换成 v4.0.0
+Vyměnit za v4.0.0
+
+保留现在的
+Nechat současné
+
+消耗品还锁定在 999
+Spotřební předměty jsou pořád na 999
+
+综合模组的“无限消耗品”还开着。想恢复原来的数量，请先进游戏，按 C 打开图鉴，点宝石双锤图标，关掉“无限消耗品”并保存进度，再回来{0}。↵现在{0}的话，存档里的消耗品会停在 999。
+V modu All-in-One Mod je pořád zapnutá volba „无限消耗品“ (nekonečné spotřební předměty). Chcete-li zpět skutečné počty, jděte nejdřív do hry, stiskněte C, klikněte na drahokam se dvěma kladívky, vypněte „无限消耗品“ a uložte hru. Pak se vraťte a zvolte {0}.↵Když zvolíte {0} hned, zůstane v uložené hře 999 kusů.
+
+先不卸载
+Teď ne
+
+先不停用
+Teď ne
+
+仍然卸载
+Přesto odinstalovat
+
+仍然停用
+Přesto vypnout
+
+换成自带的版本？
+Vyměnit za přibalenou verzi?
+
+{0}和管理器自带的版本不同，可能更新，也可能被改过。换掉的文件会先备份。
+{0}: nainstalovaná verze se liší od té přibalené. Může být novější, nebo ji někdo upravil. Nahrazené soubory se předtím zálohují.
+
+换成自带的
+Vyměnit
+
+正在安装…
+Instalace…
+
+卸载{0}？
+Odinstalovat {0}?
+
+文件会移到备份文件夹，存档不受影响。
+Soubory se přesunou do složky se zálohami. Uložené hry zůstanou beze změny.
+
+正在卸载…
+Odinstalování…
+
+全部卸载？
+Odinstalovat vše?
+
+将卸载{0}。
+Odinstaluje se: {0}.
+
+同时移除 UE4SS，让游戏回到没装模组的样子
+Odebrat i UE4SS, aby hra byla jako bez modů
+
+# ---- importing ----
+
+正在读取 {0}…
+Čtení: {0}…
+
+{0} 打不开：{1}
+{0}: nejde otevřít: {1}
+
+{0} 不是压缩包，也不是文件夹。如果它是模组里的一个文件，请把装着它的整个文件夹拖进来
+{0}: není to archiv ani složka. Pokud je to soubor z modu, přetáhněte sem celou složku, ve které je
+
+{0} 可能没有下载完整。请重新下载，或者先自己解压，再把文件夹拖进来
+{0}: možná se nestáhl celý. Stáhněte ho znovu, nebo ho sami rozbalte a přetáhněte sem složku
+
+{0} 有密码。请先用密码解压，再把解压出来的文件夹拖进来
+{0}: je chráněný heslem. Rozbalte ho nejdřív s heslem a přetáhněte sem rozbalenou složku
+
+打不开的压缩包：{0}。它们可能有密码，或者没有下载完整，里面的模组不会安装。
+Archivy, které nešly otevřít: {0}. Možná mají heslo, nebo se nestáhly celé. Mody v nich se nenainstalují.
+
+{0} 解压不了。请先用 7-Zip 之类的软件解压，再把文件夹拖进来
+{0}: nejde rozbalit. Rozbalte ho třeba v programu 7-Zip a přetáhněte sem složku
+
+{0} 里只有 UE4SS，不用导入，管理器会自己装好 UE4SS
+{0}: je v něm jen UE4SS a to správce instaluje sám
+
+里面有不能使用的文件名：{0}
+je v něm název souboru, který nejde použít: {0}
+
+换成这个 UE4SS？
+Vyměnit za toto UE4SS?
+
+它比游戏里的 UE4SS（{0}）新。没有模组需要的话，不用换。
+Je novější než to ve složce hry ({0}). Pokud ho žádný mod nepotřebuje, měnit ho nemusíte.
+
+换成新的
+Vyměnit
+
+正在更换 UE4SS…
+Výměna UE4SS…
+
+里面自带的 UE4SS 不用装，管理器会装好 v4.0.0。
+UE4SS z balíčku není potřeba. Správce nainstaluje v4.0.0.
+
+里面自带的 UE4SS 不用装，游戏里已经有了。
+UE4SS z balíčku není potřeba. Hra už ho má.
+
+模组能在你的电脑上运行代码，请只导入信任的来源。
+Mody spouštějí na vašem počítači kód. Přidávejte jen ty, jejichž zdroji věříte.
+
+导入{0}？
+Přidat {0}?
+
+换成里面自带的 UE4SS（比现在的新，这个模组需要它）
+Vyměnit za UE4SS z balíčku (je novější a tento mod ho potřebuje)
+
+换成里面自带的 UE4SS（比现在的新）
+Vyměnit za UE4SS z balíčku (je novější)
+
+导入
+Přidat
+
+正在导入…
+Přidávání…
+
+注意：{0}。
+Pozor: {0}.
+
+注意：{0}，等 {1} 个问题。
+Pozor: {0}. Všech problémů: {1}.
+
+没有导入：{0}。
+Nepřidáno: {0}.
+
+选择模组文件，可以一次选多个
+Vyberte jeden nebo více souborů s mody
+
+{0} 等 {1} 个
+{0} a další (celkem {1})
+
+（{0}）
+ ({0})
+
+导入 {0} 个模组？
+Přidat mody ({0})?
+
+{0}不用导入，管理器自带的更新。
+Přidávat není třeba: {0}. Správce má novější verzi.
+
+没有列出{0}，管理器自带的更新。
+V seznamu chybí {0}, protože správce má novější verzi.
+
+不知道该放在哪里、所以不会安装的文件：{0}。
+Nenainstaluje se, protože správce neví, kam to patří: {0}.
+
+作者写的说明读不出来（{0}），不影响安装。
+Popis od autora se nepodařilo přečíst ({0}). Mod jde i tak nainstalovat.
+
+不会导入：{0}。
+Nepřidá se: {0}.
+
+没有覆盖游戏或别的程序的文件：{0}。
+Beze změny zůstaly soubory, které patří hře nebo jinému programu: {0}.
+
+第 {0} 行写错了
+chyba na řádku {0}
+
+管理器自带更新的版本
+správce má novější verzi
+
+和已装的相同
+Stejný jako nainstalovaný
+
+替换已装的版本
+Nahradí nainstalovanou verzi
+
+从 v{0} 退回更旧的 v{1}
+Návrat z v{0} na starší v{1}
+
+从 v{0} 换成 v{1}
+Změna z v{0} na v{1}
+
+同一个模组的另一种版本，只能选一个
+Stejný mod v jiné podobě, jde použít jen jeden
+
+比 v{0} 旧，只能选一个
+Starší než v{0}, jde použít jen jeden
+
+{0} 是这个管理器，不用导入
+{0} je tento správce, přidávat ho není třeba
+
+# ---- the check ----
+
+没有检查成功
+Chyba kontroly
+
+1 个问题，点这里处理
+1 problém, klikněte
+
+{0} 个问题，点这里处理
+Problémy: {0}, klikněte
+
+没有冲突 · 1 条提示
+Bez konfliktů · 1 tip
+
+没有冲突 · {0} 条提示
+Bez konfliktů · tipy: {0}
+
+没有冲突
+Bez konfliktů
+
+有 1 个问题
+Nalezen 1 problém
+
+有 {0} 个问题
+Nalezené problémy: {0}
+
+没有发现冲突
+Žádné konflikty
+
+有文件正在被别的程序使用。请过一会儿再打开管理器。
+Některý ze souborů používá jiný program. Otevřete správce za chvíli znovu.
+
+停用{0}
+Vypnout {0}
+
+{0} 缺少前置：{1}
+{0}: chybí {1}
+
+没有找到它需要的 Lua 库，可能无法运行。请看看它的下载页面要求什么，把那个压缩包也导入。
+Knihovna Lua, kterou potřebuje, nebyla nalezena, takže nemusí fungovat. Podívejte se na stránku ke stažení, co vyžaduje, a přidejte i ten archiv.
+
+缺少前置 {0}
+chybí {0}
+
+{0} 和现在的 UE4SS 不匹配
+{0}: nehodí se k tomuto UE4SS
+
+它的 dll 需要的 {0} 个函数在现在的 UE4SS（{1}）里没有，加载不了。请找支持这个版本的 {2}。
+Jeho dll se nenačte: potřebuje funkce, které toto UE4SS ({1}) nemá (chybí {0}). Najděte verzi {2}, která ho podporuje.
+
+和现在的 UE4SS 不匹配
+nehodí se k tomuto UE4SS
+
+{0} 的文件不全
+{0}: chybí soubory
+
+文件夹里没有 Scripts\main.lua 或 dlls\main.dll，UE4SS 无法加载它。请重新导入。
+Ve složce není Scripts\main.lua ani dlls\main.dll, takže ho UE4SS nemůže načíst. Přidejte ho znovu.
+
+文件不全
+chybí soubory
+
+{0} 和 {1} 是同一个模组
+{0} a {1} jsou stejný mod
+
+装了两份，两份都会运行。请停用其中一份。
+Je nainstalovaný dvakrát a obě kopie běží. Jednu z nich vypněte.
+
+和 {0} 是同一个模组
+stejný mod jako {0}
+
+{0} 和 {1} 不能一起用
+{0} a {1} nejdou používat zároveň
+
+两个模组会改动同样的内容，建议只开一个。
+Oba mody mění totéž. Nechte zapnutý jen jeden.
+
+和 {0} 不能一起用
+nejde používat zároveň s {0}
+
+{0}：{1} 都在用
+{0}: používá to {1}
+
+按下去，它们会同时有反应。给其中一个换个键就行。想自己选键，就在列表里点开模组，再点按键旁边的“更改…”。
+Po stisknutí zareagují všechny. Stačí jednomu z nich dát jinou klávesu. Chcete-li si ji vybrat sami, klikněte na mod v seznamu a pak vedle kláves na „Změnit…“.
+
+没有模组用的键：{0}。
+Klávesy, které nepoužívá žádný mod: {0}.
+
+{0}改用 {1}
+{0}: použít {1}
+
+{0}的按键从 {1} 换成了 {2}
+{0}: místo {1} teď {2}
+
+更改{0}的按键…
+Změnit klávesy: {0}…
+
+更改按键…
+Změnit klávesy…
+
+更改{0}的按键
+Změnit klávesy: {0}
+
+点一下就能换成别的键
+Kliknutím vyberete jiné klávesy
+
+点一下要换的键，再按想用的新键。
+Klikněte na klávesu, kterou chcete změnit, a pak stiskněte novou.
+
+按一个键…
+Stiskněte klávesu…
+
+请按 F1 到 F12、字母或数字
+Stiskněte F1 až F12, písmeno nebo číslici
+
+请按 F1 到 F12 里的一个
+Stiskněte některou z kláves F1 až F12
+
+{0}也在用这个键
+Používá ji i {0}
+
+启用的模组都没用这个键
+Žádný zapnutý mod ji nepoužívá
+
+启用的模组都没用这个键，但游戏自己可能会用
+Žádný zapnutý mod ji nepoužívá, ale hra sama možná ano
+
+默认是 {0}
+Výchozí: {0}
+
+标签 {0}
+Štítek {0}
+
+保存
+Uložit
+
+{0}的按键换好了：{1}
+{0}: nové klávesy: {1}
+
+按下去，它们会同时有反应。可以停用其中一个；如果某个模组能换按键，换一个键也行。
+Po stisknutí zareagují všechny. Jeden z nich vypněte, nebo mu dejte jinou klávesu, pokud to umí.
+
+和 {0} 都用 {1}
+{1} používá i {0}
+
+综合模组在这个键上只往日志写几行诊断信息，不影响使用。
+Nevadí to: All-in-One Mod na této klávese jen zapíše pár řádků do protokolu.
+
+渊光工坊只有启用了对应的功能才会用这个键，默认都是关的。两个都要用的话，给其中一个换个键。渊光工坊的键在游戏设置的“渊光工坊设置”里换。
+Abysslight Workshop tuto klávesu používá, jen když zapnete příslušnou funkci, a na začátku jsou všechny vypnuté. Chcete-li oboje, dejte jednomu z nich jinou klávesu. Klávesy Abysslight Workshopu jsou v nastavení hry pod Abysslight Settings.
+
+{0} 和 {1} 改动同一处游戏功能
+{0} a {1} mění stejnou část hry
+
+{0} 改动同一处游戏功能
+Stejnou část hry mění {0}
+
+{0}。通常可以一起用。如果其中一个不起作用，先停用另一个再试。
+{0}. Obvykle fungují společně. Když jeden z nich nemá účinek, vypněte druhý a zkuste to znovu.
+
+有 {0} 组模组改动同一处游戏功能
+Skupiny modů, které mění stejné části hry: {0}
+
+通常可以一起用。如果其中一个不起作用，先停用另一个再试。
+Obvykle fungují společně. Když jeden z nich nemá účinek, vypněte druhý a zkuste to znovu.
+
+· {0}：{1}
+· {0}: {1}
+
+{0} 放错了文件夹
+{0}: ve špatné složce
+
+给 BaseMod 用的模组要放在 BaseMod 的文件夹里，放在现在的位置不会运行。点一下就能移过去，设置也会一起带走。
+Mody pro BaseMod patří do složky BaseMod. Tam, kde jsou teď, se nespustí. Jedním kliknutím je přesunete i s nastavením.
+
+放错了文件夹，不会运行
+ve špatné složce, nespustí se
+
+放到正确的位置
+Přesunout na správné místo
+
+{0} 已放到正确的位置
+Na správném místě: {0}
+
+{0}。通常可以一起用。如果其中一个不起作用，换一下它们的加载顺序再试。
+{0}. Obvykle fungují společně. Když jeden z nich nemá účinek, prohoďte jejich pořadí načítání a zkuste to znovu.
+
+{0} 等 {1} 处
+{0} a další (celkem {1})
+
+UE4SS 自带的 {0}
+{0} (součást UE4SS)
+
+小键盘 {0}
+Num {0}
+
+鼠标左键
+Levé tlačítko myši
+
+鼠标右键
+Pravé tlačítko myši
+
+鼠标中键
+Prostřední tlačítko myši
+
+鼠标侧键 1
+Tlačítko myši 4
+
+鼠标侧键 2
+Tlačítko myši 5
+
+空格
+Mezerník
+
+左方向键
+Šipka vlevo
+
+上方向键
+Šipka nahoru
+
+右方向键
+Šipka vpravo
+
+下方向键
+Šipka dolů
+
+{0} 的代码在 dll 里，查不到它用哪些按键。
+Kód je v dll, takže klávesy nejde zjistit: {0}.
+
+{0} 有一部分代码在 dll 里，可能还有查不到的按键。
+Část kódu je v dll, takže tu mohou být i další klávesy: {0}.
+
+少了 {0}。请重新导入这个模组。
+Chybí: {0}. Přidejte mod znovu.
+
+安装 {0}？
+Nainstalovat {0}?
+
+已装的 asi 插件要靠它才能运行。
+Potřebují ho nainstalované moduly asi.
+
+安装
+Nainstalovat
+
+打开下载页
+Otevřít stránku ke stažení
+
+{0} 需要 {1}，它现在是停用的
+{0}: potřebuje {1}, ale to je vypnuté
+
+没有它，{0} 可能无法运行。
+{0} bez něj nemusí fungovat.
+
+BaseMod 是另一位作者做的模组框架，要先装好它，这个模组才会运行。请下载 BaseMod，把它的压缩包也导入。
+BaseMod je základ od jiného autora a tento mod bez něj neběží. Stáhněte BaseMod a přidejte i jeho archiv.
+
+它的作者写明需要这个模组。请把那个压缩包也导入。
+Podle autora potřebuje tento mod. Přidejte i ten archiv.
+
+这是同一个模组的两种版本，一起开会互相干扰。请停用其中一个。
+Je to stejný mod ve dvou podobách a ty si navzájem překážejí. Jednu z nich vypněte.
+
+{0} 和 {1} 替换了同样的游戏文件
+{0} a {1} nahrazují stejné soubory hry
+
+和 {0} 替换了同样的文件
+nahrazuje stejné soubory jako {0}
+
+{0}。只有一个模组的文件会生效，建议只开一个。
+{0}. Platí jen soubory jednoho z modů, proto nechte zapnutý jen jeden.
+
+# ---- the log ----
+
+日志开始
+Začátek protokolu
+
+模组日志 · {0}
+Protokol modů · {0}
+
+打开日志文件夹
+Otevřít složku s protokoly
+
+管理器自己的日志
+Protokol správce
+
+模组日志没有保存成功：{0}
+Protokol modů se nepodařilo uložit: {0}
+
+修复创意工坊饰品的脚本没有放好：{0}
+Skript, který zpřístupní vzory z Workshopu, se nepodařilo dát do hry: {0}
+
+备份到 {0}
+Záloha v {0}
+
+写入 {0}
+Zapsáno: {0}
+
+移到备份 {0}
+Přesunuto do zálohy: {0}
+
+从备份放回 {0}
+Vráceno ze zálohy: {0}
+
+读不出备份里的设置：{0}
+Nastavení v záloze se nepodařilo přečíst: {0}
+
+已放回你上次用的设置
+Vaše minulé nastavení je zpět
+
+放回你上次用的设置
+Vrátit moje minulé nastavení
+
+放回你上次用的设置（{0}）
+Vrátit moje minulé nastavení ({0})
+
+移动 {0}
+Přesunuto: {0}
+
+启用 {0}
+Zapnuto: {0}
+
+停用 {0}
+Vypnuto: {0}
+
+移除 {0}
+Odebráno: {0}
+
+加载顺序：{0}
+Pořadí načítání: {0}
+
+存档已复制到 {0}
+Uložené hry zkopírovány do {0}
+
+通过 Steam 启动游戏
+Hra se spouští přes Steam
+
+启动 GCMC.exe
+Spouští se GCMC.exe
+
+检查冲突没有完成：{0}
+Kontrola konfliktů nedoběhla: {0}
+
+命令行失败：{0}
+Příkazový řádek selhal: {0}
+
+出错：{0}
+Chyba: {0}
+
+# ---- the Workshop ----
+
+创意工坊
+Workshop služby Steam
+
+工坊物品 {0}
+Položka Workshopu {0}
+
+酸液不伤矿
+Acid Does Not Hurt Ore
+
+工坊 Mod 框架，直接运行创意工坊里的模组
+Spouští mody přímo ze složky Workshopu
+
+会永久改动存档
+natrvalo změní uloženou hru
+
+没有默认勾选。
+Není předem zaškrtnuto.
+
+它会把存档里已有的材料都补到 999,999,999，停用以后也不会变回来。想保留现在的进度，请先备份存档。
+Doplní materiály v uložené hře na 999 999 999 a zůstane to tak, i když ho vypnete. Chcete-li si nechat současný postup, nejdřív uložené hry zálohujte.
+
+作者注明这是半成品，请谨慎使用。
+Podle autora je rozpracovaný, používejte ho opatrně.
+
+喷酸液不会腐蚀矿石，按 F8 开关。粉碎机一天出结果，没有破损
+Kyselina neškodí rudě, F8 ji zapíná a vypíná. Drtič má hotovo za den a nic nerozbije
+
+刻面机自动连切，完成评分加 50
+Brusný stroj řeže sám dál a výsledné hodnocení je o 50 vyšší
+
+矿石仓储从 3 页扩到 6 页
+Šest stránek skladu rudy místo tří
+
+在游戏的设置里开关和调整支持它的模组
+Přidá do nastavení hry přepínače modů, které to podporují
+
+按 R 收起工作台上的碎矿，入库时列出每颗宝石敲坏了多少
+R sebere úlomky z pracovního stolu. Při uskladnění vypíše, jak moc jste který kámen poškodili
+
+工具和耗材用不完，已有的材料补到 999,999,999
+Nástroje a spotřební věci nedojdou, materiály se doplní na 999 999 999
+
+很多可选功能，在游戏设置的“渊光工坊设置”里打开
+Mnoho volitelných funkcí v nastavení hry
+
+打开仓库，要先在设置里启用
+Otevřít sklad, je-li zapnuto
+
+材料宝石保护，要先在设置里启用
+Chránit materiál, je-li zapnuto
+
+刷新原石和委托，要先在设置里启用
+Nové rudy a zakázky, je-li zapnuto
+
+送走顾客，要先在设置里启用
+Poslat hosty pryč, je-li zapnuto
+
+矿石放大 1.6 倍，宝石 5 倍，商人桌上会挤。仓库、重量和价格不变
+Rudy 1,6×, drahokamy 5×, u obchodníka tak bude těsno. Sklad, váha a cena se nemění
+
+用头戴式放大镜看矿石，镜片旁会出现一句谜语，提示里面有什么
+Podívejte se na rudu náhlavní lupou a hádanka vedle čočky napoví, co je uvnitř
+
+新来的委托报酬翻倍，倍数在 config.ini 里改
+Nové zakázky vynesou dvojnásobek. Násobek je v config.ini
+
+6 页矿石仓储
+Six Pages of Ore Storage
+
+半自动刻面机
+Semi-Automatic Faceting
+
+MOD 配置器
+Mod Settings Page
+
+无损工坊
+Infinity Workshop
+
+矿物透视
+Mineral X-Ray
+
+渊光工坊
+Abysslight Workshop
+
+放大矿石与宝石
+Bigger Ores and Gems
+
+石语
+Stonewhisper
+
+委托报酬加成
+Commission Reward Boost
+
+它把仓库扩到 6 页，存档也会变成 6 页的格式。以后想停用它，请先备份存档。
+Rozšíří sklad na šest stránek a uložené hry zapisuje ve formátu pro šest stránek. Než ho zase vypnete, zálohujte uložené hry.
+
+合一石碑里还放着两块矿石，或者仪式正在进行的话，先取回矿石，或者等仪式完成、收好成品，存档以后再卸载。
+Pokud jsou ve stéle jednoty ještě dvě rudy nebo probíhá rituál, vezměte rudy zpět, nebo počkejte na konec rituálu a vyzvedněte výsledek. Uložte hru a pak teprve odinstalujte.
+
+已经加成过的委托，报酬不会变回去。之后新来的委托恢复正常。
+Zakázky s vyšší odměnou si ji nechají. Nové už budou mít běžnou odměnu.
+
+石碑立即结算
+Instant Stele Results
+
+石碑仪式开始后马上出结果，不用过夜
+Rituály u stél skončí hned, bez přespání
+
+更多嗜好品·地渊茗百道
+Abyssal Tea Collection
+
+茶商多卖三种茶，当天有效：看穿矿石、免除活化异常、修得更快
+Čaje: vidět do rudy, bezpečná aktivace, rychlé opravy
+
+买过或者喝过它的茶，就先别卸载。先进游戏，在设置的“更多嗜好品·地渊茗百道”里点“卸载模组”，再读出每个存档，点“清理当前档”，存好以后再来卸载。
+Pokud jste jeho čaje koupili nebo vypili, ještě ho neodinstalujte. Ve hře otevřete Settings → More Indulgences a klikněte na „Uninstall mod“. Pak načtěte každou uloženou hru, klikněte na „Clean current save“ a uložte ji. Potom ho odinstalujte tady.
+
+它还没有适配游戏 1.0.8：多出来的 3 页不会出现，要等作者更新。第 4 到 6 页里放过矿石的话，先备份存档。
+Ještě nepodporuje hru 1.0.8: tři stránky navíc se neukážou a opravit to může jen autor. Pokud máte rudu na stránkách 4 až 6, nejdřív zálohujte uložené hry.
+
+{0} 还没有适配现在的游戏版本
+{0}: ještě nepodporuje tuto verzi hry
+
+还没适配现在的游戏版本
+ještě není pro tuto verzi hry
+
+工坊订阅
+Workshop
+
+你在 Steam 创意工坊里订阅的模组：没导入的、有新版本的都在这里
+Mody, které odebíráte ve Workshopu služby Steam: tady jsou ty, které jdou přidat, a ty, které mají novou verzi
+
+在创意工坊订阅的模组
+Vaše mody z Workshopu
+
+打开创意工坊
+Otevřít Workshop
+
+在 Steam 里打开
+Otevře se ve Steamu
+
+有新版本时，启动游戏前自动更新
+Před spuštěním hry je samy aktualizovat
+
+不让模组的提示挡住首饰工作台里的工坊饰品
+Zprávy modů nemají zakrývat vzory z Workshopu u klenotnického stolu
+
+{0}（要先装 UE4SS）
+{0} (potřebuje UE4SS)
+
+订阅的模组一多，游戏给它们的提示会占满那一页，饰品就选不了。管理器启动游戏时会放一个小脚本进去，把提示收成一行，不改玩法，也不碰存档
+Když odebíráte hodně modů, zprávy hry o nich zaplní celou stránku a vzor nejde vybrat. Správce při spuštění hry přidá malý skript, který z nich udělá jeden řádek. Hratelnost ani uložené hry se nemění
+
+Steam 已经下载好的模组。首饰图纸由游戏自己读取，不在这里列出。
+Mody, které už Steam stáhl. Vzory šperků tu nejsou, ty si hra čte sama.
+
+还没有订阅模组。在创意工坊里点“订阅”，等 Steam 下载好，它就会出现在这里，点一下就能导入。
+Zatím neodebíráte žádný mod. Klikněte ve Workshopu na Odebírat. Až Steam mod stáhne, objeví se tady a jedním kliknutím ho přidáte.
+
+这个游戏文件夹不在 Steam 的游戏库里，所以找不到你订阅的模组。
+Tato složka hry není v knihovně Steamu, takže odebírané mody nejde najít.
+
+全部导入（{0} 个）
+Přidat vše ({0})
+
+全部更新（{0} 个）
+Aktualizovat vše ({0})
+
+还没有导入
+Zatím nepřidáno
+
+已经导入
+Přidáno
+
+1 个已经导入
+1 už je přidaný
+
+{0} 个已经导入
+Už přidáno: {0}
+
+有新版本
+Je tu nová verze
+
+有新版本，下次启动游戏时会更新
+Je tu nová verze, aktualizuje se při příštím spuštění hry
+
+更新
+Aktualizovat
+
+比装在游戏里的 v{0} 旧
+Starší než nainstalovaná v{0}
+
+比装在游戏里的 v{0} 新
+Novější než nainstalovaná v{0}
+
+和已经装的不一样，看不出哪一个更新
+Liší se od nainstalované a nejde poznat, která je novější
+
+换成这一个
+Použít tuto
+
+作者又更新了它，等 Steam 下载好就能换
+Autor ho znovu změnil. Nová verze půjde použít, až ji Steam stáhne
+
+工坊页面
+Stránka
+
+创意工坊有新版本
+Ve Workshopu je nová verze
+
+已停用 · 创意工坊有新版本
+Vypnuto · ve Workshopu je nová verze
+
+从创意工坊导入
+Přidáno z Workshopu
+
+新订阅了 {0}，点“工坊订阅”就能导入。
+Nový odběr: {0}. Přidáte ho přes „Workshop“.
+
+导入你订阅的{0}？
+Přidat z Workshopu: {0}?
+
+导入你订阅的 {0} 个工坊模组？
+Přidat odebírané mody ({0})?
+
+更新{0}？
+Aktualizovat {0}?
+
+更新 {0} 个模组？
+Aktualizovat mody ({0})?
+
+先不导入
+Teď ne
+
+想导入的时候，点“工坊订阅”。
+Přidat je můžete i později, klikněte na „Workshop“.
+
+以后作者更新了它们，启动游戏前会自动换成新版本。
+Když je autoři aktualizují, nové verze se vymění samy před spuštěním hry.
+
+你还在创意工坊订阅着它。以后想用，点“工坊订阅”就能再装。
+Ve Workshopu ho pořád odebíráte. Kdybyste ho zase chtěli, klikněte na „Workshop“ a nainstalujte ho odtud.
+
+在桌面放一个快捷方式？
+Dát zástupce na plochu?
+
+管理器在创意工坊的文件夹里，要翻很多层才能找到。放一个快捷方式，以后双击它就能打开。
+Správce leží hluboko ve složkách, kam Steam ukládá Workshop. Se zástupcem ho otevřete dvojklikem na ploše.
+
+放一个
+Ano, prosím
+
+不用
+Ne
+
+在桌面放一个管理器的快捷方式
+Dát na plochu zástupce správce
+
+已在桌面创建“{0}”。
+„{0}“ je teď na ploše.
+
+导入和管理《地渊珠宝匠》的模组
+Přidává a spravuje mody pro Abyssal Lapidary
+
+{0} 会运行两次
+{0}: spustí se dvakrát
+
+{0} 停用了，但还会运行
+{0}: vypnuto, ale přesto se spustí
+
+会运行两次
+spustí se dvakrát
+
+已停用，但还会运行
+Vypnuto, ale přesto běží
+
+WorkshopLoader 会把创意工坊里的 pak 文件重新放进游戏。不想用这个模组，就到创意工坊取消订阅，或者停用 WorkshopLoader。
+WorkshopLoader vrací soubor pak z Workshopu zpět do hry. Pokud mod nechcete, zrušte jeho odběr ve Workshopu, nebo vypněte WorkshopLoader.
+
+WorkshopLoader 会直接从创意工坊的文件夹里运行你订阅的模组，不管管理器有没有装它们。
+WorkshopLoader spouští odebírané mody přímo ze složky Workshopu, ať je správce nainstaloval, nebo ne.
+
+只运行管理器装的
+Spouštět jen ty od správce
+
+正在处理…
+Zpracovává se…
+
+WorkshopLoader 不会再运行它们
+WorkshopLoader už je spouštět nebude
+
+不用装它，管理器自己就能导入你订阅的模组
+Nepotřebujete ho: odebírané mody umí přidat sám správce
+
+文件太大，管理器没有自动打开它。要导入的话，把它的文件夹拖进来
+Je moc velký, proto ho správce sám neotevřel. Chcete-li ho přidat, přetáhněte sem jeho složku
+
+打不开：{0}
+Nejde otevřít: {0}
+
+# ---- finding what is missing ----
+
+正在找 {0}…
+Hledá se {0}…
+
+没有找到 {0}
+Nenalezeno: {0}
+
+看过了下载文件夹、桌面和创意工坊文件夹。请先下载它的压缩包，再拖进窗口。
+Správce hledal ve stažených souborech, na ploše a ve složce Workshopu. Stáhněte nejdřív archiv a pak ho přetáhněte do okna.
+
+知道了
+OK
+
+前置，在“{0}”里找到
+Vyžadováno, nalezeno v „{0}“
+
+{0}（在“{1}”里找到）
+{0} (nalezeno v „{1}“)
+
+还缺少前置 {0}，没有它，{1} 可能无法运行。下载文件夹和桌面里也没有找到。请下载它，之后也导入。
+Pořád chybí {0}. Bez toho {1} nemusí fungovat. Není to ani ve stažených souborech, ani na ploše. Stáhněte to a přidejte také.
+
+会一起装好前置 {0}。
+Nainstaluje se i to, co je potřeba: {0}.
+
+asi 插件要靠这个加载器才能运行。请从作者 ThirteenAG 的页面下载 Ultimate-ASI-Loader_x64.zip，不用解压，再点“帮我找”，或者拖进窗口。
+Moduly asi potřebují tento zavaděč. Ze stránky autora ThirteenAG stáhněte Ultimate-ASI-Loader_x64.zip a nerozbalujte ho. Pak klikněte na „Najít…“, nebo ho přetáhněte do okna.
+
+已装好加载 asi 的 dll
+Dll pro načítání modulů asi je nainstalované
+
+装不了加载 asi 的 dll，它能用的文件名都被别的程序占用了
+Dll pro načítání modulů asi nejde nainstalovat: všechny názvy, které může mít, používají jiné programy
+
+会换掉 {0}：它们都要用 {1}，只能装一个
+Nahradí {0}: oba potřebují {1}, takže jde nainstalovat jen jeden
+
+和 {0} 都要用 {1}，只能装一个
+{1} potřebuje i {0}, takže jde nainstalovat jen jeden
+
+{0} 里没有认得出的模组。管理器能装 UE4SS、BaseMod、pak、asi 和 dll 模组
+{0}: není v něm žádný známý druh modu. Správce umí nainstalovat UE4SS, BaseMod a mody pak, asi a dll
+
+{0} 里只有加载 asi 的 dll，还没有模组需要它。导入 asi 模组时，管理器会自己来找它
+{0}: je v něm jen dll pro načítání modulů asi a žádný mod ho zatím nepotřebuje. Až přidáte mod asi, správce si ho najde sám
+
+# ---- what went wrong ----
+
+UE4SS 上次没有启动成功
+UE4SS se minule nespustilo
+
+所以需要它的模组都不会起作用。这种情况常见于游戏更新以后：管理器带的 UE4SS 还不认识新版本。看看管理器有没有新版本；想先玩，就停用全部模组。
+Proto nefungují mody, které ho potřebují. Často se to stává po aktualizaci hry, když UE4SS ještě nezná novou verzi. Podívejte se, zda není nová verze správce. Chcete-li hrát hned, vypněte všechny mody.
+
+{0} 上次没有加载成功
+{0}: minule se nenačetl
+
+{0} 上次运行时报错
+{0}: při minulém běhu ohlásil chybu
+
+{0} 上次运行时报错 {1} 次
+{0}: při minulém běhu ohlásil chyby ({1})
+
+如果它一切正常，可以不管。
+Pokud funguje dobře, nemusíte to řešit.
+
+日志里写的是：{0}
+V protokolu stojí: {0}
+
+上次没有加载成功
+minule se nenačetl
+
+上次启动时没有加载 {0}
+{0}: při minulém spuštění se nenačetl
+
+UE4SS 的日志里没有它的名字。先停用再启用一次，还不行就重新导入。
+V protokolu UE4SS chybí jeho jméno. Vypněte ho a zase zapněte. Když to nepomůže, přidejte ho znovu.
+
+上次没有加载
+minule se nenačetl
+
+游戏上次没有正常退出
+Hra minule neskončila normálně
+
+日志没有写完。如果是你自己强行关掉的，可以不管。如果是闪退，可以逐个排查是哪个模组。
+Protokol končí předčasně. Pokud jste hru ukončili násilím, nemusíte to řešit. Pokud spadla, můžete postupně zjistit, který mod za to může.
+
+游戏上次闪退了，可能是 {0}
+Hra minule spadla, možná kvůli {0}
+
+游戏上次闪退了
+Hra minule spadla
+
+刚启动就闪退了。
+Spadla hned po spuštění.
+
+玩了 {0} 分钟后闪退。
+Spadla po {0} min hraní.
+
+闪退就发生在 {0} 的代码里。先停用它试试。
+Pád nastal přímo v kódu {0}. Zkuste ho nejdřív vypnout.
+
+闪退时 {0} 的代码正在运行。先停用它试试。
+Při pádu běžel kód {0}. Zkuste ho nejdřív vypnout.
+
+记录里写着内存或显存不够，不一定是模组的问题。关掉别的程序，或者调低画质再试。
+Podle záznamu o pádu došla paměť. Nemusí za to moci mod. Zavřete jiné programy nebo snižte nastavení grafiky a zkuste to znovu.
+
+记录里写着显卡没有响应，不一定是模组的问题。更新显卡驱动，或者调低画质再试。
+Podle záznamu o pádu přestala odpovídat grafická karta. Nemusí za to moci mod. Aktualizujte ovladač nebo snižte nastavení grafiky a zkuste to znovu.
+
+当时正在运行某个 Lua 模组的代码，但是记录里没有写是哪一个。
+Právě běžel kód některého modu v Lua, ale záznam neříká, kterého.
+
+记录里没有看到模组的代码，也可能和模组无关。
+V záznamu není žádný kód modu, takže to s mody nemusí souviset.
+
+上次闪退时正在运行
+běžel při minulém pádu
+
+它需要的 {0} 没有装。看看它的下载页面要求什么，把那个压缩包也导入。
+Potřebuje {0} a to není nainstalované. Podívejte se na stránku ke stažení, co vyžaduje, a přidejte to také.
+
+它的脚本读不出来，可能下载时坏了。重新下载，再导入一次。
+Jeho skript nejde přečíst, možná se poškodil při stahování. Stáhněte ho a přidejte znovu.
+
+它要用的东西在游戏里没有找到，多半是还没有适配现在的游戏版本。看看作者有没有更新。
+Něco, co používá, ve hře není. Nejspíš ještě nepodporuje tuto verzi hry. Podívejte se, zda autor nemá aktualizaci.
+
+它的 dll 加载不了，可能缺少别的前置，也可能不支持现在的 UE4SS。看看它的下载页面要求什么。
+Jeho dll nejde načíst. Možná potřebuje ještě něco, nebo nepodporuje toto UE4SS. Podívejte se na stránku ke stažení, co vyžaduje.
+
+可以把这条告诉它的作者。
+Můžete to napsat autorovi.
+
+已导入并启用 {0} 个模组
+Přidané a zapnuté mody: {0}
+
+现在没有启用的模组需要它，可以先不管。
+Žádný zapnutý mod ho teď nepotřebuje, takže to může počkat.
+
+不点也行，启动游戏时会自动处理。
+Můžete to nechat být, vyřeší se to při příštím spuštění.
+
+不点也行，启动游戏前会问你。
+Můžete to nechat být, správce se zeptá před spuštěním hry.
+
+正在处理 UE4SS…
+Pracuje se na UE4SS…
+
+UE4SS 已就绪，没有需要改动的文件。
+UE4SS je připravené. Nebylo třeba nic měnit.
+
+已启用 UE4SS
+UE4SS zapnuto
+
+还差 UE4SS
+Chybí UE4SS
+
+管理器旁边的 UE4SS 文件夹不完整，少了 {0}。大部分模组要靠 UE4SS 运行。
+Složka UE4SS vedle správce není úplná, chybí {0}. Většina modů UE4SS potřebuje.
+
+点“下载”，管理器就从 GitHub 下载 UE4SS v4.0.0（8.4 MB），下好以后会自动打开。
+Klikněte na „Stáhnout“: správce stáhne z GitHubu UE4SS v4.0.0 (8,4 MB) a pak se otevře.
+
+不想下载的话，把管理器的 zip 全部解压，再打开解压出来的文件夹里的管理器。只有一个 exe 是不够的。已经全部解压过的话，文件可能被杀毒软件移走了。
+Pokud nechcete nic stahovat, rozbalte celý zip správce a otevřete správce v rozbalené složce. Samotný exe nestačí. Pokud už máte rozbaleno vše, mohl některý soubor odstranit antivirový program.
+
+下载
+Stáhnout
+
+退出
+Konec
+
+再试一次
+Zkusit znovu
+
+{0} 刚下载好又不见了，可能是杀毒软件移走的
+{0}: hned po stažení zmizel. Možná ho odstranil antivirový program
+
+下载没有成功：{0}。
+Stažení se nepovedlo: {0}.
+
+看看网络，再试一次。也可以重新下载管理器的 zip，全部解压以后再打开。
+Zkontrolujte připojení a zkuste to znovu. Můžete také znovu stáhnout zip správce, celý ho rozbalit a otevřít správce tam.
+
+帮我找 {0}
+Najít {0}
+
+重新导入
+Přidat znovu
+
+忽略
+Skrýt
+
+不再忽略
+Znovu hlásit
+
+以后不再提醒这一条。情况有变化时会再告诉你
+Na tohle už správce nebude upozorňovat. Když se něco změní, ozve se znovu
+
+重新提醒这一条
+Znovu na tohle upozorňovat
+
+忽略了 1 个问题
+Skrytý 1 problém
+
+忽略了 {0} 个问题
+Skryté problémy: {0}
+
+没有别的问题
+Žádné další problémy
+
+收起忽略的 {0} 条
+Sbalit skryté ({0})
+
+已忽略 {0} 条，点这里看
+Zobrazit skryté ({0})
+
+已忽略：
+Skryté:
+
+已复制
+Zkopírováno
+
+复制给作者
+Kopírovat pro autora
+
+检查了 {0} 个启用的模组：按键、改动的游戏功能和文件、重复安装、缺少的前置、和 UE4SS 是否匹配，还有上次运行的日志和闪退记录。
+Zkontrolované zapnuté mody: {0}. Klávesy, změněné funkce a soubory hry, duplicity, co chybí, zda se hodí k UE4SS, a protokol a záznamy o pádech z minulého běhu.
+
+游戏刚才闪退了。点“检查”看看可能的原因。
+Hra právě spadla. Možné příčiny uvidíte po kliknutí na kontrolu.
+
+# ---- finding the mod behind a problem ----
+
+逐步排查
+Hledání krok za krokem
+
+不知道是哪个模组的问题？逐步排查
+Nevíte, který mod to je? Hledejte krok za krokem
+
+游戏打不开、闪退或者不对劲时，分几次停用一部分模组，找出是哪一个
+Když se hra nespustí, padá nebo zlobí: vypíná postupně části modů, až najde toho, který za to může
+
+开始
+Začít
+
+游戏打不开、闪退或者不对劲，又不知道是哪个模组的时候用它。
+Pro případ, že se hra nespustí, padá nebo zlobí a vy nevíte, který mod za to může.
+
+管理器每次只开一部分模组。你进游戏看看问题还在不在，退出后回来选一下。现在开着 {0} 个模组，最多试 {1} 次，最后可以恢复原样。
+Správce pokaždé nechá zapnutou jen část modů. Spusťte hru, podívejte se, jestli problém trvá, ukončete ji a tady to označte. Zapnutých modů: {0}, pokusů nejvýš: {1}. Na konci jde všechno vrátit.
+
+排查时尽量不要保存进度：模组停用后，它加进存档的东西可能会消失。
+Při hledání raději neukládejte hru: věci, které do ní mod přidal, mohou zmizet, když je vypnutý.
+
+排查完了，点这里看结果
+Hotovo, zobrazit výsledek
+
+正在排查，点这里继续
+Hledá se, pokračovat
+
+排查时先不要导入模组，也不要自己开关它们。
+Při hledání prosím nepřidávejte mody ani je sami nepřepínejte.
+
+游戏已退出，问题还在吗？
+Hra skončila. Trvá problém?
+
+第 {0} 次，最多还要试 {1} 次
+Pokus {0}, zbývá nejvýš {1}
+
+现在只开着 {0}。
+Teď jsou zapnuté jen: {0}.
+
+现在一个模组都没开，只有 UE4SS。
+Teď není zapnutý žádný mod, jen UE4SS.
+
+现在模组和 UE4SS 都停着。
+Teď jsou vypnuté mody i UE4SS.
+
+进游戏，做出问题时做的事，退出后回来选。
+Spusťte hru, udělejte to, při čem se problém objevil, ukončete ji a vyberte tady.
+
+管理器看到刚才又闪退了。
+Správce viděl, že hra zase spadla.
+
+启动游戏
+Spustit hru
+
+问题还在
+Problém trvá
+
+没有问题了
+Bez problému
+
+停止排查，恢复原样
+Ukončit a vše vrátit
+
+不是模组的问题
+Mody za to nemohou
+
+模组全停用以后还是一样。可以让 Steam 检查一遍游戏文件，或者更新显卡驱动。
+Problém trvá i s vypnutými mody. Můžete ve Steamu ověřit soubory hry nebo aktualizovat ovladač grafické karty.
+
+让 Steam 检查游戏文件
+Ověřit soubory hry ve Steamu
+
+问题出在 UE4SS
+Problém způsobuje UE4SS
+
+只有 UE4SS、不开模组也有问题。可能是游戏更新后它还不认识新版本。看看管理器有没有新版本；想先玩，就让模组都停着。
+Problém je i se samotným UE4SS, bez modů. Možná se hra aktualizovala a UE4SS ještě nezná novou verzi. Podívejte se, zda není nová verze správce. Chcete-li hrát hned, nechte mody vypnuté.
+
+让模组都停着
+Nechat mody vypnuté
+
+模组都停着，想再打开它们，点“恢复”
+Mody zůstávají vypnuté. Zapnete je tlačítkem „Vrátit“
+
+找到了：{0}
+Nalezeno: {0}
+
+不开它就正常，一开它就有问题。
+Bez něj je všechno v pořádku, s ním se problém objeví.
+
+也可能是它和 {0} 一起开才会这样。
+Možná to ale dělá jen společně s {0}.
+
+停用它，恢复其他模组
+Vypnout ho a vrátit ostatní
+
+恢复原样
+Vše vrátit
+
+已停用{0}，其他模组已恢复
+Vypnuto: {0}. Ostatní mody jsou zase zapnuté
+
+已恢复原样
+Všechno je zase jako předtím
+
+{0} 在游戏里被关掉了
+{0}: ve hře je vypnutý
+
+BaseMod 在游戏的主菜单里也有一份模组列表。它在那里是关着的，所以不会运行。不想用它的话，可以不管。
+BaseMod má vlastní seznam modů v hlavní nabídce hry. Tam je tento mod vypnutý, takže se nespustí. Pokud ho nechcete používat, nemusíte nic dělat.
+
+在游戏里被关掉了，不会运行
+ve hře je vypnutý, nespustí se
+
+移到 BaseMod {0}
+Přesunuto do BaseMod: {0}
+
+找不到 {0}
+Soubor nenalezen: {0}
+
+要用它自带的安装程序来装。点“运行安装程序”，按它的提示装好以后，就能在这里开关和卸载
+Má vlastní instalátor. Klikněte na „Spustit instalátor“ a postupujte podle něj. Potom ho tu půjde zapínat, vypínat a odinstalovat
+
+里面没有能直接导入的模组，只有程序。它可能是安装程序，也可能是单独的工具，先看看作者的说明
+Není v něm mod, který by šel přidat, jen program. Může to být instalátor nebo samostatný nástroj. Podívejte se nejdřív, co píše autor
+
+和创意工坊里的版本不一样，要再运行一次它的安装程序
+Liší se od verze ve Workshopu. Spusťte jeho instalátor znovu
+
+安装程序改了 {0}
+Instalátor změnil: {0}
+
+已装好{0}
+Nainstalováno: {0}
+
+它换掉或删掉的文件，原来的在备份里
+Původní verze změněných a smazaných souborů jsou v záloze
+
+运行哪一个程序？
+Který program spustit?
+
+下一步
+Další
+
+看不出哪一个是安装程序。拿不准的话，先看看作者的说明。
+Nejde poznat, který z nich je instalátor. Pokud si nejste jistí, podívejte se nejdřív, co píše autor.
+
+运行“{0}”？
+Spustit „{0}“?
+
+运行
+Spustit
+
+它来自“{0}”。
+Pochází z „{0}“.
+
+这是模组作者做的程序，管理器不知道它会做什么。只运行你信任的。
+Program vytvořil autor modu a správce neví, co přesně dělá. Spouštějte jen to, čemu věříte.
+
+这是别人做的程序，可能是安装程序，也可能是单独的工具。管理器不知道它会做什么，只运行你信任的。
+Program vytvořil někdo jiný. Může to být instalátor nebo samostatný nástroj. Správce neví, co dělá. Spouštějte jen to, čemu věříte.
+
+它会打开自己的窗口，按它的提示安装就行。要选游戏文件夹的话，选 {0}
+Otevře se jeho vlastní okno, postupujte podle něj. Pokud chce složku hry, vyberte {0}
+
+{0}现在是停用的，会先启用它，这样安装程序才找得到它的文件。
+{0} je teď vypnuto. Nejdřív se zapne, aby instalátor našel jeho soubory.
+
+正在准备安装程序…
+Příprava instalátoru…
+
+安装程序准备好了。
+Instalátor je připravený.
+
+{0} 没有运行成功：{1}
+{0}: nejde spustit: {1}
+
+没有运行它。
+Nespustilo se.
+
+运行 {0}
+Spuštěno: {0}
+
+正在等“{0}”
+Čeká se na „{0}“
+
+在它自己的窗口里安装。装完把它关掉，管理器就会接着检查。
+Nainstalujte mod v jeho vlastním okně. Až budete hotovi, zavřete ho a správce bude pokračovat.
+
+装好了它却没有关掉的话，点“装好了”。
+Pokud je hotovo, ale okno se nezavře, klikněte na „Je nainstalováno“.
+
+装好了
+Je nainstalováno
+
+正在看它装了什么…
+Zjišťuje se, co nainstaloval…
+
+游戏文件夹没有变化。
+Složka hry se nezměnila.
+
+游戏文件夹没有变化
+Složka hry se nezměnila
+
+它还开着别的窗口的话，等它装完，再点“再看一次”。
+Pokud má otevřené ještě jiné okno, počkejte, až skončí, a klikněte na „Zkontrolovat znovu“.
+
+也可能装到别的文件夹去了。管理器用的是 {0}
+Možná použil jinou složku. Správce používá {0}
+
+再看一次
+Zkontrolovat znovu
+
+不用了
+Ne, děkuji
+
+它改了游戏文件夹里的 {0} 个文件，但管理器认不出里面的模组。改了哪些，写在管理器自己的日志里。
+Změněné soubory ve složce hry: {0}. Správce v nich ale žádný mod nepoznal. Seznam je v protokolu správce.
+
+{0} 是安装程序或单独的工具，读不出里面的模组。把它单独拖进窗口，就能运行它
+{0}: je to instalátor nebo nástroj a mody v něm nejdou přečíst. Spustíte ho, když ho přetáhnete do okna samotný
+
+{0} 要用它自带的安装程序来装。把它单独拖进窗口，就能运行它的安装程序
+{0}: má vlastní instalátor. Spustíte ho, když ho přetáhnete do okna samotný
+
+你订阅的{0}要用自带的安装程序来装，点“工坊订阅”就能运行。
+{0} z vašich odběrů má vlastní instalátor. Spustíte ho přes „Workshop“.
+
+运行安装程序…
+Spustit instalátor…
+
+运行它的程序…
+Spustit program…
+
+只导入它的脚本看不到画面，要用它自带的安装程序来装
+Samotný skript nic nezobrazí. Nainstalujte ho jeho vlastním instalátorem
+
+模组管理器 GCMCModSettings
+GCMCModSettings
+
+在游戏里设置支持它的模组，也会直接运行订阅的脚本模组
+Nastavení modů ve hře, spouští i odebírané mody
+
+背包饰品加成
+Inventory Bonuses
+
+背包里的成品饰品也有加成，每种属性算最好的 5 件
+Šperky v batohu dávají bonus, od každého 5 nejlepších
+
+破碎机拓展升级
+Crusher Upgrades
+
+破碎机满级后还能再升六次：装得更多，出料更多，少伤宝石
+Šest dalších vylepšení drtiče: víc rudy, méně škod
+
+矿物猎人拓展升级
+Mineral Hunter Upgrades
+
+矿物猎人多出八条升级路线，能指定品质，找更大的晶体
+Osm vylepšení lovce minerálů: kvalita, větší krystaly
+
+博物馆
+Museum
+
+首饰室多一扇门，通往自己的博物馆，能摆宝石、矿物和遗物
+Muzeum za novými dveřmi: drahokamy, rudy a relikvie
+
+新宝石
+New Gems
+
+多 36 种新宝石，各有各的样子和佩戴效果
+36 nových drahokamů s vlastním vzhledem a účinky
+
+新宝石的外观
+New Gems: looks
+
+和「新宝石」一套，让新宝石有自己的颜色和光泽
+Součást New Gems: barvy a lesk nových drahokamů
+
+新宝石：Voidhollow
+New Gems: Voidhollow
+
+和「新宝石」一套，戴上 Voidhollow 宝石时画面和文字会变怪
+Součást New Gems: tento kámen zkresluje barvy a text
+
+结节检测锤不磨损
+Sounding Hammer
+
+结节检测锤怎么用都不掉耐久
+Kladívko na hledání uzlů se neopotřebuje
+
+时间冻结
+Time Freeze
+
+干活不花时间，按 T 或者睡觉，时间才会走
+Práce nezabere čas, den posune jen T nebo spánek
+
+开关时间冻结
+zapíná a vypíná
+
+已拥有数量
+Owned Count
+
+制作和购买时显示已经有几个，做工具时还显示属性
+Při výrobě a nákupu ukáže, kolik jich už máte
+
+新切法
+New Cuts
+
+多 21 种切法，每种配三款镶座
+21 nových výbrusů, každý se třemi osazeními
+
+更多镶座
+More Settings
+
+多 41 款镶座，有几款还能再镶小宝石
+41 dalších osazení, některá s místem na další kameny
+
+工坊日
+Workshop Day
+
+在日历上挑一天不接散客，当天干活只花一半时间
+Den bez náhodných hostů, práce zabere polovinu času
+
+创意工坊里由它运行的模组会跟着停用。那些模组卸载前要先收尾的话，先进游戏弄好、存档，再来卸载它。
+Zastaví se i mody z Workshopu, které spouští. Pokud některý z nich potřebuje před odebráním něco udělat ve hře, udělejte to nejdřív a uložte.
+
+先进游戏，在设置的“Mod设置 → 背包饰品加成”里关掉“自动加成”，存好档再卸载。
+Nejdřív ve hře otevřete jeho stránku v nastavení (Mod设置 → 背包饰品加成), vypněte „自动加成“ (automatické bonusy) a uložte hru. Pak ho odinstalujte.
+
+先进游戏，把破碎机里的矿石和产物都取出来，在设置的“破碎机拓展升级”里点“回退当前存档”，再存档。每个存档都要做一遍，然后再来卸载。
+Nejdřív ve hře vyberte z drtiče všechnu rudu i výsledky. Pak otevřete Settings → Crusher Upgrades, klikněte na „Reset this save“ a uložte hru. Udělejte to v každé uložené hře a pak ho tady odinstalujte.
+
+先进游戏，收完所有扩展委托的矿石，在设置的“矿物猎人拓展升级”里点“准备卸载”，再存档。每个存档都要做一遍，然后再来卸载。
+Nejdřív ve hře vyzvedněte všechny rozšířené zakázky. Pak otevřete Settings → Mineral Hunter Upgrades, klikněte na „Prepare to uninstall“ a uložte hru. Udělejte to v každé uložené hře a pak ho tady odinstalujte.
+
+先进游戏，把博物馆里的宝石和遗物都拿出来，存好档再卸载。
+Nejdřív ve hře vyndejte z muzea všechny drahokamy a relikvie a uložte hru. Pak ho odinstalujte.
+
+先进游戏，把新宝石都卖掉或用掉，里面有新宝石的矿石也要处理完，存好档再卸载。不然游戏找不到这些宝石，可能会闪退。
+Nejdřív ve hře prodejte nebo spotřebujte nové drahokamy, dokončete všechny rudy, ve kterých nějaký je, a uložte hru. Pak ho odinstalujte. Uložená hra s drahokamem, který už neexistuje, může hru shodit.
+
+新切法会从背包里消失。切好的宝石形状不变，但用新切法做的首饰会少掉宝石周围的金属。
+Nové výbrusy zmizí z batohu. Hotové drahokamy si tvar nechají, ale šperky s nimi přijdou o kov kolem kamene.
+
+用了这些镶座的首饰会变成游戏自带的第一款。这时候再存档，就变不回来了。
+Šperky s těmito osazeními dostanou první osazení ze hry. Když pak hru uložíte, už to nejde vrátit.

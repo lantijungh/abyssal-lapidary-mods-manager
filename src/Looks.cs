@@ -132,6 +132,8 @@ namespace AbyssalLauncher
         public string Text { get; set; }
         public Brush Color { get; set; }
         public List<Fix> Fixes { get; set; }
+        public Fix Aside { get; set; }         // at the top right: do not tell about this one any more, or do it again
+        public string AsideTip { get; set; }
         // In the list of the Workshop: beside the text, but three of them would leave it no room.
         public Dock Side { get { return Fixes.Count > 2 ? Dock.Bottom : Dock.Right; } }
         public Thickness Gap { get { return Fixes.Count > 2 ? new Thickness(9, 10, 0, 1) : new Thickness(4, 0, 0, 0); } }

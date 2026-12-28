@@ -31,7 +31,9 @@
 # keep <pak>             stays in the game while its mod is off, as the saves have things out of it
 # stale <part> <version of the game> <text>   from this version of the game on it does not work as it should
 # build <part> <how its SHA-256 begins> <file>   the build that this is about. When its author changes it, that counts no more
+# speaks <pak> <code> <code>   a translation into the second language that stands in the game in place of the first one
 # vk <number in Windows> <name in UE4SS> <shown as>
+speaks CestinaAbyssalLapidary_P ru cs
 page Manager workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3860996238
 page Manager github https://github.com/lantijungh/abyssal-lapidary-mods-manager
 page StorageArranger workshop https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286

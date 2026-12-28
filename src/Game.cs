@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -141,6 +143,21 @@ namespace AbyssalLauncher
             }
             catch (IOException) { return null; }
             catch (UnauthorizedAccessException) { return null; }
+        }
+
+        // A translation by players takes the place of a language that the game has, and the game goes on saying that it runs in that one. See "speaks" in known.txt.
+        public static string Spoken(string code)
+        {
+            foreach (var l in Known.Of("speaks").Where(l => l[2] == code))
+                if (App.Same(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, l[3]) || HasPak(Find(), l[1])) return l[3];
+            return code;
+        }
+        static bool HasPak(string root, string name)
+        {
+            var paks = root == null ? null : Path.Combine(root, @"GCMC\Content\Paks");
+            try { return paks != null && Directory.Exists(paks) && Directory.EnumerateFiles(paks, name + ".pak", SearchOption.AllDirectories).Any(); }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
         }
 
         // Through Steam when the folder is in a Steam library, otherwise directly.

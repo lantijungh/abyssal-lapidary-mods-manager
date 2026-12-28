@@ -2032,8 +2032,35 @@ Find {0} for me
 重新导入
 Import again
 
-不用管它
-Ignore it
+忽略
+Ignore
+
+不再忽略
+Stop ignoring
+
+以后不再提醒这一条。情况有变化时会再告诉你
+You will not hear of this one again, unless something about it changes
+
+重新提醒这一条
+Tell me about this one again
+
+忽略了 1 个问题
+1 problem ignored
+
+忽略了 {0} 个问题
+{0} problems ignored
+
+没有别的问题
+No other problems
+
+收起忽略的 {0} 条
+Hide what I ignored ({0})
+
+已忽略 {0} 条，点这里看
+Show what I ignored ({0})
+
+已忽略：
+Ignored:
 
 已复制
 Copied
