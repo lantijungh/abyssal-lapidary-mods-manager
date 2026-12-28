@@ -95,9 +95,10 @@ the rest:
   Once you have started the game with the manager, the messages take one line and you can pick a design again. This is a
   small script that the manager puts into the game. It changes neither the gameplay nor your saves, and it needs UE4SS.
   If you do not want it, untick it under "Workshop".
-- Lapidary Assist (渊光工坊) needs its own installer, so the manager cannot import it. Quit the game, click "Open folder"
-  beside it in the list "Workshop", double-click 渊光工坊.exe and click "安装 / 修复" (install / repair). After that, you
-  can switch and uninstall it in the manager. When it gets an update, install it like this once more. The list tells you.
+- Abysslight Workshop (渊光工坊, Lapidary Assist) needs its own installer, so the manager cannot import it. Quit the game,
+  click "Open folder" beside it in the list "Workshop", double-click 渊光工坊.exe and click "Install / Repair". After
+  that, you can switch and uninstall it in the manager. When it gets an update, install it like this once more. The list
+  tells you.
 - WorkshopLoader can stay. It runs the mods you have subscribed to by itself, and the manager makes sure that no mod runs
   twice and that it does not run those you have disabled. Only pak mods cannot be kept from it: it puts them back after
   you have disabled them, and the manager tells you so. Mods that you have imported are loaded by UE4SS itself, so you
@@ -192,7 +193,7 @@ UE4SS "Old version" or            Click "Update" or "Tidy" beside it, or leave i
       "Two copies"                backed up first
 UE4SS "Unknown"                   Click "Switch…" beside it, or the manager asks at the start whether to switch to v4.0.0
 UE4SS "Newer than v4.0.0"         Kept
-Game "not tested"                 The manager was made for game version 1.0.7. After a game update some mods need an
+Game "not tested"                 The manager was made for game version 1.0.8. After a game update some mods need an
                                   update by their authors. If something goes wrong, disable them and start again
 
 
@@ -298,6 +299,9 @@ Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. CHANGES
 
+v2.8.1   For game version 1.0.8. The version of the game is on the left side of the window again.
+         For the new Abysslight Workshop (Lapidary Assist): the manager knows its new keys F6, F7 and F9, and reminds you
+         to take your ores out of the Unity Stele before you uninstall it.
 v2.8.0   However many mods you have subscribed to, and whoever made them, the game's messages about them no longer hide
          the designs under Steam Workshop at the Jewellery Bench. Just start the game with the manager once.
          If you do not want this, untick it under "Workshop".

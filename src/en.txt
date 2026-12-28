@@ -1337,8 +1337,8 @@ shares {1} with {0}
 综合模组在这个键上只往日志写几行诊断信息，不影响使用。
 Not a problem: the All-in-One Mod only writes a few lines to the log on this key.
 
-渊光工坊只有打开“接待台刷新”以后才用这个键，默认是关的。两个都要用的话，给另一个模组换个键。
-Lapidary Assist uses this key only if you switch on its refresh for the reception desk, which is off at first. If you want both, give the other mod another key.
+渊光工坊只有启用了对应的功能才会用这个键，默认都是关的。两个都要用的话，给其中一个换个键。渊光工坊的键在游戏设置的“渊光工坊设置”里换。
+Abysslight Workshop uses this key only if you switch on the feature for it. They are all off at first. If you want both, give one of them another key. The keys of Abysslight Workshop are in the game's settings, under Abysslight Settings.
 
 {0} 和 {1} 改动同一处游戏功能
 {0} and {1} change the same part of the game
@@ -1581,11 +1581,20 @@ R collects the loose pieces on the workbench. When you store them, it lists how 
 工具和耗材用不完，已有的材料补到 999,999,999
 Tools and consumables never run out, and your materials are filled up to 999,999,999
 
-56 项可选功能，在游戏设置的“渊光工坊设置”里打开
-56 optional features, found in the game's settings
+很多可选功能，在游戏设置的“渊光工坊设置”里打开
+Many optional features, in the game's settings
 
-接待台刷新，先在设置里打开
-Refresh the visitor's goods, if on
+打开仓库，要先在设置里启用
+Open the storage, if on
+
+材料宝石保护，要先在设置里启用
+Protect gems and materials, if on
+
+刷新原石和委托，要先在设置里启用
+Refresh ores and commissions, if on
+
+送走顾客，要先在设置里启用
+Dismiss the visitors, if on
 
 矿石放大 1.6 倍，宝石 5 倍，商人桌上会挤。仓库、重量和价格不变
 Ores 1.6x, gems 5x, so the merchant's table gets crowded. Storage, weight and price stay the same
@@ -1612,7 +1621,7 @@ Infinity Workshop
 Mineral X-Ray
 
 渊光工坊
-Lapidary Assist
+Abysslight Workshop
 
 放大矿石与宝石
 Bigger Ores and Gems
@@ -1624,10 +1633,10 @@ Stonewhisper
 Commission Reward Boost
 
 要用它自带的安装程序来装。先退出游戏，再打开它的文件夹，双击“{0}”，点“安装 / 修复”。装好以后，就能在这里开关和卸载
-It has an installer of its own. Quit the game, open its folder, double-click “{0}” and click “安装 / 修复” (install / repair). After that, you can switch and uninstall it here
+It has an installer of its own. Quit the game, open its folder, double-click “{0}” and click “Install / Repair”. After that, you can switch and uninstall it here
 
 和创意工坊里的版本不一样，要再装一次。先退出游戏，再打开它的文件夹，双击“{0}”，点“安装 / 修复”
-Not the version that is on the Workshop, so install it once more. Quit the game, open its folder, double-click “{0}” and click “安装 / 修复” (install / repair)
+Not the version that is on the Workshop, so install it once more. Quit the game, open its folder, double-click “{0}” and click “Install / Repair”
 
 和创意工坊里的版本不一样，要再装一次。先启用它，不然它的安装程序会停下来
 Not the version that is on the Workshop, so install it once more. Enable it first, or its installer will refuse to go on
@@ -1637,6 +1646,9 @@ Its script alone shows nothing, its own program is needed as well. Open its fold
 
 它把仓库扩到 6 页，存档也会变成 6 页的格式。以后想停用它，请先备份存档。
 It gives the storage six pages and writes the saves in a format for six pages. Back up your saves before you switch it off again.
+
+合一石碑里还放着两块矿石，或者仪式正在进行的话，先取回矿石，或者等仪式完成、收好成品，存档以后再卸载。
+If there are still two ores in the Unity Stele, or a rite is going on, take the ores back or wait for the rite and collect the result. Save the game, then uninstall.
 
 已经加成过的委托，报酬不会变回去。之后新来的委托恢复正常。
 Commissions with a raised reward keep it. New ones pay the usual reward again.

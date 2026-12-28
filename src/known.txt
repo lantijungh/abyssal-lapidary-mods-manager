@@ -96,7 +96,7 @@ about files/AbyssalLatheMod - 在刻面台按 F6 打开 3D 车床
 author files/AbyssalLatheMod - 方糖
 with Paks/~mods/LapidaryAssist/ Paks/~mods/LapidaryAssist/
 name Paks/~mods/LapidaryAssist/ - 渊光工坊
-about Paks/~mods/LapidaryAssist/ - 56 项可选功能，在游戏设置的“渊光工坊设置”里打开
+about Paks/~mods/LapidaryAssist/ - 很多可选功能，在游戏设置的“渊光工坊设置”里打开
 own Paks/~mods/LapidaryAssist/ 3860840871 渊光工坊.exe
 name FiveGemRing - 首饰属性无上限
 name NoWear - 工具无限耐久
@@ -136,9 +136,18 @@ rebind FacetPlanner options.txt key_prices
 rebind JewelryLock options.txt key_lock
 rebind Gramophone options.txt key_music
 keyrow OreMarks options.txt Scripts/texts.lua marks
-use Paks/~mods/LapidaryAssist/ F8 接待台刷新，先在设置里打开
+use Paks/~mods/LapidaryAssist/ F6 打开仓库，要先在设置里启用
+use Paks/~mods/LapidaryAssist/ F7 材料宝石保护，要先在设置里启用
+use Paks/~mods/LapidaryAssist/ F8 刷新原石和委托，要先在设置里启用
+use Paks/~mods/LapidaryAssist/ F9 送走顾客，要先在设置里启用
+key Paks/~mods/LapidaryAssist/ F6
+key Paks/~mods/LapidaryAssist/ F7
 key Paks/~mods/LapidaryAssist/ F8
-quiet Paks/~mods/LapidaryAssist/ F8 渊光工坊只有打开“接待台刷新”以后才用这个键，默认是关的。两个都要用的话，给另一个模组换个键。
+key Paks/~mods/LapidaryAssist/ F9
+quiet Paks/~mods/LapidaryAssist/ F6 渊光工坊只有启用了对应的功能才会用这个键，默认都是关的。两个都要用的话，给其中一个换个键。渊光工坊的键在游戏设置的“渊光工坊设置”里换。
+quiet Paks/~mods/LapidaryAssist/ F7 渊光工坊只有启用了对应的功能才会用这个键，默认都是关的。两个都要用的话，给其中一个换个键。渊光工坊的键在游戏设置的“渊光工坊设置”里换。
+quiet Paks/~mods/LapidaryAssist/ F8 渊光工坊只有启用了对应的功能才会用这个键，默认都是关的。两个都要用的话，给其中一个换个键。渊光工坊的键在游戏设置的“渊光工坊设置”里换。
+quiet Paks/~mods/LapidaryAssist/ F9 渊光工坊只有启用了对应的功能才会用这个键，默认都是关的。两个都要用的话，给其中一个换个键。渊光工坊的键在游戏设置的“渊光工坊设置”里换。
 use FacetTweak F7 半自动刻面机的总开关
 use FacetTweak F6 开关刻面机的自动连切
 use FacetTweak F9 开关刻面完成时的加分
@@ -184,6 +193,7 @@ warn AbyssalLapidaryInfinity - 它会把存档里已有的材料都补到 999,99
 warn ModSettingsPage - 作者注明这是半成品，请谨慎使用。
 lasting StorageLab
 lasting AbyssalLapidaryInfinity
+after Paks/~mods/LapidaryAssist/ - 合一石碑里还放着两块矿石，或者仪式正在进行的话，先取回矿石，或者等仪式完成、收好成品，存档以后再卸载。
 after CommissionRewardBoost - 已经加成过的委托，报酬不会变回去。之后新来的委托恢复正常。
 about GCMCHelper - 喷酸液不会腐蚀矿石，按 F8 开关。粉碎机一天出结果，没有破损
 about FacetTweak - 刻面机自动连切，完成评分加 50

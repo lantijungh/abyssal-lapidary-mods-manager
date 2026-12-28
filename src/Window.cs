@@ -26,7 +26,7 @@ namespace AbyssalLauncher
     class Facts
     {
         public bool Running, Spare, Unhooked, Usual = true; // the game runs; there is a second UE4SS; UE4SS is off; nobody changed the load order
-        public string GameVersion, RuntimeName, RuntimeFull; // the UE4SS by its name, and with its date
+        public string GameVersion = "", RuntimeName, RuntimeFull; // the UE4SS by its name, and with its date
         public RuntimeState Runtime;
         public List<Card> Cards = new List<Card>();
         public List<KeyRow> Keys = new List<KeyRow>();
@@ -495,7 +495,7 @@ namespace AbyssalLauncher
             while (cards.Count > facts.Cards.Count) cards.RemoveAt(cards.Count - 1);
 
             var found = engine != null;
-            var other = found && facts.GameVersion != "" && facts.GameVersion != App.TestedGame;
+            var other = found && facts.GameVersion != "" && !Game.IsTested(facts.GameVersion);
             var game = facts.GameVersion == "" ? T("已找到") : "v" + facts.GameVersion;
             Fact("gameFact", !found ? T("未找到") : facts.Running ? T("{0} · 正在运行", game) : other ? T("{0} · 未测试的版本", game) : game, !found || other ? Paint.Warn : facts.Running ? Paint.Good : Paint.Light,
                 !found ? null : engine.Root + (other ? "\n" + T("管理器是按游戏 v{0} 做的。游戏更新后，有的模组要等作者更新。出现异常时，先把模组关掉再启动。", App.TestedGame) : ""));

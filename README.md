@@ -81,7 +81,7 @@ It does not overwrite files of the game, sends nothing and never runs an install
 
 ## Known limits
 
-- It was made for game version 1.0.7 with UE4SS v4.0.0. After a game update some mods need an update by their authors.
+- It was made for game version 1.0.8c with UE4SS v4.0.0. After a game update some mods need an update by their authors.
 - Importing, switching and uninstalling were tried with about thirty mods by other authors, of all the kinds above and seven of them from the Workshop, in a copy of the game folder. The real game has started with 23 of them switched on at once, but they were not played one by one. Whether a mod works in your version of the game is up to the mod.
 - The fix for the Workshop designs has been tried in the real game with nineteen subscribed mods, but not yet with designs among them.
 - While WorkshopLoader is on, it puts the pak mods you have subscribed to back into the game, even if you have disabled them in the manager. The manager tells you when this happens.
@@ -195,7 +195,7 @@ This is a fan project and has no connection to the developers of the game.
 
 ## 已知的限制
 
-- 它是按游戏 1.0.7 和 UE4SS v4.0.0 做的。游戏更新后，有的模组要等作者更新。
+- 它是按游戏 1.0.8c 和 UE4SS v4.0.0 做的。游戏更新后，有的模组要等作者更新。
 - 用三十个左右别人做的模组试过导入、开关和卸载，上面几种都有，其中七个来自创意工坊。试的时候用的是模拟的游戏文件夹。也在真的游戏里同时开过其中 23 个，能正常进游戏，但没有逐个试玩。模组支持哪个版本的游戏，要看模组本身。
 - 让工坊饰品不被挡住的修复，在真的游戏里用十九个订阅的模组试过，当时还没有订阅饰品。
 - WorkshopLoader 开着的时候，会把你订阅的 pak 模组重新放进游戏，就算你已经在管理器里停用了它。出现这种情况时，管理器会告诉你。

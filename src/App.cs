@@ -16,7 +16,7 @@ namespace AbyssalLauncher
         // Two names of files or mods, which do not tell capitals apart.
         public static bool Same(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
 
-        public const string SteamAppId = "3797790", TestedGame = "1.0.7", Home = "https://github.com/lantijungh/abyssal-lapidary-mods-manager";
+        public const string SteamAppId = "3797790", TestedGame = "1.0.8", Home = "https://github.com/lantijungh/abyssal-lapidary-mods-manager";
         // The title of the window and the file with the usage text, in the order of L.Codes. A manager that is already open is found by its title, whatever its language.
         public static readonly string[] Titles = { "地渊珠宝匠 Mods Manager", "地淵珠寶匠 Mods Manager", "Abyssal Lapidary Mods Manager", "Ювелир Бездны Mods Manager", "심연의 세공사 Mods Manager" };
         static readonly string[] Manuals = { "使用说明.txt", "使用說明.txt", "Manual.txt", "Руководство.txt", "사용 설명서.txt" };
