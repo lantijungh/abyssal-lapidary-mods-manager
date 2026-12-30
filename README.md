@@ -20,7 +20,7 @@ Installs, updates and manages mods for [Abyssal Lapidary](https://store.steampow
 - **Conflicts.** See which mods use the same key, replace the same files, are installed twice or do not go together. If you know about a problem and do not mind it, click **Ignore**; you can get it back at any time.
 - **Keys.** Click a mod and give it another key, if it has them in a settings file. When two mods use the same key, one click gives one of them a key that no mod uses.
 - **Settings.** If a mod has numbers or switches, click it and then **Change settings…**. Some mods have theirs in the game: press Esc, then **Settings** and **Mod settings**.
-- **Load order.** Drag the mods into the order you want.
+- **Load order.** Drag the mods into the order you want. A mod that uses files of another one always comes after it.
 - **Backups.** Files that are replaced or removed go to a backup folder. Your saves are never changed. A mod that you install again gets back the settings you had.
 - **Feedback.** The button at the bottom of the window leads to the places where you can report a problem, rate the manager, write a review or give it a star. Now and then a little gem in the window asks for a rating; click **Don't ask again** and it will not come back.
 - **Six languages.** English, Russian, Czech, Korean, Simplified and Traditional Chinese. The window uses the language of the game, and the button at the top right changes it.
@@ -32,6 +32,7 @@ Mods by other authors who agreed to a link here:
 
 - [AllGemsStack](https://github.com/Milk3ton/Abyssal-Lapidary-AllGemsStack) by Milk3ton: lets the effects of several gems stack.
 - [CounterTools](https://github.com/illusoryRealist/AbyssalLapidary-CounterTools) by illusoryRealist: less clicking when you test, polish and chisel, and jewellery sets that switch by themselves.
+- [ShopLook](https://github.com/Arisa-Lxy/ShopLook) by Arisa-Lxy: look around the shop by just moving the mouse, with no button held down.
 
 Mods run code on your computer. Only import them from sources you trust.
 
@@ -41,7 +42,7 @@ Mods run code on your computer. Only import them from sources you trust.
 2. Exit the game, open `AbyssalLapidaryModsManager.exe` and drop the mods you have downloaded on the window. If you have subscribed to mods on the Workshop, the manager asks whether to import them. Mods that are in the game folder already show up by themselves.
 3. Click **Play**.
 
-It is made for 64-bit Windows 10 and 11 and has only been tried on Windows 11 so far.
+It is made for 64-bit Windows 10 and 11.
 
 **From the Steam Workshop:**
 
@@ -60,7 +61,7 @@ If the game is on another drive, put your Steam library in front of `\steamapps`
 bash ~/.steam/steam/steamapps/workshop/content/3797790/3860996238/linux.sh
 ```
 
-The manager opens, and from then on it is in your application menu, too. If the game is on another drive or an SD card, or if you have the zip from this page, type `bash` and a space, drag `linux.sh` from the folder of the manager into the terminal and press Enter. For an SD card in a Steam Deck, this line should do as well: `bash /run/media/*/*/steamapps/workshop/content/3797790/3860996238/linux.sh`. You need no launch options: Proton does not use the `dwmapi.dll` in the game folder unless it is told to, and the manager sets this up for you. With Steam from Flatpak or Snap, `linux.sh` does not work. Add `AbyssalLapidaryModsManager.exe` to Steam as a non-Steam game there and force the use of a Proton version under **Compatibility**. This is new and was not tried in the real game yet, so please [tell us](https://github.com/lantijungh/abyssal-lapidary-mods-manager/issues) if something goes wrong.
+The manager opens, and from then on it is in your application menu, too. If the game is on another drive or an SD card, or if you have the zip from this page, type `bash` and a space, drag `linux.sh` from the folder of the manager into the terminal and press Enter. For an SD card in a Steam Deck, this line should do as well: `bash /run/media/*/*/steamapps/workshop/content/3797790/3860996238/linux.sh`. You need no launch options: Proton does not use the `dwmapi.dll` in the game folder unless it is told to, and the manager sets this up for you. With Steam from Flatpak or Snap, `linux.sh` does not work. Add `AbyssalLapidaryModsManager.exe` to Steam as a non-Steam game there and force the use of a Proton version under **Compatibility**. If something goes wrong, please [tell us](https://github.com/lantijungh/abyssal-lapidary-mods-manager/issues).
 
 **If Windows or your antivirus complains:** the exe has no digital signature, so Windows may warn you about an unknown publisher. Some antivirus programs, Microsoft Defender among them, have also taken earlier versions for malware and removed them. Names with `!ml` at the end, such as `Wacatac.B!ml`, come from a guess by machine learning, not from a known virus. Since v2.3.0 nothing is packed into the exe any more: UE4SS lies beside it as plain files. We hope that this helps, but we cannot promise that no program will complain. Please do not switch your protection off. Compare the SHA-256 of your file with the one in the release notes to be sure that nobody has changed it, and tell us about it. All of the source code is here, and you can [build the exe yourself](#building-it-yourself).
 
@@ -102,13 +103,9 @@ It does not overwrite files of the game and sends nothing. It runs the installer
 
 ## Known limits
 
-- It was made for game version 1.0.8c with UE4SS v4.0.0. After a game update some mods need an update by their authors.
-- Importing, switching and uninstalling were tried with about thirty mods by other authors, of all the kinds above and seven of them from the Workshop, in a copy of the game folder. The real game has started with 23 of them switched on at once, but they were not played one by one. Whether a mod works in your version of the game is up to the mod.
-- The fix for the Workshop designs has been tried in the real game with nineteen subscribed mods, but not yet with designs among them.
-- On Linux it was tried with GE-Proton 11 and a stand-in for the game, not with the real game, the Steam client or a Steam Deck.
+- It was made for game version 1.0.8c with UE4SS v4.0.0. Whether a mod works in your version of the game is up to the mod, and after a game update some need an update by their authors.
 - While WorkshopLoader is on, it puts the pak mods you have subscribed to back into the game, even if you have disabled them in the manager. The manager tells you when this happens.
 - The manager stands in for every loader and framework that mods on the Workshop asked for on 30 December 2026. It uses its own code, no files of their authors are inside. If a newer mod needs something else, the manager tells you what is missing.
-- The page **Mod settings** in the game has been tried with a stand-in for the game, not in the real one yet.
 - BaseMod, which some mods from outside the Workshop need, does not come with the manager. [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) is free to share, but it is not in the download either, because Microsoft Defender blocked a trial version that had it inside. Download them once, and the manager installs them with the first mod that needs them.
 - A crash record does not always tell which mod was the cause. The step-by-step search helps then.
 - Zip files normally work. 7z and rar depend on your version of Windows. If one cannot be opened or has a password, unpack it yourself and drop the folder on the window.
@@ -159,7 +156,7 @@ This is a fan project and has no connection to the developers of the game.
 - **检查冲突**，看看哪些模组用了同一个按键、替换了同样的文件、装了两份，或者不能一起用。已经知道的问题可以点「**忽略**」，随时能找回来。
 - **更改按键。** 模组把按键写在设置文件里的，点开它就能换成别的键。两个模组用同一个键时，点一下就能把其中一个换成没有模组用的键。
 - **更改设置。** 有的模组能改数字和开关：点开它，再点「**更改设置…**」。有的在游戏里改：按 Esc，点「**设置**」，再点「**Mod设置**」。
-- **加载顺序**，上下拖动就能调整。
+- **加载顺序**，上下拖动就能调整。要用另一个模组的文件的，总是排在那个模组后面。
 - **自动备份**，替换或移除的文件都放进备份文件夹，不改动存档。卸载过的模组再装回来，会放回你上次用的设置。
 - **反馈和评价：** 窗口下面的按钮会带你去反馈问题、去工坊点赞、写评价和到 GitHub 点星的地方。偶尔会有一颗小宝石在窗口里求好评，点「**别再弹了**」，它就不会再来。
 - **六种语言：** 简体中文、繁体中文、英语、俄语、韩语和捷克语。窗口跟随游戏的语言，也可以点右上角的按钮换。
@@ -171,6 +168,7 @@ This is a fan project and has no connection to the developers of the game.
 
 - [AllGemsStack](https://github.com/Milk3ton/Abyssal-Lapidary-AllGemsStack)，Milk3ton 做的：多颗宝石的效果可以叠加。
 - [CounterTools](https://github.com/illusoryRealist/AbyssalLapidary-CounterTools)，illusoryRealist 做的：检测、抛光、凿矿少点很多下，饰品套装会自动换。
+- [ShopLook](https://github.com/Arisa-Lxy/ShopLook)，Arisa-Lxy 做的：移动鼠标就能环顾店铺，不用按住鼠标键。
 
 模组能在你的电脑上运行代码，请只导入信任的来源。
 
@@ -180,7 +178,7 @@ This is a fan project and has no connection to the developers of the game.
 2. 退出游戏，打开 `AbyssalLapidaryModsManager.exe`，把下载的模组拖进窗口。在创意工坊订阅过模组的话，管理器会问要不要导入它们。游戏里已经装好的模组会直接列出来。
 3. 点「**一键启动**」进游戏。
 
-适用于 64 位的 Windows 10 和 11，目前只在 Windows 11 上试过。
+适用于 64 位的 Windows 10 和 11。
 
 **从创意工坊安装：**
 
@@ -199,7 +197,7 @@ This is a fan project and has no connection to the developers of the game.
 bash ~/.steam/steam/steamapps/workshop/content/3797790/3860996238/linux.sh
 ```
 
-管理器会打开，也会加进应用菜单，以后从那里打开就行。游戏在存储卡或别的盘上，或者用的是这里下载的 zip，就输入 `bash` 和一个空格，把管理器文件夹里的 `linux.sh` 拖进终端，再按回车。游戏在 Steam Deck 的存储卡上时，粘贴这一行应该也行：`bash /run/media/*/*/steamapps/workshop/content/3797790/3860996238/linux.sh`。不用自己加启动选项：Proton 默认不用游戏文件夹里的 `dwmapi.dll`，管理器会替你设好。Steam 是 Flatpak 或 Snap 版的话，`linux.sh` 用不了，请在 Steam 里用「添加非 Steam 游戏」加入 `AbyssalLapidaryModsManager.exe`，再在「**兼容性**」下面强制使用一个 Proton。这是新加的，还没有在真的游戏里试过，遇到问题请[告诉我们](https://github.com/lantijungh/abyssal-lapidary-mods-manager/issues)。
+管理器会打开，也会加进应用菜单，以后从那里打开就行。游戏在存储卡或别的盘上，或者用的是这里下载的 zip，就输入 `bash` 和一个空格，把管理器文件夹里的 `linux.sh` 拖进终端，再按回车。游戏在 Steam Deck 的存储卡上时，粘贴这一行应该也行：`bash /run/media/*/*/steamapps/workshop/content/3797790/3860996238/linux.sh`。不用自己加启动选项：Proton 默认不用游戏文件夹里的 `dwmapi.dll`，管理器会替你设好。Steam 是 Flatpak 或 Snap 版的话，`linux.sh` 用不了，请在 Steam 里用「添加非 Steam 游戏」加入 `AbyssalLapidaryModsManager.exe`，再在「**兼容性**」下面强制使用一个 Proton。遇到问题请[告诉我们](https://github.com/lantijungh/abyssal-lapidary-mods-manager/issues)。
 
 **Windows 或杀毒软件报警时：** exe 没有数字签名，Windows 可能提示未知发布者。有些杀毒软件，包括 Windows 自带的 Defender，还曾经把以前的版本误认成木马删掉。名字最后带 `!ml` 的，例如 `Wacatac.B!ml`，来自机器学习的猜测，不是认出了某个已知的病毒。从 v2.3.0 起，exe 里不再塞别的文件，UE4SS 直接放在旁边，希望能少一些误报，但不能保证完全不报。请不要为此关掉防护。先核对文件的 SHA-256 和发布说明里的是否一样，确认文件没有被人改过，再告诉我们。全部源代码都在这里，也可以[自己编译](#自己编译)。
 
@@ -241,13 +239,9 @@ bash ~/.steam/steam/steamapps/workshop/content/3797790/3860996238/linux.sh
 
 ## 已知的限制
 
-- 它是按游戏 1.0.8c 和 UE4SS v4.0.0 做的。游戏更新后，有的模组要等作者更新。
-- 用三十个左右别人做的模组试过导入、开关和卸载，上面几种都有，其中七个来自创意工坊。试的时候用的是模拟的游戏文件夹。也在真的游戏里同时开过其中 23 个，能正常进游戏，但没有逐个试玩。模组支持哪个版本的游戏，要看模组本身。
-- 让工坊饰品不被挡住的修复，在真的游戏里用十九个订阅的模组试过，当时还没有订阅饰品。
-- 在 Linux 上只用 GE-Proton 11 和一个替身程序试过，没有用真的游戏、Steam 客户端和 Steam Deck 试过。
+- 它是按游戏 1.0.8c 和 UE4SS v4.0.0 做的。模组支持哪个版本的游戏，要看模组本身。游戏更新后，有的模组要等作者更新。
 - WorkshopLoader 开着的时候，会把你订阅的 pak 模组重新放进游戏，就算你已经在管理器里停用了它。出现这种情况时，管理器会告诉你。
 - 到 2026 年 12 月 30 日为止，工坊模组要的加载器和框架，管理器都能代替。用的是它自己的代码，没有带别的作者的文件。更新的模组要是用了别的前置，管理器会告诉你缺什么。
-- 游戏里的「**Mod设置**」页只用替身程序试过，还没有在真的游戏里试过。
 - 管理器没有带 BaseMod，有的工坊以外的模组要用它。[Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) 可以自由转发，但也没有放进来，因为带着它的试用版被 Defender 拦下了。你下载一次，管理器会在第一个需要它的模组装上时一起装好。
 - 闪退记录不一定写着是哪个模组的问题。这时可以用逐步排查。
 - zip 一般都能打开。7z 和 rar 要看 Windows 的版本，打不开时请先解压，再把文件夹拖进窗口。有密码的压缩包也要先自己解压。

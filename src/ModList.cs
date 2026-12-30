@@ -86,6 +86,18 @@ namespace AbyssalLauncher
                 else Insert(next++, texts[k]);
         }
 
+        // Gives a mod that is on a line right above the one of another mod, or where new lines go when that one has none.
+        public void Above(string name, string other) { Remove(name); var at = At(other); Insert(at < 0 ? Room() : at, name + " : 1"); }
+        // Moves the line of a mod up if it stands below Keybinds.
+        public void Lift(string name)
+        {
+            var at = At(name);
+            if (at < Room()) return;
+            var line = lines[at].TrimEnd('\r');
+            Remove(name);
+            Insert(Room(), line);
+        }
+
         // New lines go above UE4SS's own Keybinds, which its list asks not to move up, else to the end.
         int Room()
         {

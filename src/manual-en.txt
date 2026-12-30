@@ -39,7 +39,7 @@ up for you, so you need no launch options. If it could not be set up, the check 
 paste them in Steam, which does the same. If you cannot drop files on the window, click "Import mods…".
 With Steam from Flatpak or Snap, linux.sh does not work. Add the exe of the manager to Steam as a non-Steam game, open its
 properties, force the use of a Proton version under "Compatibility", and start it from Steam.
-This was tried with Proton, but not yet in the real game. If something goes wrong, please tell us through "Feedback".
+If something goes wrong, please tell us through "Feedback".
 
 
 2. ADDING MODS
@@ -170,6 +170,7 @@ use "Move up" and "Move down" in its "…" menu. The new order counts from the n
 You rarely need this. If two mods change the same part of the game and one of them has no effect, swap them and try again.
 "Default order" goes back to how it was, by the names of their folders.
 UE4SS always loads C++ mods first and mods with a space in their folder name last. That cannot be changed.
+Some mods use files of another mod when they start. The manager puts them after that mod.
 BaseMod, pak and asi mods have no place in this order and are at the end of the list.
 
 
@@ -333,6 +334,10 @@ Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. CHANGES
 
+v2.11.1  Knows the new version of ShopLook, and ShopKeys, the mod with its hotkeys.
+         Some mods use files of another mod. The manager now loads that one first and tells you if it is missing or
+         disabled.
+         Fixed: mods installed by hand could lose their settings, such as changed keys, when you imported a new version.
 v2.11.0  Mods from the Workshop need no other downloads: the manager does the work of other authors' loaders and
          settings pages itself.
          Some mods have settings that you can change in the manager: click the mod, then "Change settings…".

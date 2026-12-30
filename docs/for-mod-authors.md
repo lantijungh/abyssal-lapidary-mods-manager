@@ -118,7 +118,7 @@ Without a `mod.json` the manager looks for it in this order:
 1. `VERSION = "1.2.0"` in the first 8 KB of `Scripts/main.lua`, at the start of a line. `local VERSION` and `MOD_VERSION` work too.
 2. The first line of `Scripts/main.lua`: `-- YourMod 1.2.0`
 3. `version = "1.2.0"` in `Scripts/config.lua`
-4. The name of the zip: `YourMod v1.2.0.zip`
+4. The name of the zip: `YourMod v1.2.0.zip`. With several mods in the zip, it counts for the one whose folder name the zip begins with, here `YourMod`.
 
 ## Updates
 
@@ -139,6 +139,7 @@ The manager reads the files without running them and finds:
 - Keys: `RegisterKeyBind(Key.F9, { ModifierKey.CONTROL }, …)`, also through functions and tables of your own and with key names in a config file. If players can change a key, keep it in one of the `settings` files in a line such as `key_sort=F7`, and use the same name in your script with the usual key: `local options = { key_sort = "F7" }`, then `RegisterKeyBind(Key[options.key_sort], …)` after reading the file. The manager then knows which key the player has chosen, shows **Change…** beside the keys of your mod and writes the new key into this line, by the name it has in `Key`: `F9`, `A`, `ONE`. The rest of the file stays as it is. Players can choose F1 to F12, and also letters and digits if the usual key is one.
 - Changed functions of the game: `RegisterHook("/Script/GCMC.Something:Function", …)`
 - Libraries: `require("name")`. One that you only try with `pcall(require, "name")` counts as optional.
+- Files of another mod: `dofile(folder .. "../../OtherMod/keys.lua")`, or `assert(loadfile(…))` and `assert(package.loadlib(…))`. If your script always does this when it starts, the manager loads the other mod first and tells the player when it is missing or disabled. What is inside a function or an `if`, or only tried with `pcall`, counts as optional.
 - Files of the game that a pak replaces
 
 ## When your mod fails
@@ -168,7 +169,7 @@ apart YourMod AnotherMod
 
 ## Load order
 
-UE4SS starts C++ mods first, then the mods in `mods.txt` from top to bottom, then those that only have an `enabled.txt`, by name. The manager changes the order with lines in `mods.txt`. UE4SS drops spaces from these lines, so a mod with a space in its folder name can never stand there and always loads last. Please use a name without spaces and dots.
+UE4SS starts C++ mods first, then the mods in `mods.txt` from top to bottom, then those that only have an `enabled.txt`, by name. The manager changes the order with lines in `mods.txt`. UE4SS drops spaces from these lines, so a mod with a space in its folder name can never stand there and always loads last. Please use a name without spaces and dots. A mod that loads files of another one when it starts always comes after that mod, see [Conflicts](#conflicts).
 
 ---
 
@@ -292,7 +293,7 @@ BaseMod 的模组本来就有这个文件，管理器直接读取。写成 `name
 1. `Scripts/main.lua` 前 8 KB 里，行首的 `VERSION = "1.2.0"`，写成 `local VERSION` 或 `MOD_VERSION` 也行
 2. `Scripts/main.lua` 的第一行：`-- 你的模组 1.2.0`
 3. `Scripts/config.lua` 里的 `version = "1.2.0"`
-4. zip 的名字：`你的模组 v1.2.0.zip`
+4. zip 的名字：`你的模组 v1.2.0.zip`。zip 里有几个模组时，只算给文件夹名和 zip 名字开头相同的那个，这里是 `你的模组`
 
 ## 更新
 
@@ -313,6 +314,7 @@ BaseMod 的模组本来就有这个文件，管理器直接读取。写成 `name
 - 按键：`RegisterKeyBind(Key.F9, { ModifierKey.CONTROL }, …)`，经过你自己的函数和表，或者在设置文件里写按键的名字，也能认出来。玩家能改按键的话，请写在 `settings` 里的文件中，例如一行 `key_sort=F7`，脚本里用同一个名字写上默认的键：`local options = { key_sort = "F7" }`，读完文件再 `RegisterKeyBind(Key[options.key_sort], …)`。这样管理器就知道玩家选了哪个键，会在你的模组的按键旁边显示“更改…”，把新键写进这一行，用的是 `Key` 里的名字，例如 `F9`、`A`、`ONE`，文件的其他内容不动。玩家可以选 F1 到 F12；默认的键是字母或数字时，也能选字母和数字
 - 改动的游戏功能：`RegisterHook("/Script/GCMC.Something:Function", …)`
 - 需要的库：`require("name")`。只用 `pcall(require, "name")` 试一下的库，不算必需
+- 另一个模组的文件：`dofile(目录 .. "../../另一个模组/keys.lua")`，或者 `assert(loadfile(…))`、`assert(package.loadlib(…))`。脚本每次启动都会这样加载的话，管理器会先加载那个模组，没装或者停用时会提醒玩家。写在函数或 `if` 里的，或者只用 `pcall` 试一下的，不算必需
 - pak 替换了哪些游戏文件
 
 ## 模组出错的时候
@@ -342,4 +344,4 @@ apart 你的模组 另一个模组
 
 ## 加载顺序
 
-UE4SS 先启动 C++ 模组，再从上到下启动 `mods.txt` 里的模组，最后按名字启动只有 `enabled.txt` 的模组。管理器靠 `mods.txt` 里的行调整顺序。UE4SS 会去掉这些行里的空格，所以文件夹名里有空格的模组写不进去，总是最后加载。请用没有空格和点的名字。
+UE4SS 先启动 C++ 模组，再从上到下启动 `mods.txt` 里的模组，最后按名字启动只有 `enabled.txt` 的模组。管理器靠 `mods.txt` 里的行调整顺序。UE4SS 会去掉这些行里的空格，所以文件夹名里有空格的模组写不进去，总是最后加载。请用没有空格和点的名字。启动时要加载另一个模组的文件的，总是排在那个模组后面，见[冲突](#冲突)。

@@ -48,6 +48,15 @@ Ore slides when sorting. In Much better smart auto-sort too
 
 # ---- mods of other authors ----
 
+移动鼠标就能环顾店铺，不用按住鼠标键
+Look around the shop just by moving the mouse
+
+开关自由视角
+Turn free look on or off
+
+ShopLook 的快捷键组件，要和它一起用
+The hotkeys of ShopLook, which needs this mod
+
 体验优化
 QoL Tweaks
 
@@ -996,8 +1005,8 @@ Changing…
 已调整加载顺序，下次启动游戏时生效
 Changed the load order for the next start of the game
 
-UE4SS 总是先加载 C++ 模组，最后加载文件夹名里有空格的模组。其余的已按你的顺序排好。
-UE4SS always loads C++ mods first and mods with a space in their folder name last. The others are in your order now.
+UE4SS 总是先加载 C++ 模组，最后加载文件夹名里有空格的模组。需要别的模组的，排在那个模组后面。其余的已按你的顺序排好。
+UE4SS always loads C++ mods first and mods with a space in their folder name last. A mod that needs another one loads after it. The others are in your order now.
 
 这里不是《地渊珠宝匠》的游戏文件夹：{0}
 This is not the game folder of Abyssal Lapidary: {0}

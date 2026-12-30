@@ -18,6 +18,7 @@ namespace AbyssalLauncher
     class Script
     {
         public readonly HashSet<string> Keys = new HashSet<string>(), Hooks = new HashSet<string>(), Needs = new HashSet<string>();
+        public readonly HashSet<string> Beside = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // the folders of other mods that it loads files from: it stops without them. ../Name can also be a folder of its own
         public readonly bool Binds;                                               // does it register keys at all?
         public readonly Dictionary<string, string> Choices = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); // names such as key_sort that stand for a key: a settings file can have another one for them
 
@@ -35,8 +36,9 @@ namespace AbyssalLauncher
         readonly List<Function> functions = new List<Function>();
         readonly List<Loop> loops = new List<Loop>();
         readonly List<int> returned = new List<int>();                            // what a file hands to the one that requires it
+        readonly List<int> atOnce = new List<int>();                              // the calls that every start of the file comes to: in no function, and under no condition
         readonly Dictionary<string, List<int>> values = new Dictionary<string, List<int>>(), fields = new Dictionary<string, List<int>>(), calls = new Dictionary<string, List<int>>();
-        int steps, looks;
+        int steps, looks, ends;
 
         static readonly Regex Lexer = new Regex(@"--\[(=*)\[.*?\]\1\]|--[^\n]*|\[(=*)\[(?<s>.*?)\]\2\]|""(?<s>(?:\\.|[^""\\\n])*)""|'(?<s>(?:\\.|[^'\\\n])*)'"
             + @"|(?<n>[A-Za-z_]\w*)|(?<d>0[xX][0-9a-fA-F]+|\d+(?:\.\d+)?)|(?<o>\.\.\.|\.\.|::|[=~<>]=|[^\s\w])", RegexOptions.Singleline | RegexOptions.Compiled);
@@ -89,6 +91,50 @@ namespace AbyssalLauncher
                 if (t[i].Kind == 'n' && t[i].Text == "require" && !Guarded(i))
                     if (t[i + 1].Kind == 's') Needs.Add(t[i + 1].Text);
                     else if (Is(i + 1, "(") && t[i + 2].Kind == 's' && Is(i + 3, ")")) Needs.Add(t[i + 2].Text);
+            foreach (var m in atOnce.Where(Must).Select(i => Neighbour.Match(Regex.Replace(End(i + 2, 0), @"[\\/]+", "/"))).Where(m => m.Success)) Beside.Add(m.Groups["near"].Value + m.Groups["name"].Value);
+        }
+
+        // The other mod in dofile(folder .. "../../Other/keys.lua"), and in the same with ue4ss/Mods/Other/keys.lua or, from the folder of the mod itself, ../Other/keys.lua. All mods share the folder shared.
+        static readonly Regex Neighbour = new Regex(@"^(?:.*/)?(?:(?:Mods|\.\./\.\.)/|(?<near>(?<!\.\./)\.\./))(?!shared/)(?<name>\w[^/<>:""|?*\x00-\x1f]*)/", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        // Does it load a file here that has to be there? dofile stops without it, the others only when their result is called or asserted.
+        bool Must(int i)
+        {
+            var start = i;
+            while (Is(start - 1, ".")) start -= 2;
+            if (Is(start - 1, "and") || Is(start - 1, "or")) return false;
+            return Is(i, "dofile") || (Is(i, "loadfile") || Is(i, "loadlib")) && (Is(start - 1, "(") && Is(start - 2, "assert") || Is(Behind(i + 1), "("));
+        }
+        // The first token behind the bracket that opens at i.
+        int Behind(int i)
+        {
+            for (int deep = 0; i < t.Count; i++)
+                if (Is(i, "(") || Is(i, "[") || Is(i, "{")) deep++;
+                else if ((Is(i, ")") || Is(i, "]") || Is(i, "}")) && --deep == 0) return i + 1;
+            return i;
+        }
+        // The end of a joined text, as far as it can be told: "../../Other/keys.lua" of here() .. "../../Other/keys.lua".
+        string End(int i, int deep)
+        {
+            for (var text = ""; ; i++)
+            {
+                if (deep > 0 && ++ends > 3000) return "";
+                int next, end = Is(i, "(") ? Behind(i) : i + 1;
+                while (true)
+                    if ((Is(end, ".") || Is(end, ":")) && IsName(end + 1)) end += 2;
+                    else if (Is(end, "(") || Is(end, "[")) end = Behind(end);
+                    else break;
+                next = end;
+                var part = i < t.Count && t[i].Kind == 's' ? t[i].Text : Part(i, null, 0, out next);
+                bool sure;
+                if (part != null && next == end) text += part;
+                else
+                {
+                    var from = IsName(i) && end == i + 1 && deep < 6 ? Places(new List<string> { t[i].Text }, null, 0, out sure).Select(p => End(p.Key, deep + 1)).Distinct().Take(2).ToList() : new List<string>();
+                    text = from.Count == 1 ? from[0] : "";
+                }
+                if (!Is(end, "..")) return text;
+                i = end;
+            }
         }
 
         // Does this code use BaseMod, which hands its mods a table of that name? A remark does not count.
@@ -185,7 +231,7 @@ namespace AbyssalLauncher
                     loop = o.Loop;
                 }
                 else if (x == "return" && inside < 0) returned.Add(i + 1);
-                else if (t[i].Kind == 'n' && Is(i + 1, "(") && !IsHeader(i)) Note(calls, x, i + 1);
+                else if (t[i].Kind == 'n' && Is(i + 1, "(") && !IsHeader(i)) { Note(calls, x, i + 1); if (open.Count == 0) atOnce.Add(i); }
             }
         }
         static void Note(Dictionary<string, List<int>> where, string name, int at)

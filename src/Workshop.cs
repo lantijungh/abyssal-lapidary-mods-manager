@@ -284,7 +284,7 @@ namespace AbyssalLauncher
             if (kind == Kind.Plugin) return !file.EndsWith(".asi", StringComparison.OrdinalIgnoreCase);
             if (kind == Kind.Files) return Same(file, Bare(part) + ".ini");
             if (kind != Kind.Ue4ss && kind != Kind.BaseMod) return false;
-            return Same(file, "enabled.txt") || Same(file, Bare(part) + ".ini") || UsualSettings.Any(f => !f.EndsWith(".lua") && Same(f, file)) || meta.Settings.Any(f => Same(f.Replace('\\', '/'), file)) || OwnFiles(part).Any(f => Same(f, ModsRel + part + "/" + file));
+            return Same(file, "enabled.txt") || Usual.IsMatch(file) || meta.Settings.Any(f => Same(f.Replace('\\', '/'), file)) || OwnFiles(part).Any(f => Same(f, ModsRel + part + "/" + file));
         }
 
         // These run what the player has subscribed to by themselves.
@@ -345,7 +345,7 @@ namespace AbyssalLauncher
         }
         public void LetStay(Mod m) { m.Note.Stays = true; m.Note.Save(); }
         // The other mods that are on and do not run without this one.
-        public List<Mod> NeededBy(Mod m) { return Mods().Where(o => !Same(o.Id, m.Id) && IsOn(o) && Check.NeedsIt(o, m)).ToList(); }
+        public List<Mod> NeededBy(Mod m) { return Mods().Where(o => !Same(o.Id, m.Id) && IsOn(o) && Check.NeedsIt(this, o, m)).ToList(); }
 
         // ---- beside WorkshopLoader ----
 
@@ -358,6 +358,7 @@ namespace AbyssalLauncher
             DropLinks();
             TellAuto();
             Serve();
+            Arrange();
             if (!RunsItems() && !RunsAuto()) return;
             var list = ReadList();
             foreach (var id in InOrder().Where(id => FitsList(id) && list.At(Stem(id)) < 0).ToList()) list.Set(Stem(id), Enabled(id), true);

@@ -132,7 +132,8 @@ namespace AbyssalLauncher
             {
                 foreach (var part in m.Parts.Where(p => Engine.KindOf(p) == Kind.Ue4ss))
                 {
-                    var names = e.ScriptOf(part).Needs.Where(n => !e.HasModule(part, n)).ToList();
+                    var beside = e.Beside(part);
+                    var names = beside.Where(n => !Directory.Exists(e.FolderOf(n))).Concat(e.ScriptOf(part).Needs.Where(n => !e.HasModule(part, n))).ToList();
                     var missing = L.List(names);
                     if (missing != "") One(found, m, L.T("{0} 缺少前置：{1}", Name(m), missing), L.T("没有找到它需要的 Lua 库，可能无法运行。请看看它的下载页面要求什么，把那个压缩包也导入。"), L.T("缺少前置 {0}", missing), "lacks " + string.Join("|", names), f => f.Lacking.AddRange(names));
                     var lacks = e.Lacks(part);
@@ -142,11 +143,11 @@ namespace AbyssalLauncher
                 var gone = e.Gone(m);
                 if (gone.Count > 0) One(found, m, L.T("{0} 的文件不全", Name(m)), L.T("少了 {0}。请重新导入这个模组。", L.List(gone.Select(Engine.Shown))), L.T("文件不全"), "gone " + string.Join("|", gone), f => f.Again = m.Id);
                 if (m.Has(Kind.Plugin) && !e.HasPluginLoader()) One(found, m, L.T("{0} 缺少前置：{1}", Name(m), Engine.AsiLoader), L.T("asi 插件要靠这个加载器才能运行。请从作者 ThirteenAG 的页面下载 Ultimate-ASI-Loader_x64.zip，不用解压，再点“帮我找”，或者拖进窗口。"), L.T("缺少前置 {0}", Engine.AsiLoader), "lacks " + Engine.AsiLoader, f => f.Lacking.Add(Engine.AsiLoader));
-                foreach (var need in Needs(m))
+                foreach (var need in Needs(e, m))
                 {
                     if (e.Covers(need) || need == "BaseMod" && e.HasBaseMod()) continue;
                     var other = every.FirstOrDefault(o => o.Id != m.Id && Called(need, o.Meta, o.Parts));
-                    if (other != null && e.IsOn(other)) continue;
+                    if (other != null ? e.IsOn(other) : m.Parts.SelectMany(e.Beside).Contains(need, StringComparer.OrdinalIgnoreCase)) continue; // that one is there or named above
                     One(found, m, L.T(other == null ? "{0} 缺少前置：{1}" : "{0} 需要 {1}，它现在是停用的", Name(m), other == null ? need : Name(other)),
                         other != null ? L.T("没有它，{0} 可能无法运行。", Name(m)) : need == "BaseMod" ? L.T("BaseMod 是另一位作者做的模组框架，要先装好它，这个模组才会运行。请下载 BaseMod，把它的压缩包也导入。") : L.T("它的作者写明需要这个模组。请把那个压缩包也导入。"), L.T("缺少前置 {0}", other == null ? need : Name(other)), (other == null ? "lacks " : "needs ") + need, f => { if (other != null) f.Enable.Add(other.Id); else f.Lacking.Add(need); });
                 }
@@ -229,8 +230,8 @@ namespace AbyssalLauncher
 
         // ---- what a mod needs, uses and is called ----
 
-        // What its mod.json asks for, without the version, and the framework it is made for.
-        public static IEnumerable<string> Needs(Mod m) { return Needs(m.Meta, m.Has(Kind.BaseMod)); }
+        // What its mod.json asks for, without the version, the framework it is made for, and the mods whose files it loads.
+        public static IEnumerable<string> Needs(Engine e, Mod m) { return Needs(m.Meta, m.Has(Kind.BaseMod)).Union(m.Parts.SelectMany(e.Beside), StringComparer.OrdinalIgnoreCase); }
         public static IEnumerable<string> Needs(Meta meta, bool forBaseMod)
         {
             var asked = meta.Requires.Select(r => Regex.Replace(r, @"\s*([<>=~^@].*|v?\d+(\.\d+)*[+x]?)$", "").Trim()).Where(r => r != "").Select(r => r.Equals("BaseMod", StringComparison.OrdinalIgnoreCase) ? "BaseMod" : r);
@@ -243,7 +244,7 @@ namespace AbyssalLauncher
             return new[] { meta.Id }.Concat(meta.Titles).Concat(its).Concat(its.Select(Engine.Bare)).Concat(its.Take(1).Select(p => Engine.NameOf(p, meta, ""))).Any(n => n != "" && n.Equals(name, StringComparison.OrdinalIgnoreCase));
         }
 
-        public static bool NeedsIt(Mod m, Mod other) { return Needs(m).Any(n => Called(n, other.Meta, other.Parts)) || m.Has(Kind.BaseMod) && other.Parts.Any(Engine.IsBaseMod); }
+        public static bool NeedsIt(Engine e, Mod m, Mod other) { return Needs(e, m).Any(n => Called(n, other.Meta, other.Parts)) || m.Has(Kind.BaseMod) && other.Parts.Any(Engine.IsBaseMod); }
 
         // Two forms of one mod, and two that their authors or known.txt say not to use together. a, b: the names of their parts
         public static bool SameMod(IEnumerable<string> a, Meta metaA, IEnumerable<string> b, Meta metaB) { return metaA.Id != "" && metaA.Id.Equals(metaB.Id, StringComparison.OrdinalIgnoreCase) || Known.Of("same").Any(l => Both(l, a, b)); }
@@ -263,11 +264,11 @@ namespace AbyssalLauncher
         // Where in the game a mod listens to its keys, as known.txt tells; "" is everywhere.
         static string PlaceOf(Mod m) { return Known.Of("at", m).Select(l => l[2]).FirstOrDefault() ?? ""; }
         // How much it matters that two mods share a key: 2 both react, 1 only when what known.txt says of a quiet one is not so, 0 nobody ever notices.
-        // Mods that listen at the same place always clash there, also a quiet one.
+        // Mods that listen at the same place always clash there, also a quiet one. Esc closes whatever is open, as it does in the game, so it can be shared.
         static int Matters(string key, Mod a, Mod b)
         {
             var there = PlaceOf(a) != "" && PlaceOf(b) != "";
-            return a == b || there && PlaceOf(a) != PlaceOf(b) ? 0 : there ? 2 : 2 - new[] { a, b }.Count(m => QuietOf(key, m).Any());
+            return a == b || key == "Esc" || there && PlaceOf(a) != PlaceOf(b) ? 0 : there ? 2 : 2 - new[] { a, b }.Count(m => QuietOf(key, m).Any());
         }
         // Those of them for which it matters most: groups of mods that react together. None when it does not matter at all.
         static IEnumerable<List<Mod>> Together(string key, List<Mod> users)
@@ -292,6 +293,7 @@ namespace AbyssalLauncher
         {
             var now = new Dictionary<string, string>();
             foreach (var c in e.ChoicesOf(m)) now[c.Usual] = c.Now;
+            foreach (var l in Known.Of("keyat", m)) { var k = e.KeyAt(l[3], l[2]); if (k != null) now[l[2]] = k; }
             return now;
         }
         // F keys that no mod uses, also not together with Ctrl; the nearest ones to the present key come first.

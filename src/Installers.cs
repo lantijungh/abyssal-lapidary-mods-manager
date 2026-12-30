@@ -254,7 +254,7 @@ namespace AbyssalLauncher
                 note.Save();
             }
             if (its.Any(NeedsUe4ss)) o.Done.AddRange(Prepare(null));
-            foreach (var m in its) { if (!IsOn(m)) Switch(m, true); LetRun(m); }
+            AtOnce(() => { foreach (var m in its) { if (!IsOn(m)) Switch(m, true); LetRun(m); } });
             Guard();
             Point();
             o.Mods = Mods().Where(m => its.Any(i => Same(i.Id, m.Id))).ToList();

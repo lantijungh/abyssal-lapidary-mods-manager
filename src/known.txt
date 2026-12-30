@@ -12,6 +12,7 @@
 #                               the file has a line KEY=name for each label of the mod, and another key can stand there. Their usual keys are 1, 2, 3 and so on.
 #                               The script has the names of those that are there from the start, by language: zh = { <list> = { "...", "..." } }.
 #                               More lines, up to nine, count if they have a name
+# keyat <mod> <key> <line> <file>   the file, below Mods, has the number of a key in this line, and another one can stand there. <key> is the usual one
 # quiet <mod> <key> <why nobody notices when it shares this key with another mod>
 # at <mod> <place>       it only listens to its keys there. Mods with different places never hear a key at the same time, those with the same one always do
 # apart <mod> <mod>      not to be used together
@@ -90,6 +91,12 @@ settings DailyAuction infinite_stacks.txt
 list DailyAuction
 settings CounterTools Scripts/settings.lua
 settings CounterTools Scripts/detections.dat
+author ShopLook - Arisa-Lxy
+about ShopLook - 移动鼠标就能环顾店铺，不用按住鼠标键
+use ShopLook F8 开关自由视角
+keyat ShopLook F8 4 ShopKeys/bindings.ini
+author ShopKeys - Arisa-Lxy
+about ShopKeys - ShopLook 的快捷键组件，要和它一起用
 name plugins/AbyssalQoL - 体验优化
 about plugins/AbyssalQoL - 随时睡觉、辐光石碑和催化石碑预览、刻面词条预览
 author plugins/AbyssalQoL - 方糖

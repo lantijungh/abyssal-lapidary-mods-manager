@@ -403,6 +403,19 @@ namespace AbyssalLauncher
             }
             return found;
         }
+        // The key that a mod keeps as a number in a line of a file, such as "4 Keys/bindings.ini": the one of Windows, with 256 for Ctrl, 512 for Alt and 1024 for Shift added.
+        // The usual one when it is no key, null without the file.
+        public string KeyAt(string at, string usual)
+        {
+            var rel = ModsRel + at.Substring(at.IndexOf(' ') + 1);
+            if (!Has(rel)) return null;
+            int n;
+            var line = Once("keyat", rel, b => Meta.Text(b).Split('\n')).Skip(int.Parse(at.Substring(0, at.IndexOf(' '))) - 1).FirstOrDefault();
+            if (line == null || !int.TryParse(line.Trim(), out n)) return usual;
+            var held = n >= 16 && n <= 18;
+            var key = held ? new[] { "Shift", "Ctrl", "Alt" }[n - 16] : Known.Key((n & 255).ToString());
+            return key == null ? usual : held ? key : ((n & 256) > 0 ? "Ctrl+" : "") + ((n & 1024) > 0 ? "Shift+" : "") + ((n & 512) > 0 ? "Alt+" : "") + key;
+        }
         static readonly Regex KeyRowLine = new Regex(@"^[ \t]*([0-9A-Za-z]+)[ \t]*=[ \t]*(.*?)[ \t]*$", RegexOptions.Compiled);
         // The names in a list of a script that has its texts by language: zh = { marks = { "...", "..." } }, or ["zh-Hant"] = { ... }
         List<string> NamesIn(string script, string list)
@@ -757,7 +770,10 @@ namespace AbyssalLauncher
 
             var installed = Mods().Where(m => p.Mods.Any(n => Same(n.Id, m.Id))).ToList();
             var done = installed.Any(NeedsUe4ss) || p.Mods.Count == 0 && itsUe4ss ? Prepare(null) : new List<string>(); // before switching them on, as it may bring mods.txt
-            foreach (var m in installed) { Switch(m, true); LetRun(m); }
+            AtOnce(() => { foreach (var m in installed) { Switch(m, true); LetRun(m); } });
+            var list = ReadList();
+            foreach (var part in installed.SelectMany(m => m.Parts).Where(x => KindOf(x) == Kind.Ue4ss)) list.Lift(Stem(part)); // where players have put a new line at the end
+            SaveList(list);
             Guard();
             Point();
             var twice = Mods().Where(o => IsOn(o) && !installed.Any(m => Same(m.Id, o.Id)) && installed.Any(m => Check.SameMod(m.Parts, m.Meta, o.Parts, o.Meta))).ToList();
@@ -778,9 +794,11 @@ namespace AbyssalLauncher
         // Files with settings, judged by their names.
         static readonly Regex LikeSettings = new Regex(@"(config|cfg|setting|option|hotkey|key_?bind|binding|preference)[^/]*$|\.(ini|cfg|conf|toml)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        // The files of a part that are known to be settings, and those with a usual name for them, but no .lua, which is code too.
+        // Those of a mod with a folder of its own that are settings by all appearances, even if nothing tells how they came: any .ini and the like in this folder or in Scripts, and config.json, keybinds.txt and so on. No .lua, which is code too.
+        static readonly Regex Usual = new Regex(@"^(Scripts/)?(?![^/]*default)([^/]+\.(ini|cfg|conf|toml)|(config|settings?|options|features|hotkeys?|key_?binds?|(key_?)?bindings|preferences)\.(json|txt))$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // The files of a part that are known to be settings.
         static List<string> OwnOf(string id, Meta meta) { return (KindOf(id) == Kind.Ue4ss ? OwnFiles(id) : new List<string>()).Concat(meta.Settings.Select(f => Home(id) + f.Replace('\\', '/'))).ToList(); }
-        static List<string> UsualOf(string id) { return UsualSettings.Where(f => !f.EndsWith(".lua")).Concat(new[] { Bare(id) + ".ini" }).Select(f => Home(id) + f).ToList(); }
         // Is the record about the files that are there? Once the mod was updated without this manager, it tells nothing about them.
         static bool IsAbout(Dictionary<string, string> came, bool folder, Func<string, string> now)
         {
@@ -822,14 +840,14 @@ namespace AbyssalLauncher
                 Func<string, string> now = f => { var file = at(f); return file == null ? null : Payload.Hash(new MemoryStream(File.ReadAllBytes(file))); };
                 var came = Came.With(part.Id);
                 var sure = IsAbout(came, folder, now);
-                List<string> own = OwnOf(part.Id, meta), usual = UsualOf(part.Id);
+                var own = OwnOf(part.Id, meta);
                 var names = kind == Kind.Files ? part.Files.Keys.ToList() : homes.Select(h => InBackup(dir, Full(h))).Where(Directory.Exists)
                     .SelectMany(d => Directory.GetFiles(d, folder ? "*" : name + ".*", folder ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly).Select(f => f.Substring(d.Length).Replace('\\', '/')))
                     .Select(f => f.EndsWith(Off) ? f.Substring(0, f.Length - Off.Length) : f).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 foreach (var f in names)
                 {
                     var rel = home + f;
-                    var usually = folder ? usual.Contains(rel, StringComparer.OrdinalIgnoreCase) : kind == Kind.Plugin || f.EndsWith(".ini", StringComparison.OrdinalIgnoreCase);
+                    var usually = folder ? Usual.IsMatch(f) : kind == Kind.Plugin || f.EndsWith(".ini", StringComparison.OrdinalIgnoreCase);
                     if (at(f) == null || !own.Contains(rel, StringComparer.OrdinalIgnoreCase) && !(LikeSettings.IsMatch(f) && !IsCode(f) && (sure || usually))) continue;
                     string was;
                     byte[] its, data = File.ReadAllBytes(at(f));
@@ -854,7 +872,7 @@ namespace AbyssalLauncher
             if (kind == Kind.Ue4ss) id = Folders(ModsRel).FirstOrDefault(n => Same(n, id)) ?? id;
             if (kind == Kind.BaseMod) { id = "BaseMods/" + (Folders(BaseMods).Concat(Folders(BaseModsOff)).FirstOrDefault(n => Same(n, Bare(id))) ?? Bare(id)); Switch(id, null, true); }
             var home = Home(id);
-            List<string> own = OwnOf(id, meta), usual = UsualOf(id);
+            var own = OwnOf(id, meta);
             bool folder = kind == Kind.Ue4ss || kind == Kind.BaseMod, known = folder || kind == Kind.Files;
             var from = kind == Kind.Files && old != null ? old.Parts.FirstOrDefault(o => KindOf(o) == kind) ?? id : id; // the name of its package can be all that these have, with the version in it
             Dictionary<string, string> came = Came.With(from), its = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -881,7 +899,7 @@ namespace AbyssalLauncher
                 {
                     string hash = its[f.Key] = Payload.Hash(new MemoryStream(f.Value)), here = now(f.Key);
                     if (!came.TryGetValue(f.Key, out was) && old != null) old.Given.TryGetValue(rel, out was);
-                    bool like = LikeSettings.IsMatch(f.Key), code = IsCode(f.Key), changed = sure && here != was, usually = folder ? usual.Contains(rel, StringComparer.OrdinalIgnoreCase) : rel.EndsWith(".ini", StringComparison.OrdinalIgnoreCase);
+                    bool like = LikeSettings.IsMatch(f.Key), code = IsCode(f.Key), changed = sure && here != was, usually = folder ? Usual.IsMatch(f.Key) : rel.EndsWith(".ini", StringComparison.OrdinalIgnoreCase);
                     if (folder && usually) note.Given[rel] = hash;
                     if (here == null || settings) { }
                     else if (like && !code && (sure || usually)) settings = here != was; // a file with a usual name stays unless it is known to be as it came with the mod

@@ -546,7 +546,8 @@ namespace AbyssalLauncher
             var form = Known.Of("form").FirstOrDefault(l => App.Same(l[1], m.Id) && App.Same(l[2], source));
             if (form != null) m.Title = L.T(form[3]);
             // The version in the name of the package counts more than an older one that was forgotten in the script. A number without a v can be the version of the game.
-            if (alone && m.Meta.Version == "") m.Version = VersionIn(source);
+            // Beside other mods it counts for the one whose name it follows.
+            if ((alone || Regex.IsMatch(source, "^" + Regex.Escape(Engine.Bare(m.Id)) + "[-_ ]*v?[0-9]", I)) && m.Meta.Version == "") m.Version = VersionIn(source);
             if (m.Version != "" && !Regex.IsMatch(source, "(?<![a-z0-9])v" + Regex.Escape(m.Version), I) && Engine.IsOlder(m.Given, m.Version)) m.Version = "";
             m.Item = item;
             var wrap = parts.Select(p => p.Wrap).FirstOrDefault(w => w != null);

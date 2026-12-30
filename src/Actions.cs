@@ -380,13 +380,13 @@ namespace AbyssalLauncher
             if (cards.Any(c => c.Id == Engine.Stacks && c.On) && !await LeaveStacks(Engine.Stacks, false)) return;
             App.Choose("Paused", string.Join("|", Paused().Union(on)));
             var eng = engine;
-            await Work("正在更改…", () => { foreach (var id in on) Turn(eng, id, false); return Done(T("已停用全部模组"), T("想再打开它们，点“恢复”")); }, "");
+            await Work("正在更改…", () => { eng.AtOnce(() => { foreach (var id in on) Turn(eng, id, false); }); return Done(T("已停用全部模组"), T("想再打开它们，点“恢复”")); }, "");
         }
         async Task Resume()
         {
             var off = Paused();
             var eng = engine;
-            await Work("正在更改…", () => { foreach (var id in off) Turn(eng, id, true); App.Choose("Paused", ""); return Done(T("已恢复{0}", L.List(off.Select(NameOf)))); }, "");
+            await Work("正在更改…", () => { eng.AtOnce(() => { foreach (var id in off) Turn(eng, id, true); }); App.Choose("Paused", ""); return Done(T("已恢复{0}", L.List(off.Select(NameOf)))); }, "");
         }
 
         // This mod puts the real numbers of the consumables back only from inside the game.
@@ -446,9 +446,12 @@ namespace AbyssalLauncher
         // Switches the first mods of a row on and the others off.
         static void SetOut(Engine e, List<string> row, int first)
         {
-            foreach (var id in row.Skip(first).Reverse().Where(id => id != Hunt.Ue4ss)) Turn(e, id, false);
-            if (row.Contains(Hunt.Ue4ss)) e.Hook(first > 0);
-            foreach (var id in row.Take(first).Where(id => id != Hunt.Ue4ss)) Turn(e, id, true);
+            e.AtOnce(() =>
+            {
+                foreach (var id in row.Skip(first).Reverse().Where(id => id != Hunt.Ue4ss)) Turn(e, id, false);
+                if (row.Contains(Hunt.Ue4ss)) e.Hook(first > 0);
+                foreach (var id in row.Take(first).Where(id => id != Hunt.Ue4ss)) Turn(e, id, true);
+            });
         }
 
         async Task Tell(bool fine)
@@ -705,7 +708,7 @@ namespace AbyssalLauncher
                 got = eng.InOrder().Where(want.Contains).ToList();
                 return Done(T("已调整加载顺序，下次启动游戏时生效"));
             }, "") && !got.SequenceEqual(want))
-                Say(T("UE4SS 总是先加载 C++ 模组，最后加载文件夹名里有空格的模组。其余的已按你的顺序排好。"), Paint.Gold);
+                Say(T("UE4SS 总是先加载 C++ 模组，最后加载文件夹名里有空格的模组。需要别的模组的，排在那个模组后面。其余的已按你的顺序排好。"), Paint.Gold);
         }
 
         // ---- the game folder ----

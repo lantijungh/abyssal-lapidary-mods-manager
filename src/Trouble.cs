@@ -371,7 +371,7 @@ namespace AbyssalLauncher
 
             while (left.Count > 0)
             {
-                var m = left.FirstOrDefault(x => !left.Any(o => o != x && Check.NeedsIt(x, o))) ?? left[0];
+                var m = left.FirstOrDefault(x => !left.Any(o => o != x && Check.NeedsIt(e, x, o))) ?? left[0];
                 row.Add(m.Id);
                 left.Remove(m);
             }

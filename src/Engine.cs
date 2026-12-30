@@ -249,8 +249,55 @@ namespace AbyssalLauncher
         // How they start when nobody has changed anything: by name, but what only has a line in mods.txt before the others.
         public List<string> UsualOrder()
         {
-            return InOrder().OrderBy(id => IsCpp(id) ? 0 : 1).ThenBy(id => FitsList(id) ? 0 : 1).ThenBy(id => ListOnly(id) ? 0 : 1).ThenBy(id => id, StringComparer.OrdinalIgnoreCase).ToList();
+            return InTurn(InOrder().OrderBy(id => IsCpp(id) ? 0 : 1).ThenBy(id => FitsList(id) ? 0 : 1).ThenBy(id => ListOnly(id) ? 0 : 1).ThenBy(id => id, StringComparer.OrdinalIgnoreCase).ToList());
         }
+
+        // The other mods whose files a mod loads when it starts. What the manager does in their place does not count.
+        public List<string> Beside(string id) { return KindOf(id) != Kind.Ue4ss ? new List<string>() : Beside(id, ScriptOf(id), dir => Directory.Exists(FolderOf(id) + "\\" + dir)); }
+        List<string> Beside(string id, Script script, Func<string, bool> own)
+        {
+            return script.Beside.Where(n => !n.StartsWith("../", StringComparison.Ordinal) || !own(n.Substring(3))).Select(n => n.Substring(n.LastIndexOf('/') + 1)).Where(n => !Same(n, id) && !Covers(n)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        // The same order, but each mod behind those whose files it loads. Two that load files of each other stay as they are.
+        List<string> InTurn(List<string> order)
+        {
+            var beside = order.ToDictionary(id => id, Beside);
+            Func<string, string, bool> loads = (a, b) => beside[a].Contains(b, StringComparer.OrdinalIgnoreCase);
+            var seen = new HashSet<string>();
+            var turn = new List<string>();
+            Action<string> put = null;
+            put = id =>
+            {
+                if (!seen.Add(id)) return;
+                foreach (var o in order.Where(o => FitsList(o) && loads(id, o) && !loads(o, id))) put(o);
+                turn.Add(id);
+            };
+            order.ForEach(put);
+            return turn;
+        }
+        // After every change: a mod that starts too late for another one gets a line in mods.txt, right above that one. Nothing else moves.
+        void Arrange()
+        {
+            if (busy) return;
+            var row = InOrder().Where(Enabled).ToList();
+            var turn = InTurn(row);
+            if (turn.SequenceEqual(row)) return;
+            var list = ReadList();
+            for (int i = turn.Count - 2; i >= 0; i--)
+                if (turn.Skip(i + 1).Any(o => row.IndexOf(o) < row.IndexOf(turn[i]))) list.Above(Stem(turn[i]), Stem(turn[i + 1]));
+            SaveList(list);
+            App.Log("加载顺序：{0}", L.List(InOrder()));
+        }
+
+        // Switches several mods one after the other. The order is seen to once, after the last one, as this takes a moment with many mods.
+        public void AtOnce(Action switches)
+        {
+            busy = true;
+            try { switches(); }
+            finally { busy = false; }
+            Arrange();
+        }
+        bool busy;
 
         // ---- for the check ----
 
@@ -281,9 +328,9 @@ namespace AbyssalLauncher
             return (only == null ? p.Parts : only.Parts).Where(x => KindOf(x.Id) == Kind.Ue4ss).SelectMany(part =>
             {
                 var files = part.Files;
-                var needs = new Script(files.Where(f => f.Key.EndsWith(".lua", StringComparison.OrdinalIgnoreCase)).Select(f => Encoding.UTF8.GetString(f.Value))).Needs;
-                return needs.Where(n => { var f = n.Replace('.', '/'); return !new[] { "Scripts/" + f, "Scripts/" + f + "/init", f }.Any(x => files.ContainsKey(x + ".lua") || files.ContainsKey(x + ".dll"))
-                    && !new[] { f, f + "/" + f }.Any(x => p.Shared.ContainsKey(x + ".lua") || Payload.Files.ContainsKey(ModsRel + "shared/" + x + ".lua")) && !HasModule(part.Id, n); });
+                var script = new Script(files.Where(f => f.Key.EndsWith(".lua", StringComparison.OrdinalIgnoreCase)).Select(f => Encoding.UTF8.GetString(f.Value)));
+                return Beside(part.Id, script, dir => files.Keys.Any(f => f.StartsWith(dir + "/", StringComparison.OrdinalIgnoreCase))).Where(n => !Directory.Exists(FolderOf(n)) && !p.Parts.Any(x => Same(x.Id, n))).Concat(script.Needs.Where(n => { var f = n.Replace('.', '/'); return !new[] { "Scripts/" + f, "Scripts/" + f + "/init", f }.Any(x => files.ContainsKey(x + ".lua") || files.ContainsKey(x + ".dll"))
+                    && !new[] { f, f + "/" + f }.Any(x => p.Shared.ContainsKey(x + ".lua") || Payload.Files.ContainsKey(ModsRel + "shared/" + x + ".lua")) && !HasModule(part.Id, n); }));
             }).Distinct().ToList();
         }
 
@@ -449,11 +496,11 @@ namespace AbyssalLauncher
             App.Log(on ? "启用 {0}" : "停用 {0}", id);
         }
 
-        // Makes UE4SS start the mods in this order. A name that cannot stand in mods.txt stays behind the others.
+        // Makes UE4SS start the mods in this order. A name that cannot stand in mods.txt stays behind the others, and a mod behind those whose files it loads.
         public void SetOrder(IEnumerable<string> ids)
         {
             var list = ReadList();
-            list.Order(ids.Where(FitsList).Select(id => new KeyValuePair<string, bool>(Stem(id), Enabled(id))));
+            list.Order(InTurn(ids.ToList()).Where(FitsList).Select(id => new KeyValuePair<string, bool>(Stem(id), Enabled(id))));
             SaveList(list);
             App.Log("加载顺序：{0}", L.List(InOrder()));
         }

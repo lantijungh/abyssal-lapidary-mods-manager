@@ -37,7 +37,7 @@ nejsou potřeba. Když se to nastavit nepodaří, napíše to kontrola: kliknět
 ve Steamu, výsledek je stejný. Když soubory nejdou přetáhnout do okna, klikněte na „Přidat mody…“.
 Se Steamem z Flatpaku nebo Snapu linux.sh nefunguje. Přidejte exe správce do Steamu jako hru mimo Steam, v jejích
 vlastnostech pod „Kompatibilita“ vynuťte některou verzi Protonu a správce spouštějte ze Steamu.
-Zkoušeli jsme to s Protonem, ale ještě ne ve skutečné hře. Když něco nefunguje, napište nám přes „Zpětná vazba“.
+Když něco nefunguje, napište nám přes „Zpětná vazba“.
 
 
 2. PŘIDÁVÁNÍ MODŮ
@@ -159,6 +159,7 @@ Mody pro UE4SS se načítají shora dolů, pořadí ukazují čísla vlevo. Změ
 Potřeba je to málokdy. Když dva mody mění stejnou část hry a jeden z nich nemá účinek, prohoďte je a zkuste to znovu.
 „Výchozí pořadí“ vše vrátí podle názvů složek.
 UE4SS vždy načítá nejdřív mody v C++ a nakonec mody, které mají v názvu složky mezeru. To změnit nejde.
+Některé mody při startu používají soubory jiného modu. Správce je zařadí až za něj.
 Mody pro BaseMod, pak a asi v tomto pořadí nejsou a najdete je na konci seznamu.
 
 
@@ -305,6 +306,10 @@ Stránka projektu: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. ZMĚNY
 
+v2.11.1  Zná novou verzi modu ShopLook a také ShopKeys, mod s jeho klávesami.
+         Některé mody používají soubory jiného modu. Správce ho teď načte jako první a řekne vám, když chybí nebo je
+         vypnutý.
+         Opraveno: mody nainstalované ručně mohly při přidání nové verze přijít o nastavení, třeba o změněné klávesy.
 v2.11.0  K modům z Workshopu už nemusíte stahovat nic dalšího: zavaděče a stránky nastavení od jiných autorů
          zastane správce sám.
          Některým modům změníte nastavení ve správci: klikněte na mod a pak na „Změnit nastavení…“.

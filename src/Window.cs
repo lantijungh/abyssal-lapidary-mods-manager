@@ -410,7 +410,7 @@ namespace AbyssalLauncher
             var own = Known.Of("own", m).Select(l => l[2]).FirstOrDefault();
             var from = T(item == "" ? "自己安装的模组" : "从创意工坊导入");
             c.About = about != "" ? about : c.Keys.Count > 0 ? T("{0} · 按键 {1}", from, L.List(c.Keys)) : from;
-            c.Needs = L.List(Check.Needs(m).Where(n => !e.Covers(n)));
+            c.Needs = L.List(Check.Needs(e, m).Where(n => !e.Covers(n)));
             c.Places = Engine.PlacesOf(m);
             c.Problems = findings.Where(x => c.On && x.Mods.Contains(m.Id)).Select(Brief).ToList();
             c.Settings = e.SettingsOf(m);
