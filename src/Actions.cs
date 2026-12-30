@@ -571,8 +571,10 @@ namespace AbyssalLauncher
             if (!await LeaveStacks(id, true)) return;
             var name = NameOf(id);
             var stays = facts.Shop.Any(h => h.Old != null && h.Old.Id == id);
-            var q = new Question { Title = T("卸载{0}？", name), Text = { T("文件会移到备份文件夹，存档不受影响。") }, Buttons = new[] { "卸载", "取消" } };
-            q.Text.AddRange(After(new List<string> { id }));
+            var q = new Question { Title = T("卸载{0}？", name), Buttons = new[] { "卸载", "取消" } };
+            var after = After(new List<string> { id }).ToList();
+            q.Text.Add(T(after.Count > 0 ? "文件会移到备份文件夹。" : "文件会移到备份文件夹，存档不受影响。"));
+            q.Text.AddRange(after);
             if (stays) q.Text.Add(T("你还在创意工坊订阅着它。以后想用，点“工坊订阅”就能再装。"));
             if (await Ask(q) != 0) return;
             var eng = engine;
@@ -586,8 +588,9 @@ namespace AbyssalLauncher
             var all = cards.Where(c => c.Installed).Select(c => c.Id).ToList();
             var q = new Question { Title = T("全部卸载？"), Buttons = new[] { "卸载", "取消" } };
             if (all.Count > 0) q.Text.Add(T("将卸载{0}。", L.List(all.Select(NameOf))));
-            q.Text.Add(T("文件会移到备份文件夹，存档不受影响。"));
-            q.Text.AddRange(After(all));
+            var after = After(all).ToList();
+            q.Text.Add(T(after.Count > 0 ? "文件会移到备份文件夹。" : "文件会移到备份文件夹，存档不受影响。"));
+            q.Text.AddRange(after);
             if (facts.Runtime != RuntimeState.Missing) q.Ticks.Add(new Tick { Text = T("同时移除 UE4SS，让游戏回到没装模组的样子"), On = true });
             if (await Ask(q) != 0) return;
             var eng = engine;

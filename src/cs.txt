@@ -114,6 +114,213 @@ Náhled pro stélu záře
 催化石碑预测
 Předpověď pro stélu katalýzy
 
+饰品扩展运行时
+GemStudio Runtime
+
+饰品宝石原位替换
+Abyssal Gem Swap Native
+
+跳过所有客人
+Skip All Guests
+
+饰品展示助手
+GemStudio Showcase
+
+更好的缩放
+Better Zoom
+
+衣柜
+Wardrobe
+
+宝石天赋
+Gem Talents
+
+饰品根据收益自动装配
+Auto Adornment
+
+猫咪房间
+Cat Room
+
+更多仓储
+More Storage
+
+计时日志修复
+Timing Log Fix
+
+委托追踪
+Commission Tracker
+
+刻面无重量上限
+Facet Any Size
+
+每颗宝石都生效
+Every Gem Counts
+
+自动模组加载器
+Auto Mod Loader
+
+拍卖扩展
+Auction Expansion
+
+实时修改器
+Live Trainer
+
+矿石全出绝品
+Exquisite Gems from Ore
+
+破碎机不伤宝石
+Gem-Safe Grinder
+
+饰品上色
+Jewelry Colors
+
+私人金库
+Private Vault
+
+工作室菜单
+Studio Menu
+
+金属光泽
+Shiny Metals
+
+金属光泽：背包灯光
+Shiny Metals Inventory Lighting
+
+让独立饰品工坊做的作品在游戏里显示自己的材质和形状
+Ukáže návrhy z editoru GemStudio s jejich materiály
+
+在饰品制作台把镶好的宝石换成背包里同切法的，位置不变
+Vymění osazené kameny za vaše se stejným výbrusem
+
+睡觉窗口多一个“跳过所有客人”按钮，随时都能睡
+Přeskočí všechny hosty, spát můžete kdykoli
+
+在饰品制作台让镜头自动绕着作品转，适合录视频
+Kamera sama obletí šperk, hodí se na videa
+
+把刻面宝石排成一格格图片，按颜色、切法和大小挑
+Drahokamy jako obrázky: barva, výbrus, velikost
+
+看矿石、刻面和做饰品时，滚轮能放得更大，每一步都均匀
+Kolečko myši přiblíží víc a po stejných krocích
+
+捷克语翻译，占用游戏里俄语的位置
+Český překlad hry, nahrazuje ruštinu
+
+点床边的衣柜换衣服，一共十二套
+Klikněte na skříň u postele: 12 převleků
+
+天赋树多 25 个天赋，其中 7 个能放进切好的宝石
+25 nových talentů, do sedmi vložíte broušené kameny
+
+卖东西、交委托时自动换上加成高的饰品，做完再换回来
+Při prodeji a zakázkách nasadí nejlepší šperky
+
+楼上的储物间变成猫的房间，猫会到处走，还会叼来矿石
+Sklad se změní na pokoj kočky, která nosí rudu
+
+三个矿石仓库各能再扩建三次，最大 60×34 格
+Tři další rozšíření každého skladu, až 60 × 34
+
+不让游戏每晚往硬盘写 1 MB 的计时文件，旧的也删掉
+Hra už nebude každou noc zapisovat soubor 1 MB
+
+把选中的委托固定在屏幕上，显示要求和剩下的天数
+Připne zakázky na obrazovku, ukáže zbývající dny
+
+超过 300 克的宝石也能放上刻面台
+Brousit jdou i kameny nad 300 g
+
+戴着的饰品，每颗宝石的效果都算，不只是主石
+Ve šperku působí všechny kameny, nejen hlavní
+
+启动游戏时自动运行订阅的模组，用这个管理器就不需要它
+Spouští odebírané mody, se správcem není potřeba
+
+拍卖会能有更多对手和拍品，数量在 FacetStudio.exe 里调
+Větší aukce, počty nastavíte ve FacetStudio.exe
+
+在游戏里实时调整各种数值，用 FacetStudio.exe 来控制
+Mění hodnoty za běhu hry přes FacetStudio.exe
+
+新来的矿石，里面的宝石全是绝品
+V nové rudě jsou jen unikátní drahokamy
+
+破碎机普通粉碎不再弄伤宝石，“彻底粉碎”照旧
+Drtič šetří drahokamy, kromě rozdrcení na prach
+
+在饰品制作台用色盘给金属上色
+Barevné kolo pro kov u šperkařského stolu
+
+备用金柜子里多一个金库，能另外存很多钱
+Další trezor na mince ve skříni s rezervou
+
+在背包页里开关 FacetStudio 的几个功能
+Přepínače modů FacetStudio na stránce batohu
+
+上过色的金属也有抛光的光泽
+I barevný kov se leskne jako leštěný
+
+在背包里看饰品时，金属的高光更清楚
+Ostřejší odlesky na špercích v batohu
+
+打开自动换装的设置
+Nastavení Auto Adornment
+
+显示或隐藏固定的委托
+Zobrazit nebo skrýt zakázky
+
+在饰品制作台打开展示助手
+Otevřít předvádění u šperkařského stolu
+
+放大天赋树
+Přiblížit strom talentů
+
+缩小天赋树
+Oddálit strom talentů
+
+在饰品制作台替换宝石
+Výměna kamenů u šperkařského stolu
+
+换掉整件饰品的宝石
+Vyměnit všechny kameny ve šperku
+
+撤销上一次替换
+Vrátit poslední výměnu
+
+暂停或恢复实时修改器
+Pozastavit nebo obnovit trainer
+
+饰品展示助手只有在饰品制作台打开了它的窗口时才用这个键，平时不影响。
+GemStudio Showcase tuto klávesu používá, jen když je u šperkařského stolu otevřené jeho okno.
+
+饰品宝石原位替换只有在饰品制作台选好宝石以后才用这个键，平时不影响。
+Abyssal Gem Swap Native tuto klávesu používá, jen když máte u šperkařského stolu vybraný kámen.
+
+实时修改器平时用 Home 键，只有在 FacetStudio.exe 里换成了这个键才会撞上。
+Live Trainer běžně používá Home. Tuto klávesu používá, jen když jste si ji zvolili ve FacetStudio.exe.
+
+用着它的时候，新矿石里的宝石全是绝品。停用以后，这些矿石也不会变回去。
+Dokud je zapnutý, jsou všechny drahokamy v nové rudě unikátní. Tato ruda taková zůstane, i když mod vypnete.
+
+要在作者的程序 FacetStudio.exe 里打开它、调好数值，才会起作用。订阅了的话，程序在 Steam 的 steamapps\workshop\content\3797790\3865330936 文件夹里。有些改动会一直留在存档里。
+Funguje, až když ho zapnete a nastavíte hodnoty v autorově programu FacetStudio.exe. Pokud ho odebíráte, je program ve složce Steamu steamapps\workshop\content\3797790\3865330936. Některé změny zůstanou v uložené hře natrvalo.
+
+花在新天赋上的技能点不会自动退回来。放进插槽的宝石还在背包里，不会丢。
+Dovednostní body utracené za nové talenty se samy nevrátí. Kameny z patic máte pořád v batohu.
+
+先进游戏，把矿石从仓库外圈挪走，存好档再卸载。没有它，每个仓库又只有 44×25 格。
+Nejdřív ve hře přesuňte rudu z vnější části skladů a uložte hru. Bez tohoto modu má každý sklad zase 44 × 25 políček.
+
+先进游戏，离开出售、委托和制作的页面，等它换回原来的饰品，存好档再卸载。
+Nejdřív ve hře zavřete stránky prodeje, zakázek a výroby, aby vám vrátil vaše šperky, a uložte hru. Pak ho odinstalujte.
+
+先进游戏，把金库里的钱全部取出来，存好档再卸载。
+Nejdřív ve hře vyberte z trezoru všechny mince a uložte hru. Pak ho odinstalujte.
+
+用独立饰品工坊做的作品要靠它才能显示完整的样子。先备份作品和存档，再卸载。
+Kousky z editoru GemStudio se bez něj nezobrazí celé. Než ho odinstalujete, zálohujte tyto návrhy i uložené hry.
+
 # ---- the window ----
 
 地渊珠宝匠
@@ -1042,6 +1249,9 @@ Instalace…
 卸载{0}？
 Odinstalovat {0}?
 
+文件会移到备份文件夹。
+Soubory se přesunou do složky se zálohami.
+
 文件会移到备份文件夹，存档不受影响。
 Soubory se přesunou do složky se zálohami. Uložené hry zůstanou beze změny.
 
@@ -1386,13 +1596,13 @@ UE4SS 自带的 {0}
 Num {0}
 
 鼠标左键
-Levé tlačítko myši
+Levé tl. myši
 
 鼠标右键
-Pravé tlačítko myši
+Pravé tl. myši
 
 鼠标中键
-Prostřední tlačítko myši
+Prostřední tl. myši
 
 鼠标侧键 1
 Tlačítko myši 4

@@ -297,6 +297,13 @@ Stránka projektu: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. ZMĚNY
 
+v2.10.1  Zná dalších 18 modů z Workshopu, jejich názvy, popisy a klávesy.
+         Opraveno: některé položky Workshopu mají jen malý skript, který dá mod do hry, a dva různé mody se braly za
+         jeden. Pokud se vám to stalo, klikněte ve „Workshop“ na „Aktualizovat“ a pak u chybějícího modu na „Přidat“.
+         Opraveno: některé zavaděče vracely do hry mody, které jste ve správci vypnuli nebo odinstalovali.
+         Opraveno: u některých modů správce hlásil, že chybí jiný mod, který vůbec nepoužívají.
+         Dva mody, které používají stejnou klávesu na různých místech hry, už se nehlásí.
+         Když mod něco nechá v uložených hrách, dotaz před odinstalací už netvrdí, že se jich to netýká.
 v2.10.0  Z Workshopu se správce otevírá snáz: stiskněte Win+R a vložte jeden řádek, viz bod 3. Poprvé klikněte
          na „Přidat a hrát“ a hra se spustí s mody, které odebíráte.
          Linux a Steam Deck: správce otevřete jedním řádkem v terminálu. Načítání modů nastaví sám, možnosti spuštění

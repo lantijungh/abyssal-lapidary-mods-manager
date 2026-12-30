@@ -268,9 +268,15 @@ namespace AbyssalLauncher
                 if (loader != null && m.Has(Kind.Plugin)) m.Parts.Add("loader/" + loader);
                 var own = m.Parts.Where(p => KindOf(p) == Kind.Ue4ss || KindOf(p) == Kind.BaseMod).Select(p => PathOf(p) + "\\mod.json").FirstOrDefault(File.Exists);
                 m.Meta = new Meta(m.Note == null ? null : m.Note.Json).Or(new Meta(own == null ? null : File.ReadAllBytes(own)));
-                if (KindOf(m.Id) == Kind.Ue4ss && Has(ModsRel + m.Id + "/" + Meta.StudioFile)) m.Meta = m.Meta.Or(Meta.Studio(Bytes(Full(ModsRel + m.Id + "/" + Meta.StudioFile))));
+                if (KindOf(m.Id) == Kind.Ue4ss && Has(ModsRel + m.Id + "/" + Meta.StudioFile)) m.Meta = m.Meta.Or(Meta.Studio(Bytes(Full(ModsRel + m.Id + "/" + Meta.StudioFile)), n => Names(m.Id, n)));
             }
             return all.OrderBy(m => KindOf(m.Id) == Kind.Ue4ss ? seen.IndexOf(m.Id) : int.MaxValue).ThenBy(m => KindOf(m.Id)).ThenBy(m => m.Name, StringComparer.CurrentCulture).ToList();
+        }
+        // Does a script of a mod have this name in it?
+        bool Names(string id, string name)
+        {
+            var files = new DirectoryInfo(FolderOf(id)).GetFiles("*.lua", SearchOption.AllDirectories);
+            return Once("names " + name + "|" + id, files, () => files.Any(f => Contains(Bytes(f.FullName), name)));
         }
         public Mod Find(string id) { return Mods().FirstOrDefault(m => Same(m.Id, id)); }
 
@@ -462,13 +468,16 @@ namespace AbyssalLauncher
         // Is a part also needed by another mod? onlyOn: counts only mods that are on.
         bool Shared(string part, Mod than, List<Mod> all, bool onlyOn) { return all.Any(m => !Same(m.Id, than.Id) && m.Parts.Contains(part, StringComparer.OrdinalIgnoreCase) && (!onlyOn || IsOn(m))); }
 
+        // Does it stay in the game while its mod is off?
+        static bool Stays(string part) { return Known.Of("keep").Any(l => Known.Means(l[1], part)); }
+
         public void Switch(Mod m, bool on)
         {
             if (on && NeedsUe4ss(m)) Hook(true);
             var all = Mods();
             foreach (var part in m.Parts)
                 if (KindOf(part) == Kind.Files && part != m.Id) continue; // files beside a mod do nothing without it
-                else if (!on && part != m.Id && Known.Of("keep").Any(l => Known.Means(l[1], part))) continue;
+                else if (!on && part != m.Id && Stays(part)) continue;
                 else if (on || !Shared(part, m, all, true)) Switch(part, m.Note, on);
             if (on && m.Parts.Any(IsLogic)) LetPaksRun();
             Guard();
@@ -538,7 +547,7 @@ namespace AbyssalLauncher
             SaveList(list);
         }
 
-        const string Studio = "GCMCModSettings"; // it runs the scripts of subscribed items as well, except for those that have a folder or a line in mods.txt here
+        internal const string Studio = "GCMCModSettings"; // it runs the scripts of subscribed items as well, except for those that have a folder or a line in mods.txt here
 
         // The files go to the backup folder; nothing is deleted for good.
         public void Remove(Mod m)
@@ -551,6 +560,7 @@ namespace AbyssalLauncher
                 Remove(part, m.Note);
             }
             if (m.Note != null) m.Note.Delete();
+            TellAuto(m);
             if (RunsItems()) Bar(StartedByItems().Intersect(m.Parts.Concat(m.Note == null ? new List<string>() : m.Note.Started), StringComparer.OrdinalIgnoreCase));
             if (CanStart(Studio) && Enabled(Studio) && m.Note != null && m.Note.Item != "" && Workshop.Items(Root).Any(i => i.Id == m.Note.Item)) Bar(m.Parts.Where(p => KindOf(p) == Kind.Ue4ss));
             foreach (var l in Pointers(m.Id)) if (File.Exists(l.Key) && Payload.Equal(File.ReadAllBytes(l.Key), Encoding.Default.GetBytes(l.Value))) File.Delete(l.Key);
@@ -687,7 +697,7 @@ namespace AbyssalLauncher
             var all = Mods();
             var lacking = Missing(p, only);
             foreach (var m in p.Mods.Where(m => only == null || m == only))
-                lacking.AddRange(Check.Needs(m.Meta, KindOf(m.Id) == Kind.BaseMod).Where(n => !Same(n, "UE4SS") && !Same(n, Workshop.Loader) && !(n == "BaseMod" && (HasBaseMod() || BringsBaseMod(p)))
+                lacking.AddRange(Check.Needs(m.Meta, KindOf(m.Id) == Kind.BaseMod).Where(n => !Same(n, "UE4SS") && !RunsAll(n) && !(n == "BaseMod" && (HasBaseMod() || BringsBaseMod(p)))
                     && !all.Any(o => Check.Called(n, o.Meta, o.Parts)) && !p.Mods.Any(o => Check.Called(n, o.Meta, o.Parts.Select(x => x.Id)))));
             if (p.Mods.Any(m => (only == null || m == only) && m.Parts.Any(x => KindOf(x.Id) == Kind.Plugin)) && !HasPluginLoader() && !HasLoader(p)) lacking.Add(AsiLoader);
             // one of the mods takes the place of the loader, and that one works under no other name

@@ -9,13 +9,16 @@ using System.Text.RegularExpressions;
 
 namespace AbyssalLauncher
 {
+    // A script that does nothing but put the mods below it in place: its name and its folder in the package.
+    class Wrap { public string Name, At; }
+
     // A part of a mod in a package, with its files by their path in the place where they go. For the names of parts see Mods.cs.
     class Part
     {
         public string Id;
         public Dictionary<string, byte[]> Files;
         internal string At, From, Root; // where it lay; the folder it came from, without folders that only stand for a place in the game; its own folder
-        internal string Wrap; // the name of the script it was packed into, which does nothing but put it in place
+        internal Wrap Wrap; // what it was packed into
         internal int Rank { get { return Engine.Rank(Id, Files.ContainsKey("Scripts/main.lua")); } }
         internal bool HasCode { get { return Rank < 5 || Files.Keys.Any(Engine.IsLoaded); } }
     }
@@ -29,7 +32,7 @@ namespace AbyssalLauncher
         public string Why = ""; // it is offered although the player has not asked for it
         public string Title = "", Version = "", Source = ""; // from the name of the package, where the mod itself tells nothing
         public Item Item;                                      // the item of the Workshop it comes from
-        public string Wrapper = "";                            // see Part.Wrap
+        public string Wrapper = "";                            // the name of its Wrap
         public List<string> Started = new List<string>();      // the names under which WorkshopLoader would run it from its item
         public string Id { get { return Parts[0].Id; } }
         public string Name { get { return Engine.NameOf(Id, Meta, Title); } }
@@ -386,16 +389,18 @@ namespace AbyssalLauncher
                     if (!UsesBase(files, at, false)) IntoScripts(files, at);
                     roots.Add(at);
                 }
-            // a script that only puts the mods in its payload in place: these are taken out of it
-            var wraps = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            // a script that only puts what lies below it in place, most often a payload: the mods are taken out of it
+            var wraps = new List<Wrap>();
             foreach (var r in roots.ToList())
             {
-                var inner = roots.Where(o => o.StartsWith(r + "payload/", StringComparison.OrdinalIgnoreCase)).ToList();
-                if (inner.Count == 0 || !files.Any(f => f.Name.Equals(r + "Scripts/main.lua", StringComparison.OrdinalIgnoreCase) && Regex.IsMatch(Meta.Text(f.Data()), "payload") && Regex.IsMatch(Meta.Text(f.Data()), @"mods\.txt"))) continue;
+                var code = files.Where(f => f.Name.Equals(r + "Scripts/main.lua", StringComparison.OrdinalIgnoreCase)).Select(f => Meta.Text(f.Data())).FirstOrDefault() ?? "";
+                var inner = roots.Where(o => o.Length > r.Length && o.StartsWith(r, StringComparison.OrdinalIgnoreCase) && !Engine.IsBuiltIn(Last(o))).ToList();
+                if (OnlyStarts(code) ? inner.Count == 0 && !files.Any(f => In(f, r) && IsPak(f.Name)) : !inner.Any(o => o.StartsWith(r + "payload/", StringComparison.OrdinalIgnoreCase)) || !code.Contains("payload") || !code.Contains("mods.txt")) continue;
                 roots.Remove(r);
                 foreach (var f in files.Where(f => In(f, r) && !inner.Any(i => In(f, i)))) f.Used = true;
-                foreach (var i in inner) wraps[i] = r == "" ? Plain(ownName, true) : Last(r);
+                wraps.Add(new Wrap { Name = r == "" ? Plain(ownName, true) : Last(r), At = r });
             }
+            Func<string, Wrap> wrap = at => wraps.Where(w => at.StartsWith(w.At, StringComparison.OrdinalIgnoreCase)).OrderBy(w => w.At.Length).LastOrDefault();
             roots = roots.Where(r => starts.Any(s => App.Same(s.At, r)) || !roots.Any(o => o.Length < r.Length && r.StartsWith(o, StringComparison.OrdinalIgnoreCase))).ToList();
             foreach (var root in roots)
             {
@@ -411,9 +416,7 @@ namespace AbyssalLauncher
                 foreach (var f in within) f.Used = true;
                 if (!based && Engine.IsBuiltIn(name)) continue;
                 var ours = based ? null : Payload.Mods.FirstOrDefault(m => App.Same(m, name));
-                string wrap;
-                wraps.TryGetValue(root, out wrap);
-                parts.Add(new Part { Id = Safe((based ? "BaseMods/" : "") + (ours ?? name)), Files = Under(within.Where(f => !IsPak(f.Name) && !Regex.IsMatch(f.Name, root == "" && item != null ? @"\.(asi|exe|bat|cmd|ps1|zip|7z|rar)$|^(mods|enabled|paks)\.txt$|^preview\.\w+$" : @"\.asi$", I)), root), At = root, Root = root, From = Home(Above(root)), Wrap = wrap });
+                parts.Add(new Part { Id = Safe((based ? "BaseMods/" : "") + (ours ?? name)), Files = Under(within.Where(f => !IsPak(f.Name) && !Regex.IsMatch(f.Name, root == "" && item != null ? @"\.(asi|exe|bat|cmd|ps1|zip|7z|rar)$|^(mods|enabled|paks)\.txt$|^preview\.\w+$" : @"\.asi$", I)), root), At = root, Root = root, From = Home(Above(root)), Wrap = wrap(root) });
                 if (root == "" || based) continue;
                 if (bare) Beside(files, root, parts.Last());
                 var beside = Above(root) + "shared/";
@@ -432,7 +435,7 @@ namespace AbyssalLauncher
                 if (Engine.IsGamePak(sub + Last(stem))) continue;
                 var its = files.Where(f => IsPak(f.Name) && f.Name.StartsWith(stem + ".", StringComparison.OrdinalIgnoreCase) || sub.StartsWith("LogicMods/", StringComparison.OrdinalIgnoreCase) && f.Name.Equals(Above(stem) + "config.lua", StringComparison.OrdinalIgnoreCase)).ToList();
                 var mod = around(pak.Name);
-                parts.Add(new Part { Id = Safe("Paks/" + sub + Last(stem)), Files = Under(its, Above(stem)), At = pak.Name, From = mod != null ? mod.From : Home(m.Success ? m.Groups["pre"].Value : Above(stem)) });
+                parts.Add(new Part { Id = Safe("Paks/" + sub + Last(stem)), Files = Under(its, Above(stem)), At = pak.Name, From = mod != null ? mod.From : Home(m.Success ? m.Groups["pre"].Value : Above(stem)), Wrap = wrap(pak.Name) });
                 foreach (var f in its) f.Used = true;
             }
 
@@ -538,7 +541,7 @@ namespace AbyssalLauncher
                 m.Meta = m.Meta.Or(meta);
             }
             m.Parts[0].Files.TryGetValue(Meta.StudioFile, out own);
-            m.Meta = m.Meta.Or(Meta.Studio(own));
+            m.Meta = m.Meta.Or(Meta.Studio(own, n => m.Parts[0].Files.Any(f => f.Key.EndsWith(".lua", StringComparison.OrdinalIgnoreCase) && Engine.Contains(f.Value, n))));
             if (alone && m.Meta.Title == "") m.Title = Title(source);
             var form = Known.Of("form").FirstOrDefault(l => App.Same(l[1], m.Id) && App.Same(l[2], source));
             if (form != null) m.Title = L.T(form[3]);
@@ -546,9 +549,10 @@ namespace AbyssalLauncher
             if (alone && m.Meta.Version == "") m.Version = VersionIn(source);
             if (m.Version != "" && !Regex.IsMatch(source, "(?<![a-z0-9])v" + Regex.Escape(m.Version), I) && Engine.IsOlder(m.Given, m.Version)) m.Version = "";
             m.Item = item;
-            m.Wrapper = parts.Select(p => p.Wrap).FirstOrDefault(w => w != null) ?? "";
-            m.Started = starts.Where(s => App.Same(s.Name, m.Wrapper) || parts.Any(p => App.Same(p.Id, s.Name) || p.Root != null && App.Same(p.Root, s.At))).Select(s => s.Name).ToList();
-            if (m.Title == "" && m.Name == Engine.Bare(m.Id)) m.Title = m.Wrapper; // a name of its own is better than none
+            var wrap = parts.Select(p => p.Wrap).FirstOrDefault(w => w != null);
+            if (wrap != null) m.Wrapper = wrap.Name;
+            m.Started = starts.Where(s => wrap != null && App.Same(wrap.At, s.At) || parts.Any(p => App.Same(p.Id, s.Name) || p.Root != null && App.Same(p.Root, s.At))).Select(s => s.Name).ToList();
+            if (m.Title == "" && m.Name == Engine.Bare(m.Id) && !IsNumber(m.Wrapper)) m.Title = m.Wrapper; // a name of its own is better than none
             Add(m);
         }
 
@@ -620,6 +624,9 @@ namespace AbyssalLauncher
             }
             return null;
         }
+
+        // Does a script end at once when it does not lie in the folder of the Workshop? Then it is no mod itself, it only puts one into the game.
+        public static bool OnlyStarts(string code) { return Regex.IsMatch(code, @"^if\b[^\n]*\bworkshop[\\/]+content[\\/]+" + App.SteamAppId + @"[^\n]*\bthen\s+return\b", I | RegexOptions.Multiline); }
 
         // The folder under Mods where a script looks for its own files, when it names only one.
         static string OwnFolder(byte[] code)

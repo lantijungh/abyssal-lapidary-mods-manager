@@ -13,6 +13,7 @@
 #                               The script has the names of those that are there from the start, by language: zh = { <list> = { "...", "..." } }.
 #                               More lines, up to nine, count if they have a name
 # quiet <mod> <key> <why nobody notices when it shares this key with another mod>
+# at <mod> <place>       it only listens to its keys there. Mods with different places never hear a key at the same time, those with the same one always do
 # apart <mod> <mod>      not to be used together
 # ready <mod> - <text>   what it writes to UE4SS.log behind [<mod>] once it runs
 # warn <mod> - <text>    shown when the player imports it for the first time; the saves are then backed up unless the player says no
@@ -172,7 +173,30 @@ use files/AbyssalLatheMod F6 在刻面台打开 3D 车床
 key ToolGuard F8
 key ToolGuard F6
 quiet DailyAuction F7 综合模组在这个键上只往日志写几行诊断信息，不影响使用。
+quiet GemStudioShowcase F4 饰品展示助手只有在饰品制作台打开了它的窗口时才用这个键，平时不影响。
+quiet GemStudioShowcase F5 饰品展示助手只有在饰品制作台打开了它的窗口时才用这个键，平时不影响。
+quiet GemStudioShowcase F6 饰品展示助手只有在饰品制作台打开了它的窗口时才用这个键，平时不影响。
+quiet GemStudioShowcase F7 饰品展示助手只有在饰品制作台打开了它的窗口时才用这个键，平时不影响。
+quiet GemStudioShowcase F8 饰品展示助手只有在饰品制作台打开了它的窗口时才用这个键，平时不影响。
+quiet GemStudioShowcase F9 饰品展示助手只有在饰品制作台打开了它的窗口时才用这个键，平时不影响。
+quiet FacetStudio F4 实时修改器平时用 Home 键，只有在 FacetStudio.exe 里换成了这个键才会撞上。
+quiet FacetStudio F5 实时修改器平时用 Home 键，只有在 FacetStudio.exe 里换成了这个键才会撞上。
+quiet FacetStudio F6 实时修改器平时用 Home 键，只有在 FacetStudio.exe 里换成了这个键才会撞上。
+quiet FacetStudio F9 实时修改器平时用 Home 键，只有在 FacetStudio.exe 里换成了这个键才会撞上。
+quiet FacetStudio F10 实时修改器平时用 Home 键，只有在 FacetStudio.exe 里换成了这个键才会撞上。
+quiet AbyssalGemSwapNative F5 饰品宝石原位替换只有在饰品制作台选好宝石以后才用这个键，平时不影响。
+quiet AbyssalGemSwapNative F6 饰品宝石原位替换只有在饰品制作台选好宝石以后才用这个键，平时不影响。
+quiet AbyssalGemSwapNative F8 饰品宝石原位替换只有在饰品制作台选好宝石以后才用这个键，平时不影响。
+quiet AbyssalGemSwapNative F9 饰品宝石原位替换只有在饰品制作台选好宝石以后才用这个键，平时不影响。
+at StorageArranger ores
+at FacetPlanner ores
+at GemStudioShowcase bench
+at AbyssalGemSwapNative bench
 apart DailyAuction InoriModCollection
+apart AbyssalGemSwapNative AbyssalGemSwapAttributesOnly
+apart GemStudioRuntime GemStudioAnisotropy
+apart AutoModLoader WorkshopLoader
+apart AutoModLoader GCMCModSettings
 item 3860996286 StorageArranger 更好的整理
 item 3860996316 FacetPlanner 刻面估价
 item 3861979150 SortAnimation 整理动画
@@ -206,11 +230,56 @@ item 3864550058 OwnedCount 已拥有数量
 item 3864837474 NewCuts 新切法
 item 3864837711 MoreSettings 更多镶座
 item 3864845512 WorkshopDay 工坊日
+item 3863597824 GemStudioRuntime 饰品扩展运行时
+item 3863759924 AbyssalGemSwapNative 饰品宝石原位替换
+item 3864161214 SkipAllGuests 跳过所有客人
+item 3864213016 GemStudioShowcase 饰品展示助手
+item 3864389930 GemGrid GemGrid
+item 3864732485 BetterZoom 更好的缩放
+item 3865022364 - Čeština
+item 3865110475 Wardrobe 衣柜
+item 3865118039 GemTalents 宝石天赋
+item 3865147938 AutoAdornment 饰品根据收益自动装配
+item 3865158351 CatRoom 猫咪房间
+item 3865232148 - 更多仓储
+item 3865330936 - FacetStudio
+item 3865811037 TimingLogFix 计时日志修复
+item 3865852303 CommissionTracker 委托追踪
+item 3865926741 FacetAnySize 刻面无重量上限
+item 3865972624 EveryGemCounts 每颗宝石都生效
+item 3866026300 AutoModLoader 自动模组加载器
 name GemFX - 新宝石的外观
 name Voidhollow - 新宝石：Voidhollow
 name Paks/~mods/zzz_SoundHammer_P - 结节检测锤不磨损
+name Paks/CestinaAbyssalLapidary_P - Čeština
+name Paks/~mods/zzz_MoreStorage_P - 更多仓储
+name FacetAuction - 拍卖扩展
+name FacetStudio - 实时修改器
+name ExquisiteOre - 矿石全出绝品
+name GemSafeGrinder - 破碎机不伤宝石
+name FacetWheel - 饰品上色
+name FacetTreasury - 私人金库
+name FacetMenu - 工作室菜单
+name Paks/~mods/zzz_ShinyMetals_P - 金属光泽
+name ShinyMetalsPreview - 金属光泽：背包灯光
 with GemEffects Paks/~mods/zzz_MoreMinerals_P
-use TimeFreeze F8 开关时间冻结
+with GemStudioRuntime Paks/GemStudioJade-Windows
+use TimeFreeze Shift+F8 开关时间冻结
+use AutoAdornment F8 打开自动换装的设置
+use CommissionTracker F2 显示或隐藏固定的委托
+use GemStudioShowcase F3 在饰品制作台打开展示助手
+use GemTalents PageUp 放大天赋树
+use GemTalents PageDown 缩小天赋树
+use AbyssalGemSwapNative 鼠标右键 在饰品制作台替换宝石
+use AbyssalGemSwapNative F4 换掉整件饰品的宝石
+use AbyssalGemSwapNative F7 撤销上一次替换
+use FacetStudio Home 暂停或恢复实时修改器
+key AbyssalGemSwapNative F4
+key AbyssalGemSwapNative F5
+key AbyssalGemSwapNative F6
+key AbyssalGemSwapNative F7
+key AbyssalGemSwapNative F8
+key AbyssalGemSwapNative F9
 keep Paks/AbyssalTeaCollection_P
 keep Paks/BetterCrusher_P
 keep Paks/MineralHunterUpgrades_P
@@ -218,20 +287,32 @@ keep Paks/~mods/zzz_Museum_P
 keep Paks/~mods/zzz_MoreMinerals_P
 keep Paks/~mods/zzz_NewCuts_P
 keep Paks/~mods/zzz_MoreSettings_P
+keep Paks/~mods/zzz_GemTalents_P
 settings GCMCModSettings workshop.cfg
 settings GCMCModSettings studio-path.txt
 settings InventoryBonuses bonuses.local.ini
 settings WorkshopDay days.txt
 settings AbyssalTeaCollection tea.local.ini
 settings SteleInstant instant.ini
+settings Wardrobe outfits.txt
+settings GemTalents sockets.txt
+settings CatRoom cats.txt
+settings CommissionTracker pins.txt
+settings AutoAdornment Scripts/settings.ini
+settings FacetAuction auction.ini
+settings FacetStudio control.txt
+settings AutoModLoader my_mods.txt
 stale GcmcStorage 1.0.8 它还没有适配游戏 1.0.8：多出来的 3 页不会出现，要等作者更新。第 4 到 6 页里放过矿石的话，先备份存档。
 build GcmcStorage e70ba3bd86f7a872 dlls/main.dll
 hand OreXray - 只导入它的脚本看不到画面，要用它自带的安装程序来装
 warn StorageLab - 它把仓库扩到 6 页，存档也会变成 6 页的格式。以后想停用它，请先备份存档。
 warn AbyssalLapidaryInfinity - 它会把存档里已有的材料都补到 999,999,999，停用以后也不会变回来。想保留现在的进度，请先备份存档。
 warn ModSettingsPage - 作者注明这是半成品，请谨慎使用。
+warn ExquisiteOre - 用着它的时候，新矿石里的宝石全是绝品。停用以后，这些矿石也不会变回去。
+warn FacetStudio - 要在作者的程序 FacetStudio.exe 里打开它、调好数值，才会起作用。订阅了的话，程序在 Steam 的 steamapps\workshop\content\3797790\3865330936 文件夹里。有些改动会一直留在存档里。
 lasting StorageLab
 lasting AbyssalLapidaryInfinity
+lasting ExquisiteOre
 after Paks/~mods/LapidaryAssist/ - 合一石碑里还放着两块矿石，或者仪式正在进行的话，先取回矿石，或者等仪式完成、收好成品，存档以后再卸载。
 after CommissionRewardBoost - 已经加成过的委托，报酬不会变回去。之后新来的委托恢复正常。
 after AbyssalTeaCollection - 买过或者喝过它的茶，就先别卸载。先进游戏，在设置的“更多嗜好品·地渊茗百道”里点“卸载模组”，再读出每个存档，点“清理当前档”，存好以后再来卸载。
@@ -260,6 +341,32 @@ about OwnedCount - 制作和购买时显示已经有几个，做工具时还显�
 about NewCuts - 多 21 种切法，每种配三款镶座
 about MoreSettings - 多 41 款镶座，有几款还能再镶小宝石
 about WorkshopDay - 在日历上挑一天不接散客，当天干活只花一半时间
+about GemStudioRuntime - 让独立饰品工坊做的作品在游戏里显示自己的材质和形状
+about AbyssalGemSwapNative - 在饰品制作台把镶好的宝石换成背包里同切法的，位置不变
+about SkipAllGuests - 睡觉窗口多一个“跳过所有客人”按钮，随时都能睡
+about GemStudioShowcase - 在饰品制作台让镜头自动绕着作品转，适合录视频
+about GemGrid - 把刻面宝石排成一格格图片，按颜色、切法和大小挑
+about BetterZoom - 看矿石、刻面和做饰品时，滚轮能放得更大，每一步都均匀
+about Paks/CestinaAbyssalLapidary_P - 捷克语翻译，占用游戏里俄语的位置
+about Wardrobe - 点床边的衣柜换衣服，一共十二套
+about GemTalents - 天赋树多 25 个天赋，其中 7 个能放进切好的宝石
+about AutoAdornment - 卖东西、交委托时自动换上加成高的饰品，做完再换回来
+about CatRoom - 楼上的储物间变成猫的房间，猫会到处走，还会叼来矿石
+about Paks/~mods/zzz_MoreStorage_P - 三个矿石仓库各能再扩建三次，最大 60×34 格
+about TimingLogFix - 不让游戏每晚往硬盘写 1 MB 的计时文件，旧的也删掉
+about CommissionTracker - 把选中的委托固定在屏幕上，显示要求和剩下的天数
+about FacetAnySize - 超过 300 克的宝石也能放上刻面台
+about EveryGemCounts - 戴着的饰品，每颗宝石的效果都算，不只是主石
+about AutoModLoader - 启动游戏时自动运行订阅的模组，用这个管理器就不需要它
+about FacetAuction - 拍卖会能有更多对手和拍品，数量在 FacetStudio.exe 里调
+about FacetStudio - 在游戏里实时调整各种数值，用 FacetStudio.exe 来控制
+about ExquisiteOre - 新来的矿石，里面的宝石全是绝品
+about GemSafeGrinder - 破碎机普通粉碎不再弄伤宝石，“彻底粉碎”照旧
+about FacetWheel - 在饰品制作台用色盘给金属上色
+about FacetTreasury - 备用金柜子里多一个金库，能另外存很多钱
+about FacetMenu - 在背包页里开关 FacetStudio 的几个功能
+about Paks/~mods/zzz_ShinyMetals_P - 上过色的金属也有抛光的光泽
+about ShinyMetalsPreview - 在背包里看饰品时，金属的高光更清楚
 after GCMCModSettings - 创意工坊里由它运行的模组会跟着停用。那些模组卸载前要先收尾的话，先进游戏弄好、存档，再来卸载它。
 after InventoryBonuses - 先进游戏，在设置的“Mod设置 → 背包饰品加成”里关掉“自动加成”，存好档再卸载。
 after BetterCrusher - 先进游戏，把破碎机里的矿石和产物都取出来，在设置的“破碎机拓展升级”里点“回退当前存档”，再存档。每个存档都要做一遍，然后再来卸载。
@@ -268,6 +375,12 @@ after Museum - 先进游戏，把博物馆里的宝石和遗物都拿出来，�
 after GemEffects - 先进游戏，把新宝石都卖掉或用掉，里面有新宝石的矿石也要处理完，存好档再卸载。不然游戏找不到这些宝石，可能会闪退。
 after NewCuts - 新切法会从背包里消失。切好的宝石形状不变，但用新切法做的首饰会少掉宝石周围的金属。
 after MoreSettings - 用了这些镶座的首饰会变成游戏自带的第一款。这时候再存档，就变不回来了。
+after GemTalents - 花在新天赋上的技能点不会自动退回来。放进插槽的宝石还在背包里，不会丢。
+after Paks/~mods/zzz_MoreStorage_P - 先进游戏，把矿石从仓库外圈挪走，存好档再卸载。没有它，每个仓库又只有 44×25 格。
+after AutoAdornment - 先进游戏，离开出售、委托和制作的页面，等它换回原来的饰品，存好档再卸载。
+after FacetTreasury - 先进游戏，把金库里的钱全部取出来，存好档再卸载。
+after GemStudioRuntime - 用独立饰品工坊做的作品要靠它才能显示完整的样子。先备份作品和存档，再卸载。
+after AutoModLoader - 创意工坊里由它运行的模组会跟着停用。那些模组卸载前要先收尾的话，先进游戏弄好、存档，再来卸载它。
 vk 1 LEFT_MOUSE_BUTTON 鼠标左键
 vk 2 RIGHT_MOUSE_BUTTON 鼠标右键
 vk 4 MIDDLE_MOUSE_BUTTON 鼠标中键

@@ -137,8 +137,9 @@ namespace AbyssalLauncher
         }
 
         // The same from the file that mods for GCMCModSettings have beside their Scripts: lines name=value, such as requires=GCMCModSettings:2.1.8.
+        // uses: do the scripts have the name of that mod in them? Many only name it as what starts them from the Workshop, and run without it here.
         public const string StudioFile = "GemStudioWorkshop.txt";
-        public static Meta Studio(byte[] text)
+        public static Meta Studio(byte[] text, Func<string, bool> uses = null)
         {
             var m = new Meta();
             if (text == null) return m;
@@ -148,7 +149,7 @@ namespace AbyssalLauncher
             var name = Regex.Replace(One(all, 60, "title"), @"\s+v?\d+(\.\d+)+$", "", RegexOptions.IgnoreCase); // 背包饰品加成 InventoryBonuses v1.1.1
             m.title = new Words(new KeyValuePair<string, string>("", m.Id != "" && name.EndsWith(" " + m.Id, StringComparison.OrdinalIgnoreCase) ? name.Substring(0, name.Length - m.Id.Length).TrimEnd() : name));
             m.about = new Words(new[] { "zh", "en" }.Select(l => new KeyValuePair<string, string>(l, One(all, 1000, "intro_" + l))).ToArray());
-            m.Requires = One(all, 500, "requires").Split(',', ';').Select(r => r.Split(':')[0].Trim()).Where(r => r != "").ToList();
+            m.Requires = One(all, 500, "requires").Split(',', ';').Select(r => r.Split(':')[0].Trim()).Where(r => r != "" && (uses == null || !App.Same(r, Engine.Studio) || uses(r))).ToList();
             return m;
         }
 
@@ -224,13 +225,18 @@ namespace AbyssalLauncher
 
         static string Place(string id) { return Path.Combine(Folder, Regex.Replace(id, "[\\\\/:*?\"<>|]", "+")); }
 
+        static readonly object using_ = new object(); // the window looks at the mods while a job may be changing them
+
         public static List<Note> All()
         {
-            var all = new List<Note>();
-            if (!Directory.Exists(Folder)) return all;
-            foreach (var dir in Directory.GetDirectories(Folder).OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
+            if (!Directory.Exists(Folder)) return new List<Note>();
+            return Directory.GetDirectories(Folder).OrderBy(d => d, StringComparer.OrdinalIgnoreCase).Select(Of).Where(n => n != null).ToList();
+        }
+        static Note Of(string dir)
+        {
+            lock (using_)
             {
-                if (!File.Exists(dir + "\\note.txt")) continue;
+                if (!File.Exists(dir + "\\note.txt")) return null;
                 var n = new Note();
                 foreach (var line in File.ReadAllLines(dir + "\\note.txt", Encoding.UTF8))
                 {
@@ -241,13 +247,13 @@ namespace AbyssalLauncher
                         case "item": var its = value.Split('|'); n.Item = its[0]; if (its.Length > 1) long.TryParse(its[1], out n.ItemTime); if (its.Length > 2) n.Started.AddRange(its[2].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)); n.Stays = its.Length > 3; break; }
                 }
                 n.Json = Maybe(dir + "\\mod.json"); n.Icon = Maybe(dir + "\\icon.png");
-                if (n.Parts.Count > 0) all.Add(n);
+                return n.Parts.Count > 0 ? n : null;
             }
-            return all;
         }
         static byte[] Maybe(string file) { return File.Exists(file) ? File.ReadAllBytes(file) : null; }
 
-        public void Save()
+        public void Save() { lock (using_) Write(); }
+        void Write()
         {
             var dir = Place(Parts[0]);
             Directory.CreateDirectory(dir);
@@ -256,7 +262,19 @@ namespace AbyssalLauncher
             foreach (var f in new[] { new { Name = "\\mod.json", Data = Json }, new { Name = "\\icon.png", Data = Icon } })
                 if (f.Data != null) File.WriteAllBytes(dir + f.Name, f.Data); else File.Delete(dir + f.Name);
         }
-        public void Delete() { var dir = Place(Parts[0]); if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+        public void Delete() { var dir = Place(Parts[0]); lock (using_) if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+        // More names under which a loader would run it. Only they are added to what is written there now: a job may have changed or removed the note in the meantime.
+        public void Learn(List<string> names)
+        {
+            Started.AddRange(names);
+            lock (using_)
+            {
+                var now = Of(Place(Parts[0]));
+                if (now == null || now.Item != Item) return;
+                now.Started.AddRange(names.Except(now.Started, StringComparer.OrdinalIgnoreCase).ToList());
+                now.Write();
+            }
+        }
         // A part has got another name and another folder.
         public void Rename(string part, string to, string home, string toHome)
         {

@@ -144,7 +144,7 @@ namespace AbyssalLauncher
                 if (m.Has(Kind.Plugin) && !e.HasPluginLoader()) One(found, m, L.T("{0} 缺少前置：{1}", Name(m), Engine.AsiLoader), L.T("asi 插件要靠这个加载器才能运行。请从作者 ThirteenAG 的页面下载 Ultimate-ASI-Loader_x64.zip，不用解压，再点“帮我找”，或者拖进窗口。"), L.T("缺少前置 {0}", Engine.AsiLoader), "lacks " + Engine.AsiLoader, f => f.Lacking.Add(Engine.AsiLoader));
                 foreach (var need in Needs(m))
                 {
-                    if (need.Equals("UE4SS", StringComparison.OrdinalIgnoreCase) || need.Equals(Workshop.Loader, StringComparison.OrdinalIgnoreCase) || need == "BaseMod" && e.HasBaseMod()) continue;
+                    if (need.Equals("UE4SS", StringComparison.OrdinalIgnoreCase) || Engine.RunsAll(need) || need == "BaseMod" && e.HasBaseMod()) continue;
                     var other = every.FirstOrDefault(o => o.Id != m.Id && Called(need, o.Meta, o.Parts));
                     if (other != null && e.IsOn(other)) continue;
                     One(found, m, L.T(other == null ? "{0} 缺少前置：{1}" : "{0} 需要 {1}，它现在是停用的", Name(m), other == null ? need : Name(other)),
@@ -187,15 +187,15 @@ namespace AbyssalLauncher
 
             // the same key: grouped, so that two mods that share several keys give one finding
             var keys = all.ToDictionary(m => m.Id, m => KeysOf(e, m));
-            foreach (var g in keys.SelectMany(k => k.Value).Distinct().Select(k => new { Key = k, Users = all.Where(m => keys[m.Id].Contains(k)).ToList() })
-                .Where(k => k.Users.Count > 1).GroupBy(k => Key(k.Users) + (Quiet(k.Key, k.Users) == null ? "" : k.Key)))
+            foreach (var g in keys.SelectMany(k => k.Value).Distinct().SelectMany(k => Together(k, all.Where(m => keys[m.Id].Contains(k)).ToList()).Select(its => new { Key = k, Users = its }))
+                .GroupBy(k => Key(k.Users) + (Quiet(k.Key, k.Users) == null ? "" : k.Key)))
             {
                 var users = g.First().Users;
                 if (said.Contains(Key(users)) || users.All(m => Engine.IsBuiltIn(m.Id))) continue; // said already, or not ours to judge
                 var which = Shown(g.Select(k => k.Key));
                 var quiet = Quiet(g.First().Key, users);
                 var f = new Finding { What = "keys " + string.Join("|", Ordered(g.Select(k => k.Key))), Title = L.T("{0}：{1} 都在用", which, L.List(users.Select(Name))), Serious = quiet == null, Mods = users.Select(m => m.Id).ToList(),
-                    Text = L.T(quiet ?? "按下去，它们会同时有反应。可以停用其中一个；如果某个模组能换按键，换一个键也行。") };
+                    Text = quiet ?? L.T("按下去，它们会同时有反应。可以停用其中一个；如果某个模组能换按键，换一个键也行。") };
                 if (quiet == null) foreach (var m in users) f.Notes[m.Id] = L.T("和 {0} 都用 {1}", L.List(users.Where(u => u != m).Select(Name)), which);
                 if (quiet == null) f.Change.AddRange(users.Select(m => e.ChoicesOf(m).FirstOrDefault(c => g.Any(k => k.Key == c.Now))).Where(c => c != null));
                 foreach (var c in f.Change) { var free = Free(e, every.Union(all), c).FirstOrDefault(); if (free != null) f.To[c.Mod] = free; }
@@ -260,6 +260,27 @@ namespace AbyssalLauncher
             var now = Changed(e, m);
             return new HashSet<string>(Lua(m).SelectMany(p => e.ScriptOf(p).Keys).Concat(Known.Of("key", m).Select(l => l[2])).Concat(m.Meta.Keys.Select(Known.Written)).Select(k => Now(k, now)).Concat(now.Values));
         }
+        // Where in the game a mod listens to its keys, as known.txt tells; "" is everywhere.
+        static string PlaceOf(Mod m) { return Known.Of("at", m).Select(l => l[2]).FirstOrDefault() ?? ""; }
+        // How much it matters that two mods share a key: 2 both react, 1 only when what known.txt says of a quiet one is not so, 0 nobody ever notices.
+        // Mods that listen at the same place always clash there, also a quiet one.
+        static int Matters(string key, Mod a, Mod b)
+        {
+            var there = PlaceOf(a) != "" && PlaceOf(b) != "";
+            return a == b || there && PlaceOf(a) != PlaceOf(b) ? 0 : there ? 2 : 2 - new[] { a, b }.Count(m => QuietOf(key, m).Any());
+        }
+        // Those of them for which it matters most: groups of mods that react together. None when it does not matter at all.
+        static IEnumerable<List<Mod>> Together(string key, List<Mod> users)
+        {
+            var most = users.SelectMany(a => users.Select(b => Matters(key, a, b))).DefaultIfEmpty().Max();
+            var groups = new List<List<Mod>>();
+            foreach (var m in most == 0 ? new List<Mod>() : users)
+            {
+                var its = groups.Where(g => g.Any(o => Matters(key, m, o) == most)).ToList();
+                groups = groups.Except(its).Concat(new[] { its.SelectMany(g => g).Concat(new[] { m }).ToList() }).ToList();
+            }
+            return groups.Where(g => g.Count > 1).Select(g => users.Where(g.Contains).ToList());
+        }
         // The keys that are worth showing, with what they do.
         public static List<KeyValuePair<string, string>> Uses(Engine e, Mod m)
         {
@@ -312,8 +333,8 @@ namespace AbyssalLauncher
         // ---- helpers ----
 
         static string Key(IEnumerable<Mod> mods) { return string.Join("|", mods.Select(m => m.Id)); }
-        // Functions that many mods hook without harm: those of the engine, the clock tick, and the click on any button.
-        static readonly Regex Everyday = new Regex("^/Script/(Engine|UMG|CoreUObject|SlateCore)[.]|:(Receive)?Tick$|/WBP_GCMCButton[.]", RegexOptions.Compiled);
+        // Functions that many mods hook without harm: those of the engine, the clock tick, the click on any button, and the click on things in the house.
+        static readonly Regex Everyday = new Regex("^/Script/(Engine|UMG|CoreUObject|SlateCore)[.]|:(Receive)?Tick$|/(WBP_GCMCButton|BP_Button_InputInteract_Master)[.]", RegexOptions.Compiled);
         // The file in a pak that has a function of the game in it: /Game/A/BP_X.BP_X_C:F lies in GCMC/Content/A/BP_X.uasset.
         static string AssetOf(string function) { var m = Regex.Match(function, "^/Game/([^.:]+)[.]"); return m.Success ? "gcmc/content/" + m.Groups[1].Value.ToLowerInvariant() + ".uasset" : ""; }
         // The name of a function or file without its path. The events of buttons have long names of their own, and some names say nothing without the window.
@@ -326,11 +347,9 @@ namespace AbyssalLauncher
         }
         static string Some(List<string> names) { var which = L.List(names.Take(3)); return names.Count > 3 ? L.T("{0} 等 {1} 处", which, names.Count) : which; }
 
-        static string Quiet(string key, List<Mod> users)
-        {
-            var l = users.Count != 2 ? null : Known.Of("quiet").FirstOrDefault(q => q[2] == key && users.Any(u => Known.Means(q[1], u.Id)));
-            return l == null ? null : l[3];
-        }
+        // Why it is no problem that these mods share a key, null when it is one.
+        static string Quiet(string key, List<Mod> users) { return users.Any(a => users.Any(b => Matters(key, a, b) == 2)) ? null : string.Join("\n", users.SelectMany(m => QuietOf(key, m)).Distinct().Select(q => L.T(q))); }
+        static IEnumerable<string> QuietOf(string key, Mod m) { return Known.Of("quiet", m).Where(l => l[2] == key).Select(l => l[3]); }
 
         static IEnumerable<Mod[]> Pairs(List<Mod> mods) { return mods.SelectMany((a, i) => mods.Skip(i + 1).Select(b => new[] { a, b })); }
 

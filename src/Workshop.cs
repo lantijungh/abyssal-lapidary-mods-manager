@@ -201,6 +201,8 @@ namespace AbyssalLauncher
                     var m = look.Mods[i];
                     m.Item = item;
                     var old = Replaces(m, all);
+                    var more = old == null || old.Note == null || old.Note.Item != item.Id ? new List<string>() : m.Started.Except(old.Note.Started, StringComparer.OrdinalIgnoreCase).ToList();
+                    if (more.Count > 0) old.Note.Learn(more); // versions of the manager before this one did not know all of them
                     var why = Needless(m, old);
                     held.Add(why != null ? look.Programs.Count > 0 && ByHand(m.Id) != null ? Told(item, look.Programs, old) : new Held { Item = item, Why = why } : new Held { Item = item, Mod = m, Old = old, State = StateOf(m, look.Hashes[i], old, items) });
                 }
@@ -256,6 +258,7 @@ namespace AbyssalLauncher
             string brings = m.Given, have = old == null ? "" : VersionOf(old), from = old == null || old.Note == null ? "" : old.Note.Item;
             if (Payload.Has(m.Id) && !IsOlder(BundledVersion(m.Id), brings)) return Fresh.Current; // this copy of the manager installs its own
             if (old == null) return Fresh.New;
+            if (from == m.Item.Id && old.Parts.Any(p => !m.Parts.Any(x => Same(x.Id, p)) && OnlyStarts(p))) return Fresh.Update; // imported when the manager still took its starter for the mod
             if (hashes.All(h => IsHere(h.Key, h.Value))) return Fresh.Current;
             if (from == m.Item.Id) return m.Item.Time > old.Note.ItemTime ? Fresh.Update : Fresh.Current;
             if (from != "" && items.Any(i => i.Id == from)) return Fresh.Other; // two items with the same mod: the player has chosen one of them
@@ -282,10 +285,15 @@ namespace AbyssalLauncher
             return Same(file, "enabled.txt") || Same(file, Bare(part) + ".ini") || UsualSettings.Any(f => !f.EndsWith(".lua") && Same(f, file)) || meta.Settings.Any(f => Same(f.Replace('\\', '/'), file)) || OwnFiles(part).Any(f => Same(f, ModsRel + part + "/" + file));
         }
 
+        // These run what the player has subscribed to by themselves.
+        public static bool RunsAll(string id) { return Same(id, Workshop.Loader) || Same(id, Auto); }
+        // Is it a script that only puts a mod in place, and that does nothing here?
+        bool OnlyStarts(string part) { var f = ModsRel + part + "/Scripts/main.lua"; return KindOf(part) == Kind.Ue4ss && Has(f) && Once("starts", f, b => Package.OnlyStarts(Meta.Text(b))); }
+
         // Why the player does not need this mod, or has to install it in another way; null for all others.
         static string Needless(NewMod m, Mod old)
         {
-            if (old == null && Same(m.Id, Workshop.Loader)) return L.T("不用装它，管理器自己就能导入你订阅的模组");
+            if (old == null && RunsAll(m.Id)) return L.T("不用装它，管理器自己就能导入你订阅的模组");
             var hand = ByHand(m.Id);
             return hand == null ? null : L.T(hand);
         }
@@ -345,7 +353,8 @@ namespace AbyssalLauncher
         public void Guard()
         {
             DropLinks();
-            if (!RunsItems()) return;
+            TellAuto();
+            if (!RunsItems() && !RunsAuto()) return;
             var list = ReadList();
             foreach (var id in InOrder().Where(id => FitsList(id) && list.At(Stem(id)) < 0).ToList()) list.Set(Stem(id), Enabled(id), true);
             foreach (var name in Note.All().SelectMany(n => n.Started).Where(n => !list.Names.Contains(n, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToList()) list.Set(name, false, true);

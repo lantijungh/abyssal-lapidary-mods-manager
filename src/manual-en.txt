@@ -324,6 +324,13 @@ Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. CHANGES
 
+v2.10.1  Knows 18 more mods from the Workshop, with their names, descriptions and keys.
+         Fixed: some Workshop items only carry a small script that puts a mod into the game, and two different mods were
+         taken for the same one. If you had these, click "Update" under "Workshop", then "Import" for the missing one.
+         Fixed: some loaders put mods back into the game that you had switched off or uninstalled in the manager.
+         Fixed: some mods were said to need another mod that they do not use.
+         Two mods that use the same key in different places are no longer reported.
+         When a mod leaves something in your saves, uninstalling it no longer says that they are not touched.
 v2.10.0  Easier to open from the Workshop: press Win+R and paste one line, see 3. The first time, click "Import and play",
          and the game starts with the mods you have subscribed to.
          Linux and Steam Deck: paste one line in a terminal to open the manager. It sets up the loading of mods, so you

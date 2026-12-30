@@ -114,6 +114,213 @@ Preview for the Radiance Stele
 催化石碑预测
 Forecast for the Catalysis Stele
 
+饰品扩展运行时
+GemStudio Runtime
+
+饰品宝石原位替换
+Abyssal Gem Swap Native
+
+跳过所有客人
+Skip All Guests
+
+饰品展示助手
+GemStudio Showcase
+
+更好的缩放
+Better Zoom
+
+衣柜
+Wardrobe
+
+宝石天赋
+Gem Talents
+
+饰品根据收益自动装配
+Auto Adornment
+
+猫咪房间
+Cat Room
+
+更多仓储
+More Storage
+
+计时日志修复
+Timing Log Fix
+
+委托追踪
+Commission Tracker
+
+刻面无重量上限
+Facet Any Size
+
+每颗宝石都生效
+Every Gem Counts
+
+自动模组加载器
+Auto Mod Loader
+
+拍卖扩展
+Auction Expansion
+
+实时修改器
+Live Trainer
+
+矿石全出绝品
+Exquisite Gems from Ore
+
+破碎机不伤宝石
+Gem-Safe Grinder
+
+饰品上色
+Jewelry Colors
+
+私人金库
+Private Vault
+
+工作室菜单
+Studio Menu
+
+金属光泽
+Shiny Metals
+
+金属光泽：背包灯光
+Shiny Metals Inventory Lighting
+
+让独立饰品工坊做的作品在游戏里显示自己的材质和形状
+Shows GemStudio designs with their own materials
+
+在饰品制作台把镶好的宝石换成背包里同切法的，位置不变
+Swaps set gems for ones from your bag, same cut
+
+睡觉窗口多一个“跳过所有客人”按钮，随时都能睡
+Skip all guests when you sleep, at any time of day
+
+在饰品制作台让镜头自动绕着作品转，适合录视频
+Moves the camera around your piece, good for videos
+
+把刻面宝石排成一格格图片，按颜色、切法和大小挑
+Faceted gems as pictures, by colour, cut and size
+
+看矿石、刻面和做饰品时，滚轮能放得更大，每一步都均匀
+The mouse wheel zooms closer and in even steps
+
+捷克语翻译，占用游戏里俄语的位置
+Czech translation, takes the place of Russian
+
+点床边的衣柜换衣服，一共十二套
+Click the wardrobe by your bed: twelve outfits
+
+天赋树多 25 个天赋，其中 7 个能放进切好的宝石
+25 new talents, seven are sockets for your cut gems
+
+卖东西、交委托时自动换上加成高的饰品，做完再换回来
+Wears your best jewellery when you sell or deliver
+
+楼上的储物间变成猫的房间，猫会到处走，还会叼来矿石
+A room for the cat, which also brings you ore
+
+三个矿石仓库各能再扩建三次，最大 60×34 格
+Three more expansions per storage, up to 60 × 34
+
+不让游戏每晚往硬盘写 1 MB 的计时文件，旧的也删掉
+Stops the 1 MB file the game writes every night
+
+把选中的委托固定在屏幕上，显示要求和剩下的天数
+Pins commissions to the screen with the days left
+
+超过 300 克的宝石也能放上刻面台
+Gems over 300 g can be faceted, too
+
+戴着的饰品，每颗宝石的效果都算，不只是主石
+Every gem you wear counts, not only the main stone
+
+启动游戏时自动运行订阅的模组，用这个管理器就不需要它
+Runs subscribed mods, not needed with this manager
+
+拍卖会能有更多对手和拍品，数量在 FacetStudio.exe 里调
+More auction rivals and lots, set in FacetStudio.exe
+
+在游戏里实时调整各种数值，用 FacetStudio.exe 来控制
+Changes game values live, through FacetStudio.exe
+
+新来的矿石，里面的宝石全是绝品
+Every gem in new ore is Exquisite
+
+破碎机普通粉碎不再弄伤宝石，“彻底粉碎”照旧
+The crusher spares gems, except with Pulverise
+
+在饰品制作台用色盘给金属上色
+A colour wheel for the metal at the Jewellery Bench
+
+备用金柜子里多一个金库，能另外存很多钱
+A vault for coins in the Reserve Fund cabinet
+
+在背包页里开关 FacetStudio 的几个功能
+Switches for some FacetStudio mods on the bag page
+
+上过色的金属也有抛光的光泽
+A polished shine for coloured metal, too
+
+在背包里看饰品时，金属的高光更清楚
+Sharper highlights on the jewellery in your bag
+
+打开自动换装的设置
+Settings of Auto Adornment
+
+显示或隐藏固定的委托
+Show or hide the commissions
+
+在饰品制作台打开展示助手
+Open the showcase at the Jewellery Bench
+
+放大天赋树
+Zoom in on the talent tree
+
+缩小天赋树
+Zoom out of the talent tree
+
+在饰品制作台替换宝石
+Swap gems at the Jewellery Bench
+
+换掉整件饰品的宝石
+Swap all gems of the piece
+
+撤销上一次替换
+Undo the last swap
+
+暂停或恢复实时修改器
+Pause or resume the trainer
+
+饰品展示助手只有在饰品制作台打开了它的窗口时才用这个键，平时不影响。
+GemStudio Showcase only uses this key while its window is open at the Jewellery Bench.
+
+饰品宝石原位替换只有在饰品制作台选好宝石以后才用这个键，平时不影响。
+Abyssal Gem Swap Native only uses this key once you have picked a gem at the Jewellery Bench.
+
+实时修改器平时用 Home 键，只有在 FacetStudio.exe 里换成了这个键才会撞上。
+The Live Trainer normally uses Home. It only uses this key if you chose it in FacetStudio.exe.
+
+用着它的时候，新矿石里的宝石全是绝品。停用以后，这些矿石也不会变回去。
+While it is on, every gem in new ore is Exquisite. That ore stays so after you switch the mod off.
+
+要在作者的程序 FacetStudio.exe 里打开它、调好数值，才会起作用。订阅了的话，程序在 Steam 的 steamapps\workshop\content\3797790\3865330936 文件夹里。有些改动会一直留在存档里。
+It does nothing until you switch it on and set the values in its author’s program FacetStudio.exe. If you have subscribed to it, the program is in Steam’s folder steamapps\workshop\content\3797790\3865330936. Some of the changes stay in your save for good.
+
+花在新天赋上的技能点不会自动退回来。放进插槽的宝石还在背包里，不会丢。
+Skill points spent on the new talents do not come back by themselves. The gems in the sockets are still in your bag.
+
+先进游戏，把矿石从仓库外圈挪走，存好档再卸载。没有它，每个仓库又只有 44×25 格。
+First move your ore out of the outer part of the storage rooms in the game and save. Without this mod each room has 44 × 25 cells again.
+
+先进游戏，离开出售、委托和制作的页面，等它换回原来的饰品，存好档再卸载。
+First leave the pages for selling, commissions and crafting in the game, so that it puts your own jewellery back on, and save. Then uninstall it.
+
+先进游戏，把金库里的钱全部取出来，存好档再卸载。
+First take all coins out of the vault in the game and save. Then uninstall it.
+
+用独立饰品工坊做的作品要靠它才能显示完整的样子。先备份作品和存档，再卸载。
+Pieces made with the GemStudio editor need it to look complete. Back up those designs and your saves before you uninstall it.
+
 # ---- the window ----
 
 地渊珠宝匠
@@ -1042,6 +1249,9 @@ Installing…
 卸载{0}？
 Uninstall {0}?
 
+文件会移到备份文件夹。
+The files are moved to the backup folder.
+
 文件会移到备份文件夹，存档不受影响。
 The files are moved to the backup folder. Your saves are not touched.
 
@@ -1386,13 +1596,13 @@ UE4SS's own {0}
 Num {0}
 
 鼠标左键
-Left mouse button
+Left click
 
 鼠标右键
-Right mouse button
+Right click
 
 鼠标中键
-Middle mouse button
+Middle click
 
 鼠标侧键 1
 Mouse button 4
