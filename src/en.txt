@@ -1773,6 +1773,15 @@ Update {0} mods?
 先不导入
 Not now
 
+导入并启动游戏
+Import and play
+
+只导入
+Only import
+
+先没有启动游戏。不要紧的话，点“一键启动”。
+The game was not started. If this does not matter, click “Play”.
+
 想导入的时候，点“工坊订阅”。
 To import them later, click “Workshop”.
 
@@ -2069,7 +2078,7 @@ Copied
 Copy for the author
 
 检查了 {0} 个启用的模组：按键、改动的游戏功能和文件、重复安装、缺少的前置、和 UE4SS 是否匹配，还有上次运行的日志和闪退记录。
-Checked {0} active mods: keys, changed game functions and files, duplicates, missing requirements, whether they match UE4SS, and the log and crash records of the last run.
+Active mods checked: {0}. Looked at keys, changed game functions and files, duplicates, missing requirements, whether they match UE4SS, and the log and crash records of the last run.
 
 游戏刚才闪退了。点“检查”看看可能的原因。
 The game has just crashed. Click the check for possible reasons.
@@ -2423,3 +2432,41 @@ The new cuts disappear from your bag. Finished gems keep their shape, but jewell
 
 用了这些镶座的首饰会变成游戏自带的第一款。这时候再存档，就变不回来了。
 Jewellery with these settings shows the first one of the game instead. If you save then, it stays that way.
+
+# ---- Linux ----
+
+Linux 上还差一步，模组才会加载
+One more step before mods load on Linux
+
+Linux 上的 Proton 默认不用游戏文件夹里的 {0}，模组却要靠它加载。点“设好”就行，从管理器启动游戏时也会自动设好。
+Mods are loaded by {0} in the game folder, but Proton on Linux does not use that file unless it is told to. Click “Set it up”. It is also done when you start the game from the manager.
+
+要等游戏在这里启动过一次才能设好。从管理器启动一次游戏，退出以后会自动设好，再启动时模组就会加载。
+This can only be set up after the game has run here once. Start the game from the manager and quit it again. The rest is done for you, and mods load from the next start on.
+
+设好
+Set it up
+
+复制启动选项
+Copy launch options
+
+已复制。在 Steam 里右键点游戏，打开“属性”，贴到“启动选项”里。
+Copied. In Steam, right-click the game, open Properties and paste it into Launch Options.
+
+已设好 Linux 上的加载方式，不用再加启动选项
+Linux is set up to load mods, no launch options needed
+
+已设好 Linux 上的加载方式。再启动一次游戏，模组就会加载。
+Linux is set up to load mods. Start the game once more, and they will load.
+
+已设好 Linux 上的加载方式：{0}
+Set up for Linux: {0}
+
+游戏还没有在这里启动过。先启动一次，退出以后再点“设好”。
+The game has not run here yet. Start it once, quit, then click “Set it up”.
+
+游戏的后台程序还没有退出，等几秒再点一次。
+The game is still closing in the background. Wait a few seconds and click again.
+
+没有设好。点“复制启动选项”，贴到 Steam 里也行。
+That did not work. “Copy launch options” and pasting them in Steam does the same.

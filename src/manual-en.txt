@@ -27,6 +27,19 @@ closes itself once the mods have loaded. Create the shortcut again if you move o
 The window uses the language of the game. The button at the top right lets you choose another one:
 简体中文, 繁體中文, English, Русский, 한국어, Čeština.
 
+Linux and Steam Deck: start the game in Steam once and quit it. Then open a terminal (on a Steam Deck in desktop mode),
+paste this line and press Enter:
+  bash ~/.steam/steam/steamapps/workshop/content/3797790/3860996238/linux.sh
+The manager opens, and from then on it is in your application menu, too. If the game is on another drive or an SD card,
+or if you have the manager from GitHub, type bash and a space, drag linux.sh from the folder of the manager into the
+terminal and press Enter.
+Proton does not use the dwmapi.dll in the game folder unless it is told to, and then no mods load. The manager sets this
+up for you, so you need no launch options. If it could not be set up, the check says so: click "Copy launch options" and
+paste them in Steam, which does the same. If you cannot drop files on the window, click "Import mods…".
+With Steam from Flatpak or Snap, linux.sh does not work. Add the exe of the manager to Steam as a non-Steam game, open its
+properties, force the use of a Proton version under "Compatibility", and start it from Steam.
+This was tried with Proton, but not yet in the real game. If something goes wrong, please tell us through "Feedback".
+
 
 2. ADDING MODS
 
@@ -108,10 +121,14 @@ the rest:
   you have disabled them, and the manager tells you so. Mods that you have imported are loaded by UE4SS itself, so you
   normally do not need WorkshopLoader any more.
 
-You can subscribe to the manager on the Workshop, too. To open it, right-click the game in your Steam library, choose
-"Manage" and "Browse local files", go up two folders to "steamapps" and open AbyssalLapidaryModsManager.exe in
-workshop\content\3797790\3860996238. The first time it asks whether to put a shortcut on your desktop. From then on
-you can open it there.
+You can subscribe to the manager on the Workshop, too. To open it, quit the game, press Win+R, paste this line and press
+Enter:
+  C:\Program Files (x86)\Steam\steamapps\workshop\content\3797790\3860996238\AbyssalLapidaryModsManager.exe
+If the game is on another drive, put your Steam library in front of \steamapps, for example D:\SteamLibrary. If you do not
+know where that is, right-click the game in Steam, choose "Manage" and "Browse local files", go up two folders to
+"steamapps", open workshop\content\3797790\3860996238 and double-click AbyssalLapidaryModsManager.exe.
+The first time, it lists the mods you have subscribed to: click "Import and play". It can also put a shortcut on your
+desktop, to open it from there the next time.
 
 - Steam cannot replace the files of the manager while it is open. Close it when you are done, so that updates get through.
 - When you unsubscribe, the manager goes away and the mods stay in the game. To remove them too, click "Uninstall all…"
@@ -307,6 +324,16 @@ Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. CHANGES
 
+v2.10.0  Easier to open from the Workshop: press Win+R and paste one line, see 3. The first time, click "Import and play",
+         and the game starts with the mods you have subscribed to.
+         Linux and Steam Deck: paste one line in a terminal to open the manager. It sets up the loading of mods, so you
+         no longer need launch options.
+         Fixed: with a Steam library in the root of a drive, the manager from the Workshop started the game without Steam.
+         Fixed: mods zipped on Linux or a Mac got garbled names if these were not in English, or could not be imported.
+         Fixed: some loaders link files of the Workshop into the game folder. The manager now knows these links and
+         leaves the files of the Workshop alone.
+         Fixed: a few mods lost their scripts during the import and did nothing in the game. If you had one,
+         import it again.
 v2.9.0   In the check you can ignore problems that you know about, and get them back at any time.
          The manager now also speaks Czech.
 v2.8.2   Some mods come only with an installer. Now you can run it from the manager with one click, and switch and

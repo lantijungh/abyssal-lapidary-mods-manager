@@ -31,8 +31,8 @@ namespace AbyssalLauncher
         {
             var beside = from.Select(p => Path.GetDirectoryName(Path.GetFullPath(p).TrimEnd('\\')));
             var given = Environment.GetEnvironmentVariable("ABYSSAL_LAUNCHER_PLACES");
-            var usual = !string.IsNullOrEmpty(given) ? given.Split(';') : !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ABYSSAL_LAUNCHER_DATA")) ? new string[0]
-                : new[] { Downloads(), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) };
+            IEnumerable<string> usual = !string.IsNullOrEmpty(given) ? given.Split(';') : !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ABYSSAL_LAUNCHER_DATA")) ? new string[0]
+                : new[] { Downloads(), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) }.Concat(new[] { Wine.Own("DOWNLOAD", "Downloads"), Wine.Own("DESKTOP", "Desktop") });
             return beside.Concat(usual).Concat(new[] { Workshop.Folder(e.Root) }).Where(d => !string.IsNullOrEmpty(d) && Directory.Exists(d)).Select(d => Path.GetFullPath(d).TrimEnd('\\')).Distinct(StringComparer.OrdinalIgnoreCase);
         }
 
@@ -87,7 +87,7 @@ namespace AbyssalLauncher
             var kind = f.Extension.ToLowerInvariant();
             if (kind != ".zip") return named && new[] { ".7z", ".rar" }.Contains(kind);
             using (var s = new FileStream(f.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-            using (var zip = new ZipArchive(s, ZipArchiveMode.Read, false, Encoding.GetEncoding("GB18030")))
+            using (var zip = Package.OpenZip(s))
                 return named || zip.Entries.Any(x => inside.IsMatch(x.FullName.Replace('\\', '/')));
         }
 

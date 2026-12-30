@@ -176,8 +176,8 @@ namespace AbyssalLauncher
 
         // ---- a manager that lies among the items of the Workshop itself ----
 
-        // It is many folders deep there, so a shortcut is offered once.
-        static bool OffersShortcut { get { return App.InWorkshop && App.Chosen("ShopShortcut") == null; } }
+        // It is many folders deep there, so a shortcut is offered once. Not on Linux, where the desktop of the prefix is not the one that the player sees.
+        static bool OffersShortcut { get { return App.InWorkshop && !Wine.Here && App.Chosen("ShopShortcut") == null; } }
         async Task OfferShortcut()
         {
             var a = await Ask(T("在桌面放一个快捷方式？"), T("管理器在创意工坊的文件夹里，要翻很多层才能找到。放一个快捷方式，以后双击它就能打开。"), "放一个", "不用");

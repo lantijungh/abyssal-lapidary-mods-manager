@@ -344,6 +344,7 @@ namespace AbyssalLauncher
         // So every name gets a line in mods.txt: 1 or 0 for the installed mods, 0 for the other names that their items have for them.
         public void Guard()
         {
+            DropLinks();
             if (!RunsItems()) return;
             var list = ReadList();
             foreach (var id in InOrder().Where(id => FitsList(id) && list.At(Stem(id)) < 0).ToList()) list.Set(Stem(id), Enabled(id), true);

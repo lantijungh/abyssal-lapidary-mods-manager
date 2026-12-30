@@ -1773,6 +1773,15 @@ Aktualizovat mody ({0})?
 先不导入
 Teď ne
 
+导入并启动游戏
+Přidat a hrát
+
+只导入
+Jen přidat
+
+先没有启动游戏。不要紧的话，点“一键启动”。
+Hra se zatím nespustila. Pokud to nevadí, klikněte na „Hrát“.
+
 想导入的时候，点“工坊订阅”。
 Přidat je můžete i později, klikněte na „Workshop“.
 
@@ -2423,3 +2432,41 @@ Nové výbrusy zmizí z batohu. Hotové drahokamy si tvar nechají, ale šperky 
 
 用了这些镶座的首饰会变成游戏自带的第一款。这时候再存档，就变不回来了。
 Šperky s těmito osazeními dostanou první osazení ze hry. Když pak hru uložíte, už to nejde vrátit.
+
+# ---- Linux ----
+
+Linux 上还差一步，模组才会加载
+Na Linuxu zbývá jeden krok, než se mody načtou
+
+Linux 上的 Proton 默认不用游戏文件夹里的 {0}，模组却要靠它加载。点“设好”就行，从管理器启动游戏时也会自动设好。
+Mody načítá {0} ve složce hry, ale Proton na Linuxu ho sám nepoužije. Klikněte na „Nastavit“. Při spuštění hry ze správce se to udělá samo.
+
+要等游戏在这里启动过一次才能设好。从管理器启动一次游戏，退出以后会自动设好，再启动时模组就会加载。
+Nastavit to jde, až tu hra jednou poběží. Spusťte hru ze správce a zase ji ukončete. Zbytek se udělá sám a od dalšího spuštění se mody načtou.
+
+设好
+Nastavit
+
+复制启动选项
+Kopírovat možnosti spuštění
+
+已复制。在 Steam 里右键点游戏，打开“属性”，贴到“启动选项”里。
+Zkopírováno. Ve Steamu klikněte na hru pravým tlačítkem, otevřete Vlastnosti a vložte to do Možností spuštění.
+
+已设好 Linux 上的加载方式，不用再加启动选项
+Načítání modů na Linuxu je nastavené, možnosti spuštění nejsou potřeba
+
+已设好 Linux 上的加载方式。再启动一次游戏，模组就会加载。
+Načítání modů na Linuxu je nastavené. Spusťte hru ještě jednou a mody se načtou.
+
+已设好 Linux 上的加载方式：{0}
+Nastaveno pro Linux: {0}
+
+游戏还没有在这里启动过。先启动一次，退出以后再点“设好”。
+Hra tu ještě neběžela. Jednou ji spusťte, ukončete a pak klikněte na „Nastavit“.
+
+游戏的后台程序还没有退出，等几秒再点一次。
+Hra se na pozadí ještě ukončuje. Počkejte pár sekund a klikněte znovu.
+
+没有设好。点“复制启动选项”，贴到 Steam 里也行。
+Nepovedlo se to. Můžete kliknout na „Kopírovat možnosti spuštění“ a vložit je ve Steamu.

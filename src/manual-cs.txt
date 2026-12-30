@@ -25,6 +25,19 @@ se mody načtou. Když správce přesunete nebo přejmenujete, vytvořte zástup
 Okno používá jazyk hry. Jiný vyberete tlačítkem vpravo nahoře: 简体中文, 繁體中文, English, Русский, 한국어, Čeština.
 Čeština ve hře nahrazuje ruštinu. Pokud ji máte nainstalovanou, otevře se správce česky.
 
+Linux a Steam Deck: spusťte jednou hru ve Steamu a ukončete ji. Potom otevřete terminál (na Steam Decku v režimu plochy),
+vložte tento řádek a stiskněte Enter:
+  bash ~/.steam/steam/steamapps/workshop/content/3797790/3860996238/linux.sh
+Správce se otevře a přidá se i do nabídky aplikací, příště ho otevřete odtud. Když je hra na jiném disku nebo na kartě SD,
+nebo když máte správce z GitHubu, napište bash a mezeru, přetáhněte do terminálu linux.sh ze složky správce a stiskněte
+Enter.
+Proton sám od sebe nepoužije dwmapi.dll ze složky hry a mody se nenačtou. Správce to nastaví za vás, možnosti spuštění
+nejsou potřeba. Když se to nastavit nepodaří, napíše to kontrola: klikněte na „Kopírovat možnosti spuštění“ a vložte je
+ve Steamu, výsledek je stejný. Když soubory nejdou přetáhnout do okna, klikněte na „Přidat mody…“.
+Se Steamem z Flatpaku nebo Snapu linux.sh nefunguje. Přidejte exe správce do Steamu jako hru mimo Steam, v jejích
+vlastnostech pod „Kompatibilita“ vynuťte některou verzi Protonu a správce spouštějte ze Steamu.
+Zkoušeli jsme to s Protonem, ale ještě ne ve skutečné hře. Když něco nefunguje, napište nám přes „Zpětná vazba“.
+
 
 2. PŘIDÁVÁNÍ MODŮ
 
@@ -98,10 +111,14 @@ Když začnete mod odebírat, Steam ho jen stáhne do své složky. Ve hře ješ
   ty, které jste vypnuli. Jen u modů pak to nejde: po vypnutí je vrátí zpět a správce vám to řekne. Přidané mody načítá
   samo UE4SS, takže WorkshopLoader už obvykle nepotřebujete.
 
-Ve Workshopu můžete odebírat i správce. Otevřete ho takto: v knihovně Steamu klikněte pravým tlačítkem na hru, zvolte
-„Spravovat“ a „Procházet místní soubory“, vraťte se o dvě složky výš do „steamapps“ a ve složce
-workshop\content\3797790\3860996238 otevřete AbyssalLapidaryModsManager.exe. Poprvé se zeptá, zda má dát zástupce na plochu.
-Potom ho otevřete odtamtud.
+Ve Workshopu můžete odebírat i správce. Otevřete ho takto: ukončete hru, stiskněte Win+R, vložte tento řádek a stiskněte
+Enter:
+  C:\Program Files (x86)\Steam\steamapps\workshop\content\3797790\3860996238\AbyssalLapidaryModsManager.exe
+Když je hra na jiném disku, nahraďte část před \steamapps svou knihovnou Steamu, například D:\SteamLibrary. Pokud nevíte,
+kde je, klikněte ve Steamu pravým tlačítkem na hru, zvolte „Spravovat“ a „Procházet místní soubory“, vraťte se o dvě složky
+výš do „steamapps“, otevřete workshop\content\3797790\3860996238 a dvakrát klikněte na AbyssalLapidaryModsManager.exe.
+Poprvé správce vypíše mody, které odebíráte: klikněte na „Přidat a hrát“. Umí také dát na plochu zástupce, příště ho
+otevřete odtamtud.
 
 - Dokud je správce otevřený, Steam nemůže jeho soubory vyměnit. Až skončíte, zavřete ho, aby se mohl aktualizovat.
 - Když odběr zrušíte, správce zmizí a mody ve hře zůstanou. Pokud je také nechcete, klikněte nejdřív na „Odinstalovat vše…“.
@@ -280,6 +297,15 @@ Stránka projektu: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. ZMĚNY
 
+v2.10.0  Z Workshopu se správce otevírá snáz: stiskněte Win+R a vložte jeden řádek, viz bod 3. Poprvé klikněte
+         na „Přidat a hrát“ a hra se spustí s mody, které odebíráte.
+         Linux a Steam Deck: správce otevřete jedním řádkem v terminálu. Načítání modů nastaví sám, možnosti spuštění
+         už přidávat nemusíte.
+         Opraveno: když je knihovna Steamu přímo v kořeni disku, správce z Workshopu spouštěl hru mimo Steam.
+         Opraveno: mody zabalené na Linuxu nebo Macu měly místo háčků a čárek nesmysly, nebo nešly přidat.
+         Opraveno: některé zavaděče dávají do složky hry odkazy na soubory z Workshopu. Správce je teď pozná a soubory
+         z Workshopu nechá být.
+         Opraveno: některé mody při přidání přišly o skripty a ve hře nic nedělaly. Takový mod přidejte znovu.
 v2.9.0   Správce umí česky.
          V kontrole můžete skrýt problémy, o kterých už víte, a kdykoli je vrátit.
          Starší změny jsou anglicky v souboru Manual.txt vedle správce.

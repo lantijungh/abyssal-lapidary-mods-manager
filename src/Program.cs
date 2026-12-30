@@ -14,8 +14,8 @@ using System.Windows;
 [assembly: AssemblyCompany(AbyssalLauncher.Signature.Partner + " × " + AbyssalLauncher.Signature.Author)]
 [assembly: AssemblyCopyright("© 2026 " + AbyssalLauncher.Signature.Partner + ", " + AbyssalLauncher.Signature.Author)]
 [assembly: AssemblyDescription("Installs, updates and manages mods for Abyssal Lapidary and starts the game")]
-[assembly: AssemblyVersion("2.9.0.0")]
-[assembly: AssemblyFileVersion("2.9.0.0")]
+[assembly: AssemblyVersion("2.10.0.0")]
+[assembly: AssemblyFileVersion("2.10.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 namespace AbyssalLauncher
@@ -69,6 +69,7 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
         // open: what was dropped on the exe
         static int Window(bool play, List<string> open)
         {
+            if (Wine.Here) System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly; // in Proton the last picture often stayed away until the mouse moved
             if (Payload.Lost.Count > 0 && !Repair.Run()) return 1;
             bool first;
             using (var one = new Mutex(true, App.Single, out first))
@@ -190,6 +191,10 @@ Exit code: 0 done, 1 failed, 2 game folder not found, 3 game is running";
                     // C++ mods made for the UE4SS that is there decide against replacing it, unless it is asked for
                     e.Apply(Payload.Mods, force ? true : (bool?)null, force);
                 else if (!Import(e, new Package(import), System.IO.Path.GetFileName(import.TrimEnd('\\')))) return 1;
+                var set = new List<string>();
+                var way = e.ForWine(set);
+                foreach (var s in set) Console.WriteLine(s);
+                if (way != Wine.Way.Done) Console.WriteLine(L.T(Wine.Why(way)));
             }
             if (cmd == "/check") foreach (var f in Check.Run(e)) Console.WriteLine((f.Serious ? "! " : "- ") + f.Title + "\n  " + f.Text);
             else

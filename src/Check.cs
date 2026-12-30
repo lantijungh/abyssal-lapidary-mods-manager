@@ -75,6 +75,7 @@ namespace AbyssalLauncher
         public bool Twice;                      // WorkshopLoader would start these mods as well
         public bool Anyway;                     // these mods are off and run all the same
         public bool Astray;                     // mods for BaseMod lie among those of UE4SS
+        public List<string> Passed = new List<string>(); // on Linux: the dlls that the game would not get, see Wine.cs
         public List<string> Lacking = new List<string>(); // what has to be found and imported
         public List<string> Mods = new List<string>(), Enable = new List<string>(); // the player can switch these off, or on
         public Dictionary<string, string> Notes = new Dictionary<string, string>(); // what the card of a mod says about it
@@ -115,6 +116,11 @@ namespace AbyssalLauncher
             var every = e.Mods();
             var mods = every.Where(e.IsOn).ToList();
             var all = Active(e, every);
+
+            // on Linux
+            var passed = mods.All(m => m.Parts.All(p => Engine.KindOf(p) == Kind.Pak && !Engine.IsLogic(p))) ? new List<string>() : e.Passed();
+            if (passed.Count > 0) found.Add(new Finding { What = "linux " + string.Join("|", passed), Passed = passed, Title = L.T("Linux 上还差一步，模组才会加载"),
+                Text = Wine.IsNew(e.Root) ? L.T("要等游戏在这里启动过一次才能设好。从管理器启动一次游戏，退出以后会自动设好，再启动时模组就会加载。") : L.T("Linux 上的 Proton 默认不用游戏文件夹里的 {0}，模组却要靠它加载。点“设好”就行，从管理器启动游戏时也会自动设好。", L.List(passed.Select(d => d + ".dll"))) });
 
             // for BaseMod, but not where BaseMod looks for them: they do not run, so nothing else about them counts
             var astray = mods.Where(m => m.Parts.Any(e.Astray)).ToList();

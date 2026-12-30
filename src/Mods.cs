@@ -207,9 +207,9 @@ namespace AbyssalLauncher
         bool Exists(string part, Note note)
         {
             var kind = KindOf(part);
-            return kind == Kind.Ue4ss ? Directory.Exists(FolderOf(part) + "\\Scripts") || Directory.Exists(FolderOf(part) + "\\dlls")
+            return kind == Kind.Ue4ss ? (Directory.Exists(FolderOf(part) + "\\Scripts") || Directory.Exists(FolderOf(part) + "\\dlls")) && !IsAuto(FolderOf(part))
                 : kind == Kind.BaseMod ? Directory.Exists(Full(BaseMods + Bare(part))) || Directory.Exists(Full(BaseModsOff + Bare(part)))
-                : Switches(part, note).Any(f => (Has(f) || Has(f + Off)) && (kind != Kind.Files || !IsProxy(f) || !Same(f, PluginLoader()) && Its(f, part, note))); // a loader of plugins has taken the place of the mod
+                : !part.Split('/').Any(autoPaks.IsMatch) && Switches(part, note).Any(f => (Has(f) || Has(f + Off)) && (kind != Kind.Files || !IsProxy(f) || !Same(f, PluginLoader()) && Its(f, part, note))); // a loader of plugins has taken the place of the mod
         }
         // Is the dll in the place of one of Windows still that of the mod? The player may have put another program there since.
         bool Its(string dll, string part, Note note)
@@ -241,7 +241,7 @@ namespace AbyssalLauncher
         IEnumerable<string> Named(string rel, SearchOption deep, string kind)
         {
             var dir = Full(rel).TrimEnd('\\');
-            return !Directory.Exists(dir) ? new string[0] : Directory.GetFiles(dir, "*", deep).Select(f => Regex.Match(f.Substring(dir.Length + 1).Replace('\\', '/'), "^(.+)" + Regex.Escape(kind) + "(\\.off)?$", RegexOptions.IgnoreCase))
+            return !Directory.Exists(dir) ? new string[0] : FilesIn(dir, deep).Select(f => Regex.Match(f.Substring(dir.Length + 1).Replace('\\', '/'), "^(.+)" + Regex.Escape(kind) + "(\\.off)?$", RegexOptions.IgnoreCase))
                 .Where(m => m.Success).Select(m => m.Groups[1].Value).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToArray();
         }
 
@@ -276,7 +276,7 @@ namespace AbyssalLauncher
 
         public bool IsOn(Mod m) { return IsOn(m.Id, m.Note); }
         public bool NeedsUe4ss(Mod m) { return m.Has(Kind.Ue4ss) || m.Has(Kind.BaseMod) || m.Parts.Any(IsLogic); }
-        static bool IsLogic(string part) { return part.StartsWith("Paks/LogicMods/", StringComparison.OrdinalIgnoreCase); }
+        public static bool IsLogic(string part) { return part.StartsWith("Paks/LogicMods/", StringComparison.OrdinalIgnoreCase); }
         // Parts that the note about the mod names, but that are gone.
         public List<string> Gone(Mod m) { return m.Note == null ? new List<string>() : m.Note.Parts.Where(p => !m.Parts.Contains(p, StringComparer.OrdinalIgnoreCase)).ToList(); }
         public bool HasBaseMod() { return Folders("ue4ss/Mods").Any(n => n.StartsWith("BaseMod", StringComparison.OrdinalIgnoreCase)) || FilesUnder(Base).Any(f => !f.StartsWith("BaseMods/", StringComparison.OrdinalIgnoreCase) && !f.StartsWith("BaseMods.off/", StringComparison.OrdinalIgnoreCase)); }
@@ -543,6 +543,7 @@ namespace AbyssalLauncher
         // The files go to the backup folder; nothing is deleted for good.
         public void Remove(Mod m)
         {
+            DropLinks(m.Parts.Contains(Auto, StringComparer.OrdinalIgnoreCase));
             var all = Mods();
             foreach (var part in m.Parts.Where(p => !Shared(p, m, all, false)).ToList())
             {
@@ -711,6 +712,7 @@ namespace AbyssalLauncher
             else loader = null;
             foreach (var m in p.Mods)
             {
+                foreach (var x in m.Parts.Where(x => KindOf(x.Id) == Kind.Ue4ss)) MakeRoom(x.Id);
                 var all = Mods();
                 var old = Replaces(m, all);
                 if (old != null && old.Parts.Any(Astray) && m.Parts.Any(x => KindOf(x.Id) == Kind.BaseMod)) { PutRight(old); all = Mods(); old = Replaces(m, all); } // so that its settings stay
@@ -738,7 +740,7 @@ namespace AbyssalLauncher
                     if (old.Note != null) old.Note.Delete();
                 }
                 foreach (var o in all.Where(o => o != old && o.Note != null && o.Parts.All(x => KindOf(x) == Kind.Loader || note.Parts.Contains(x, StringComparer.OrdinalIgnoreCase)))) o.Note.Delete(); // it is a part of this mod now
-                if (m.Wrapper != "" && Directory.Exists(FolderOf(m.Wrapper)) && m.Parts.Any(x => Directory.GetFileSystemEntries(FolderOf(m.Wrapper), Bare(x.Id) + "*", SearchOption.AllDirectories).Length > 0)) Remove(m.Wrapper); // it would put its own copies in place again at every start. Without a copy in it, it is another mod with this name
+                if (m.Wrapper != "" && !note.Parts.Contains(m.Wrapper, StringComparer.OrdinalIgnoreCase) && Directory.Exists(FolderOf(m.Wrapper)) && m.Parts.Any(x => Directory.GetFileSystemEntries(FolderOf(m.Wrapper), Bare(x.Id) + "*", SearchOption.AllDirectories).Length > 0)) Remove(m.Wrapper); // it would put its own copies in place again at every start. Without a copy in it, it is another mod with this name
                 if (m.Item != null || m.Parts.Count > 1 || !Payload.Has(m.Id) && (m.Title != "" || m.Version != "" || m.Json != null || m.Icon != null || note.Files.Count > 0 || note.Given.Count > 0)) note.Save();
                 names.Add(m.Name);
             }

@@ -36,7 +36,7 @@ namespace AbyssalLauncher
         readonly HashSet<string> ours = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // files as this action has written them, so there is nothing to keep
         readonly List<string[]> moves = new List<string[]>(); // from where to where this action has moved files and folders of the player
 
-        public Engine(string root) { Root = root; Win64 = Path.Combine(root, @"GCMC\Binaries\Win64"); }
+        public Engine(string root) { Root = root; Win64 = Path.Combine(root, @"GCMC\Binaries\Win64"); Wine.Shows(root); }
 
         readonly Dictionary<string, string> full = new Dictionary<string, string>(); // Windows looks on the disk for the long name of a path with a ~ in it, which takes a while for all files of a large mod
         string Full(string rel)
@@ -219,7 +219,7 @@ namespace AbyssalLauncher
         IEnumerable<DirectoryInfo> ModFolders(string rel)
         {
             var dir = new DirectoryInfo(Full(rel));
-            return !dir.Exists ? new DirectoryInfo[0] : dir.GetDirectories().Where(d => !IsBuiltIn(d.Name) && (Directory.Exists(Path.Combine(d.FullName, "Scripts")) || Directory.Exists(Path.Combine(d.FullName, "dlls"))));
+            return !dir.Exists ? new DirectoryInfo[0] : dir.GetDirectories().Where(d => !IsBuiltIn(d.Name) && !IsAuto(d.FullName) && (Directory.Exists(Path.Combine(d.FullName, "Scripts")) || Directory.Exists(Path.Combine(d.FullName, "dlls"))));
         }
         // Mods in the folder that do not belong to this copy.
         public List<string> OtherMods() { return ModFolders(ModsRel).Select(d => d.Name).Where(n => !Payload.Has(n)).ToList(); }
@@ -428,6 +428,7 @@ namespace AbyssalLauncher
             var own = OwnBuiltIn(id);
             var files = Payload.Files.Where(f => In(id + "/", f.Key)).ToDictionary(f => f.Key.Substring((ModsRel + id + "/").Length), f => f.Value, StringComparer.OrdinalIgnoreCase);
             var before = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+            MakeRoom(id);
             if (!Directory.Exists(FolderOf(id))) Before(new Part { Id = id, Files = files }, Payload.MetaOf(id), before);
             foreach (var f in own.Where(Has)) Keep(f); // another version may rewrite them
             foreach (var f in ModFiles(id)) if (!Same(f)) Write(f, Payload.Files[f]);

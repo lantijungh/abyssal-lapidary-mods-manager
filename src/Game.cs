@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -63,9 +64,16 @@ namespace AbyssalLauncher
             catch (UnauthorizedAccessException e) { App.Log("{0} 打不开：{1}", path, e.Message); return ""; }
         }
 
+        // When this manager was downloaded from the Workshop, the game is in the same library. That can be a whole drive, D:\, and D: alone would mean another folder there.
+        public static string LibraryOf(string exe)
+        {
+            var m = Regex.Match(exe, @"^(.+?)\\steamapps\\workshop\\content\\", RegexOptions.IgnoreCase);
+            return !m.Success ? null : m.Groups[1].Value.EndsWith(":", StringComparison.Ordinal) ? m.Groups[1].Value + "\\" : m.Groups[1].Value;
+        }
+
         static IEnumerable<string> Libraries()
         {
-            var steam = new List<string>();
+            var steam = Wine.Steam().ToList();
             foreach (var kv in new[] {
                 new[] { @"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath" },
                 new[] { @"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath" } })
@@ -74,14 +82,15 @@ namespace AbyssalLauncher
                 if (!string.IsNullOrEmpty(v)) steam.Add(v.Replace('/', '\\'));
             }
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var here = Regex.Match(App.Exe, @"^(.+)\\steamapps\\workshop\\content\\", RegexOptions.IgnoreCase); // this manager was downloaded from the Workshop: the game is in the same library
-            if (here.Success && seen.Add(here.Groups[1].Value)) yield return here.Groups[1].Value;
+            var here = LibraryOf(App.Exe);
+            if (here != null && seen.Add(here)) yield return here;
             foreach (var s in steam)
             {
                 if (seen.Add(s)) yield return s;
                 foreach (Match m in Regex.Matches(Text(Path.Combine(s, @"steamapps\libraryfolders.vdf")), "\"path\"\\s+\"([^\"]+)\""))
                 {
                     var p = m.Groups[1].Value.Replace(@"\\", @"\");
+                    if (p.StartsWith("/", StringComparison.Ordinal)) p = Wine.Seen(p);
                     if (seen.Add(p)) yield return p;
                 }
             }
@@ -114,7 +123,7 @@ namespace AbyssalLauncher
             foreach (var rel in new[] { Exe, "GCMC.exe" })
                 foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(rel)))
                     using (p) running |= MayBe(p.Id, new FileInfo(Path.Combine(root, rel)));
-            return running;
+            return running || Wine.Runs(root);
         }
 
         static bool MayBe(int pid, FileInfo ours)
@@ -164,7 +173,9 @@ namespace AbyssalLauncher
         public static void Start(string root)
         {
             var steam = root.IndexOf(@"\steamapps\common\", StringComparison.OrdinalIgnoreCase) >= 0;
-            Process.Start(new ProcessStartInfo(steam ? "steam://rungameid/" + App.SteamAppId : Path.Combine(root, "GCMC.exe")) { UseShellExecute = true, WorkingDirectory = root });
+            var what = steam ? "steam://rungameid/" + App.SteamAppId : Path.Combine(root, "GCMC.exe");
+            try { Process.Start(new ProcessStartInfo(what) { UseShellExecute = true, WorkingDirectory = root }); }
+            catch (Win32Exception) { if (!steam || !Wine.Here) throw; Process.Start(new ProcessStartInfo("winebrowser.exe", what) { UseShellExecute = false }); } // Wine by itself does not know the links of Steam, but Linux does
             App.Log(steam ? "通过 Steam 启动游戏" : "启动 GCMC.exe");
         }
     }

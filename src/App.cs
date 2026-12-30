@@ -29,13 +29,13 @@ namespace AbyssalLauncher
 
         // Backups, log, the remembered game folder and choices. The variables are there for tests.
         public static string DataDir { get { var d = Place("ABYSSAL_LAUNCHER_DATA", "AbyssalLapidaryLauncher"); Directory.CreateDirectory(d); return d; } }
-        public static string GameData { get { return Place("ABYSSAL_LAUNCHER_SAVED", @"GCMC\Saved"); } }
+        public static string GameData { get { return Place("ABYSSAL_LAUNCHER_SAVED", @"GCMC\Saved", Wine.Local()); } }
         // The name by which a second start finds the first. Tests with a data folder of their own do not mind a manager that is open.
         public static string Single { get { return "AbyssalLapidaryModsManager" + (Environment.GetEnvironmentVariable("ABYSSAL_LAUNCHER_DATA") ?? "").Replace('\\', '/'); } }
-        static string Place(string variable, string usual)
+        static string Place(string variable, string usual, string local = null)
         {
             var d = Environment.GetEnvironmentVariable(variable);
-            return string.IsNullOrEmpty(d) ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), usual) : d;
+            return string.IsNullOrEmpty(d) ? Path.Combine(local ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), usual) : d;
         }
         public static string BackupDir { get { return Path.Combine(DataDir, "backup"); } }
         public static string SavesDir { get { return Path.Combine(BackupDir, "saves"); } }

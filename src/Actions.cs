@@ -40,7 +40,8 @@ namespace AbyssalLauncher
             busy = true; Say(T(doing)); Show();
             Exception error = null;
             List<string> done = null;
-            try { done = await Task.Run(job); }
+            var eng = engine;
+            try { done = await Task.Run(() => { var all = job(); if (eng != null) wine = eng.ForWine(all); return all; }); }
             catch (Exception e) { error = e; }
             busy = false;
             await Refresh();
@@ -49,6 +50,14 @@ namespace AbyssalLauncher
             return true;
         }
         static List<string> Done(params string[] what) { return what.ToList(); }
+
+        Wine.Way wine; // what kept the last job from telling Wine to load the mods
+        async Task SetWine() { if (await Work("正在处理…", () => new List<string>(), "") && wine != Wine.Way.Done) Say(T(Wine.Why(wine)), Paint.Warn); }
+        Task CopyOptions(List<string> dlls)
+        {
+            try { copyText(Wine.Options(dlls)); Say(T("已复制。在 Steam 里右键点游戏，打开“属性”，贴到“启动选项”里。"), Paint.Good); } catch (ExternalException) { Say(T("没有复制成功，再点一次"), Paint.Warn); }
+            return Task.FromResult(0);
+        }
 
         // The keys of the window. typing: the focus is in a text box.
         bool Pressed(Key key, ModifierKeys with, bool typing)
@@ -152,7 +161,7 @@ namespace AbyssalLauncher
                 return done;
             }, "模组都已就绪，没有需要改动的文件。") || !start) return;
             started = DateTime.UtcNow; sawGame = false; starting = true;
-            Game.Start(eng.Root);
+            startGame(eng.Root);
             Say(T("正在启动游戏…"), Paint.Good);
         }
 
@@ -233,6 +242,12 @@ namespace AbyssalLauncher
             if (!ended || facts.Running || starting) return;
             var eng = engine;
             await Task.Run(() => Logs.Keep(eng)); // the next start may come from Steam
+            if (facts.Findings != null && facts.Findings.Any(f => f.Passed.Count > 0)) // the first start on Linux has made the place for this
+            {
+                await SetWine();
+                if (wine == Wine.Way.Done) Say(T("已设好 Linux 上的加载方式。再启动一次游戏，模组就会加载。"), Paint.Good);
+                return;
+            }
             if (hunt != null && !hunt.Over && asking == null) { Say(T("游戏已退出，问题还在吗？"), Paint.Gold); Panel(true); }
             else if (hunt == null && facts.Findings != null && facts.Findings.Any(f => f.Crash != null && f.Serious)) Say(T("游戏刚才闪退了。点“检查”看看可能的原因。"), Paint.Warn);
             else Say(T("游戏已退出，可以更改模组了。"));
@@ -747,6 +762,8 @@ namespace AbyssalLauncher
         async Task PickMod()
         {
             var d = new Microsoft.Win32.OpenFileDialog { Title = T("选择模组文件，可以一次选多个"), Filter = "Mod (*.zip;*.7z;*.rar;*.exe;*.pak;*.asi)|*.zip;*.7z;*.rar;*.exe;*.msi;*.bat;*.cmd;*.ps1;*.pak;*.asi", Multiselect = true };
+            var got = Wine.Own("DOWNLOAD", "Downloads");
+            if (got != null && Directory.Exists(got)) d.InitialDirectory = got;
             if (d.ShowDialog(Window) == true) await Import(d.FileNames);
         }
 
@@ -843,7 +860,8 @@ namespace AbyssalLauncher
 
             var old = L.List(picks.Where(p => p.Old).Select(p => p.Mod.Name)); // the next start would replace them by the ones that come with the manager
             var updates = shop != null && shop.All(h => h.State == Fresh.Update);
-            var q = new Question { Buttons = new[] { updates ? "更新" : "导入", byItself ? "先不导入" : "取消" } };
+            var play = byItself && lacking.Count == 0; // from the first start straight into the game
+            var q = new Question { Buttons = play ? new[] { "导入并启动游戏", "只导入", "先不导入" } : new[] { updates ? "更新" : "导入", byItself ? "先不导入" : "取消" } };
             q.Mods.AddRange(picks.Where(p => !p.Old).OrderBy(p => p.Lasting ? 0 : p.Take ? 1 : 2).Select(p => new Offer { Pick = p, Others = q.Mods, Name = p.Mod.Name + (all.Mods.Count(m => m.Id == p.Mod.Id) > 1 && !Known.Of("form").Any(l => Same(l[1], p.Mod.Id)) ? T("（{0}）", p.Mod.Source) : ""), Note = p.Note == "" ? p.Mod.Why : p.Note, About = About(p.Mod.Id, p.Mod.Meta),
                 Line = string.Join("　", new[] { Numbered(p.Mod.Given), Author(p.Mod.Id, p.Mod.Meta), Kinds(p.Mod.Parts.Select(x => x.Id), id => !all[id].Keys.Any(f => f.StartsWith("Scripts/", StringComparison.OrdinalIgnoreCase))) }.Where(x => x != "")) }));
             if (q.Mods.Count == 0) { Say(T("{0}不用导入，管理器自带的更新。", old), Paint.Warn); return; }
@@ -881,7 +899,7 @@ namespace AbyssalLauncher
 
             var answer = await Ask(q);
             settled();
-            if (answer != 0) { Say(byItself ? T("想导入的时候，点“工坊订阅”。") : ""); return; }
+            if (answer != 0 && !(play && answer == 1)) { Say(byItself ? T("想导入的时候，点“工坊订阅”。") : ""); return; }
             if (q.Ticks.Contains(link)) { App.Choose("ShopShortcut", link.On ? "1" : "0"); if (link.On) PutShortcut(); }
             if (tick.Count > 0 && !warned) App.Choose("SavesFirst", tick[0].On ? "1" : "0");
             var ids = q.Mods.Where(o => o.Take).Select(o => o.Pick.Mod.Id).ToList();
@@ -893,16 +911,19 @@ namespace AbyssalLauncher
                 done.AddRange(eng.Import(all.Only(q.Mods.Where(o => o.Take).Select(o => o.Pick.Mod)), newer && its.On, left, had.Count > 0 && mine.On));
                 return done;
             }, "")) return;
-            Warn(ids);
+            var fine = !Warn(ids) && left.Count == 0;
             if (left.Count > 0) SayMore(T("没有覆盖游戏或别的程序的文件：{0}。", Few(left)), Paint.Warn);
             if (not.Count > 0) SayMore(T("没有导入：{0}。", skipped), Paint.Warn);
             if (ids.Count == 1) ShowCard(ids[0]);
+            if (!play || answer != 0) return;
+            if (fine) await Run(true); else SayMore(T("先没有启动游戏。不要紧的话，点“一键启动”。"), Paint.Warn);
         }
-        // Says what the check has found about mods that have just been installed.
-        void Warn(List<string> ids)
+        // Says what the check has found about mods that have just been installed. Has it found anything?
+        bool Warn(List<string> ids)
         {
             var bad = (facts.Findings ?? new List<Finding>()).Where(f => f.Serious && f.Mods.Any(id => ids.Contains(id, StringComparer.OrdinalIgnoreCase))).ToList();
             if (bad.Count > 0) SayMore(T(bad.Count == 1 ? "注意：{0}。" : "注意：{0}，等 {1} 个问题。", bad[0].Title, bad.Count), Paint.Warn);
+            return bad.Count > 0;
         }
         void ShowCard(string id)
         {
@@ -917,10 +938,10 @@ namespace AbyssalLauncher
 
         // Where the player wants the new file. A field, as are the next ones, so that a test can answer.
         Func<string, string> savePath;
-        Action<string> madeFile, openPage, copyText;
+        Action<string> madeFile, openPage, copyText, startGame;
         string AskPath(string name)
         {
-            var d = new Microsoft.Win32.SaveFileDialog { Title = T("保存到"), FileName = name, Filter = "Zip (*.zip)|*.zip", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) };
+            var d = new Microsoft.Win32.SaveFileDialog { Title = T("保存到"), FileName = name, Filter = "Zip (*.zip)|*.zip", InitialDirectory = Wine.Home ?? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) };
             return d.ShowDialog(Window) == true ? d.FileName : null;
         }
 

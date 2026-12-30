@@ -52,8 +52,7 @@ namespace AbyssalLauncher
             foreach (var t in new[] { new[] { "使用说明.txt", "manual.txt" }, new[] { "Manual.txt", "manual-en.txt" } })
                 using (var s = new StreamReader(App.Resource(t[1])))
                     add(t[0], new UTF8Encoding(true).GetPreamble().Concat(new UTF8Encoding(false).GetBytes(s.ReadToEnd() + string.Concat(mods.Where(f => f.Key.EndsWith("/" + t[1])).Select(f => "\r\n\r\n" + Meta.Text(f.Value).Replace("\r\n", "\n").Replace("\n", "\r\n"))))).ToArray());
-            var license = Path.Combine(App.Dir, "LICENSE.txt");
-            if (File.Exists(license)) add("LICENSE.txt", File.ReadAllBytes(license));
+            foreach (var f in new[] { "LICENSE.txt", "linux.sh" }) if (File.Exists(Path.Combine(App.Dir, f))) add(f, File.ReadAllBytes(Path.Combine(App.Dir, f)));
             foreach (var f in Engine.RuntimeFiles()) add("UE4SS/" + f, Payload.Files[f]);
             foreach (var f in mods) add(place + "/" + f.Key, f.Value);
             return Zip(files);

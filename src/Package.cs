@@ -194,14 +194,37 @@ namespace AbyssalLauncher
             try { using (var zip = OpenZip(s)) Take(Files(zip), name, more, false); return true; }
             catch (Damaged) { return false; }
         }
-        static ZipArchive OpenZip(Stream s) { return Zipped(() => new ZipArchive(s, ZipArchiveMode.Read, false, Encoding.GetEncoding("GB18030"))); } // names without the mark for UTF-8 come from Chinese Windows
+        public static ZipArchive OpenZip(Stream s) { return Zipped(() => new ZipArchive(s, ZipArchiveMode.Read, false, Names(s))); }
         static List<Entry> Files(ZipArchive zip) { return Zipped(() => zip.Entries).Select(e => new Entry { Name = e.FullName.Replace('\\', '/'), Size = e.Length, Data = () => Zipped(() => Payload.Bytes(e)) }).Where(f => !f.Name.EndsWith("/")).ToList(); }
         static T Zipped<T>(Func<T> read) { try { return read(); } catch (InvalidDataException) { throw new Damaged(); } }
 
-        // Is a file in the zip locked with a password, or packed in a way that only tar knows? The list of names at the end says so.
+        // Is a file in the zip locked with a password, or packed in a way that only tar knows?
         static void Look(Stream s, out bool locked, out bool rare)
         {
             locked = rare = false;
+            foreach (var h in Listed(s).Select(l => l.Key))
+            {
+                locked |= (h[8] & 1) != 0;
+                rare |= h[10] != 0 && h[10] != 8 && h[10] != 9;
+            }
+            s.Position = 0;
+        }
+
+        // Names without the mark for UTF-8 come from Chinese Windows, but the zip of Linux and of the Mac writes UTF-8 without it. The byte before the mark says where a zip was made: 3 is Unix, 19 the Mac.
+        static Encoding Names(Stream s)
+        {
+            var old = Encoding.GetEncoding("GB18030");
+            var bare = Listed(s).Where(l => (l.Key[9] & 8) == 0 && (l.Key[5] == 3 || l.Key[5] == 19) && l.Value.Any(b => b > 127)).Select(l => l.Value).ToList();
+            s.Position = 0;
+            var strict = new UTF8Encoding(false, true);
+            try { foreach (var b in bare) strict.GetString(b); }
+            catch (DecoderFallbackException) { return old; }
+            return bare.Count > 0 ? Encoding.UTF8 : old;
+        }
+
+        // The list at the end of a zip: what it says about each file, and the bytes of the name.
+        static IEnumerable<KeyValuePair<byte[], byte[]>> Listed(Stream s)
+        {
             var r = new BinaryReader(s);
             var tail = (int)Math.Min(s.Length, 65557);
             s.Position = s.Length - tail;
@@ -213,11 +236,9 @@ namespace AbyssalLauncher
                 s.Position = at;
                 var h = r.ReadBytes(46);
                 if (BitConverter.ToInt32(h, 0) != 0x02014B50) break;
-                locked |= (h[8] & 1) != 0;
-                rare |= h[10] != 0 && h[10] != 8 && h[10] != 9;
+                yield return new KeyValuePair<byte[], byte[]>(h, r.ReadBytes(BitConverter.ToUInt16(h, 28)));
                 at += 46 + BitConverter.ToUInt16(h, 28) + BitConverter.ToUInt16(h, 30) + BitConverter.ToUInt16(h, 32);
             }
-            s.Position = 0;
         }
 
         // The files in a zip or a folder.

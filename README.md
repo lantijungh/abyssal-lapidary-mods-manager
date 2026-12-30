@@ -42,7 +42,24 @@ Mods run code on your computer. Only import them from sources you trust.
 
 It is made for 64-bit Windows 10 and 11 and has only been tried on Windows 11 so far.
 
-**From the Steam Workshop:** subscribe to [the manager](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996238) and wait until Steam has downloaded it. Right-click the game in your Steam library, choose **Manage > Browse local files**, go up two folders to `steamapps` and open `AbyssalLapidaryModsManager.exe` in `workshop\content\3797790\3860996238`. The first time, the manager offers to put a shortcut on your desktop. Close it when you are done, because Steam cannot update it while it is open. If you unsubscribe, the manager goes away and the mods stay in the game.
+**From the Steam Workshop:**
+
+1. Subscribe to [the manager](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996238), wait until Steam has downloaded it, and quit the game.
+2. Press Win+R, paste this line and press Enter:
+   ```
+   C:\Program Files (x86)\Steam\steamapps\workshop\content\3797790\3860996238\AbyssalLapidaryModsManager.exe
+   ```
+3. Click **Import and play**. The mods you have subscribed to are installed, and the game starts.
+
+If the game is on another drive, put your Steam library in front of `\steamapps`, for example `D:\SteamLibrary`. If you do not know where that is, right-click the game in Steam, choose **Manage > Browse local files**, go up two folders to `steamapps`, open `workshop\content\3797790\3860996238` and double-click `AbyssalLapidaryModsManager.exe`. The manager can put a shortcut on your desktop for the next time. Close it when you are done, because Steam cannot update it while it is open. If you unsubscribe, the manager goes away and the mods stay in the game.
+
+**On Linux and Steam Deck:** start the game in Steam once and quit it. Subscribe to the manager, open a terminal (on a Steam Deck in desktop mode), paste this line and press Enter:
+
+```
+bash ~/.steam/steam/steamapps/workshop/content/3797790/3860996238/linux.sh
+```
+
+The manager opens, and from then on it is in your application menu, too. If the game is on another drive or an SD card, or if you have the zip from this page, type `bash` and a space, drag `linux.sh` from the folder of the manager into the terminal and press Enter. For an SD card in a Steam Deck, this line should do as well: `bash /run/media/*/*/steamapps/workshop/content/3797790/3860996238/linux.sh`. You need no launch options: Proton does not use the `dwmapi.dll` in the game folder unless it is told to, and the manager sets this up for you. With Steam from Flatpak or Snap, `linux.sh` does not work. Add `AbyssalLapidaryModsManager.exe` to Steam as a non-Steam game there and force the use of a Proton version under **Compatibility**. This is new and was not tried in the real game yet, so please [tell us](https://github.com/lantijungh/abyssal-lapidary-mods-manager/issues) if something goes wrong.
 
 **If Windows or your antivirus complains:** the exe has no digital signature, so Windows may warn you about an unknown publisher. Some antivirus programs, Microsoft Defender among them, have also taken earlier versions for malware and removed them. Names with `!ml` at the end, such as `Wacatac.B!ml`, come from a guess by machine learning, not from a known virus. Since v2.3.0 nothing is packed into the exe any more: UE4SS lies beside it as plain files. We hope that this helps, but we cannot promise that no program will complain. Please do not switch your protection off. Compare the SHA-256 of your file with the one in the release notes to be sure that nobody has changed it, and tell us about it. All of the source code is here, and you can [build the exe yourself](#building-it-yourself).
 
@@ -75,6 +92,7 @@ Outside of it:
 - `%LOCALAPPDATA%\AbyssalLapidaryLauncher`: backups, copies of your saves, its own log, the mod logs of the last five runs, your choices, and notes on the mods you have added.
 - `%LOCALAPPDATA%\GCMC\Saved`: for two mods, Ore Torch and Auction Rival Forecast, a small text file that tells them where a part of theirs is. Their own installers write the same files.
 - A shortcut on your desktop if you create one.
+- On Linux only: one entry in the Wine settings of this game, `Software\Wine\AppDefaults\GCMC-Win64-Shipping.exe\DllOverrides`, so that it loads the dll beside it. When the manager runs in a prefix of its own, it adds the entry to `steamapps/compatdata/3797790/pfx/user.reg` and keeps a copy of that file in its backup folder. `linux.sh` makes that prefix, about 300 MB, in `~/.local/share/AbyssalLapidaryModsManager`, where the settings and backups of the manager are then, and puts the manager into your application menu (`~/.local/share/applications/abyssal-lapidary-mods-manager.desktop`).
 
 It reads the folder in which Steam keeps the Workshop items of this game, to list the mods in them, and never changes anything there. It only looks into your Downloads folder and the desktop when a mod needs something that is missing. It reads the log of UE4SS and the crash records of the game to find the cause of a problem. Nothing of this leaves your computer.
 
@@ -85,6 +103,7 @@ It does not overwrite files of the game and sends nothing. It runs the installer
 - It was made for game version 1.0.8c with UE4SS v4.0.0. After a game update some mods need an update by their authors.
 - Importing, switching and uninstalling were tried with about thirty mods by other authors, of all the kinds above and seven of them from the Workshop, in a copy of the game folder. The real game has started with 23 of them switched on at once, but they were not played one by one. Whether a mod works in your version of the game is up to the mod.
 - The fix for the Workshop designs has been tried in the real game with nineteen subscribed mods, but not yet with designs among them.
+- On Linux it was tried with GE-Proton 11 and a stand-in for the game, not with the real game, the Steam client or a Steam Deck.
 - While WorkshopLoader is on, it puts the pak mods you have subscribed to back into the game, even if you have disabled them in the manager. The manager tells you when this happens.
 - BaseMod and other frameworks do not come with the manager, because their authors have not allowed it or could not be found. [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) is free to share, but it is not in the download either, because Microsoft Defender blocked a trial version that had it inside. Download them once, and the manager installs them with the first mod that needs them.
 - A crash record does not always tell which mod was the cause. The step-by-step search helps then.
@@ -158,7 +177,24 @@ This is a fan project and has no connection to the developers of the game.
 
 适用于 64 位的 Windows 10 和 11，目前只在 Windows 11 上试过。
 
-**从创意工坊安装：** 订阅[管理器](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996238)，等 Steam 下载完。在 Steam 库里右键点游戏，选「**管理 > 浏览本地文件**」，往上退两层，到 `steamapps` 文件夹，再打开 `workshop\content\3797790\3860996238` 里的 `AbyssalLapidaryModsManager.exe`。第一次打开时，它会问要不要在桌面放一个快捷方式。用完请关掉，因为它开着的时候 Steam 没法更新它。取消订阅以后，管理器会消失，已经装好的模组还在游戏里。
+**从创意工坊安装：**
+
+1. 订阅[管理器](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996238)，等 Steam 下载完，再退出游戏。
+2. 按 Win+R，粘贴这一行，按回车：
+   ```
+   C:\Program Files (x86)\Steam\steamapps\workshop\content\3797790\3860996238\AbyssalLapidaryModsManager.exe
+   ```
+3. 点「**导入并启动游戏**」。订阅的模组会装好，直接进游戏。
+
+游戏装在别的盘的话，把 `\steamapps` 前面换成你的 Steam 库，例如 `D:\SteamLibrary`。不知道 Steam 库在哪里，就在 Steam 里右键点游戏，选「**管理 > 浏览本地文件**」，往上退两层，到 `steamapps` 文件夹，再打开 `workshop\content\3797790\3860996238`，双击里面的 `AbyssalLapidaryModsManager.exe`。它可以在桌面放一个快捷方式，以后从桌面打开就行。用完请关掉，因为它开着的时候 Steam 没法更新它。取消订阅以后，管理器会消失，已经装好的模组还在游戏里。
+
+**Linux 和 Steam Deck：** 先在 Steam 里启动过一次游戏，再退出。订阅管理器，打开终端（Steam Deck 要先切换到桌面模式），粘贴这一行，按回车：
+
+```
+bash ~/.steam/steam/steamapps/workshop/content/3797790/3860996238/linux.sh
+```
+
+管理器会打开，也会加进应用菜单，以后从那里打开就行。游戏在存储卡或别的盘上，或者用的是这里下载的 zip，就输入 `bash` 和一个空格，把管理器文件夹里的 `linux.sh` 拖进终端，再按回车。游戏在 Steam Deck 的存储卡上时，粘贴这一行应该也行：`bash /run/media/*/*/steamapps/workshop/content/3797790/3860996238/linux.sh`。不用自己加启动选项：Proton 默认不用游戏文件夹里的 `dwmapi.dll`，管理器会替你设好。Steam 是 Flatpak 或 Snap 版的话，`linux.sh` 用不了，请在 Steam 里用「添加非 Steam 游戏」加入 `AbyssalLapidaryModsManager.exe`，再在「**兼容性**」下面强制使用一个 Proton。这是新加的，还没有在真的游戏里试过，遇到问题请[告诉我们](https://github.com/lantijungh/abyssal-lapidary-mods-manager/issues)。
 
 **Windows 或杀毒软件报警时：** exe 没有数字签名，Windows 可能提示未知发布者。有些杀毒软件，包括 Windows 自带的 Defender，还曾经把以前的版本误认成木马删掉。名字最后带 `!ml` 的，例如 `Wacatac.B!ml`，来自机器学习的猜测，不是认出了某个已知的病毒。从 v2.3.0 起，exe 里不再塞别的文件，UE4SS 直接放在旁边，希望能少一些误报，但不能保证完全不报。请不要为此关掉防护。先核对文件的 SHA-256 和发布说明里的是否一样，确认文件没有被人改过，再告诉我们。全部源代码都在这里，也可以[自己编译](#自己编译)。
 
@@ -191,6 +227,7 @@ This is a fan project and has no connection to the developers of the game.
 - `%LOCALAPPDATA%\AbyssalLapidaryLauncher`：备份、存档的副本、管理器自己的日志、最近五次的模组日志、你的选择，以及你导入的模组的资料。
 - `%LOCALAPPDATA%\GCMC\Saved`：「手电照到什么矿」和「拍卖对手预测」这两个模组，要靠这里的一个小文本文件找到自己的一部分。它们自己的安装程序写的也是同样的文件。
 - 你创建快捷方式时，桌面上会多一个快捷方式。
+- 只在 Linux 上：这个游戏的 Wine 设置里会多一项 `Software\Wine\AppDefaults\GCMC-Win64-Shipping.exe\DllOverrides`，让它加载旁边的那个 dll。管理器和游戏不在同一个前缀里时，写在 `steamapps/compatdata/3797790/pfx/user.reg`，原来的文件会在备份文件夹里留一份。`linux.sh` 会在 `~/.local/share/AbyssalLapidaryModsManager` 建这个前缀，大约 300 MB，管理器的设置和备份也在里面，还会把管理器加进应用菜单（`~/.local/share/applications/abyssal-lapidary-mods-manager.desktop`）。
 
 它会读 Steam 为这个游戏下载的创意工坊文件夹，列出里面的模组，不会改动那里的文件。只有模组缺少前置时，它才会去下载文件夹和桌面找。它会读 UE4SS 的日志和游戏的闪退记录来找问题的原因。这些内容都不会离开你的电脑。
 
@@ -201,6 +238,7 @@ This is a fan project and has no connection to the developers of the game.
 - 它是按游戏 1.0.8c 和 UE4SS v4.0.0 做的。游戏更新后，有的模组要等作者更新。
 - 用三十个左右别人做的模组试过导入、开关和卸载，上面几种都有，其中七个来自创意工坊。试的时候用的是模拟的游戏文件夹。也在真的游戏里同时开过其中 23 个，能正常进游戏，但没有逐个试玩。模组支持哪个版本的游戏，要看模组本身。
 - 让工坊饰品不被挡住的修复，在真的游戏里用十九个订阅的模组试过，当时还没有订阅饰品。
+- 在 Linux 上只用 GE-Proton 11 和一个替身程序试过，没有用真的游戏、Steam 客户端和 Steam Deck 试过。
 - WorkshopLoader 开着的时候，会把你订阅的 pak 模组重新放进游戏，就算你已经在管理器里停用了它。出现这种情况时，管理器会告诉你。
 - 管理器没有带 BaseMod 之类的框架，因为作者没有允许转发，或者没有找到作者。[Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) 可以自由转发，但也没有放进来，因为带着它的试用版被 Defender 拦下了。你下载一次，管理器会在第一个需要它的模组装上时一起装好。
 - 闪退记录不一定写着是哪个模组的问题。这时可以用逐步排查。

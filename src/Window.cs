@@ -50,7 +50,7 @@ namespace AbyssalLauncher
         readonly ItemsControl list;
         Engine engine;
         Facts facts = new Facts();
-        bool busy, reading, starting, sawGame;
+        bool busy, reading, starting, sawGame, looking = true; // looking: for the game, at the start
         double scale = 1;
         string selected; // the id of the mod whose details are shown
         DateTime started;
@@ -67,7 +67,7 @@ namespace AbyssalLauncher
         {
             this.autoPlay = autoPlay;
             this.open = open;
-            savePath = AskPath; madeFile = ShowFile; openPage = Open; copyText = t => Clipboard.SetDataObject(t, true); runProgram = Installer.Run;
+            savePath = AskPath; madeFile = ShowFile; openPage = Open; startGame = Game.Start; copyText = t => Clipboard.SetDataObject(t, true); runProgram = Installer.Run;
             Window = Look();
             Window.Title = App.Title;
             message = Get<TextBlock>("message");
@@ -83,6 +83,7 @@ namespace AbyssalLauncher
             Get<TextBlock>("creditAuthor").Text = T("{0}　管理器", Signature.Author);
             Get<TextBlock>("languageName").Text = L.Names[Array.IndexOf(L.Codes, L.Code)];
             Fit(SystemParameters.WorkArea);
+            Visible("shortcut", !Wine.Here); // see OffersShortcut
 
             Click("play", () => Do(() => Run(true)));
             Click("install", () => Do(() => Run(false)));
@@ -173,6 +174,7 @@ namespace AbyssalLauncher
             Window.SourceInitialized += (s, e) => HwndSource.FromHwnd(new WindowInteropHelper(Window).Handle).AddHook(Hook);
             watch.Tick += async (s, e) => await Tick();
             Window.Loaded += async (s, e) => await Begin();
+            Show();
         }
 
         // window.xaml with its texts and fonts for the language of the player
@@ -181,6 +183,7 @@ namespace AbyssalLauncher
             string look;
             using (var r = new StreamReader(App.Resource("window.xaml"), Encoding.UTF8)) look = r.ReadToEnd().Replace("assembly=launcher", "assembly=" + typeof(Manager).Assembly.GetName().Name); // where it finds the classes of this program
             foreach (var f in Fonts) if (f[0] == L.Code) look = look.Replace(f[1], f[2]);
+            if (Wine.Here) look = Regex.Replace(look, "(?<=FontFamily(\" Value)?=\")[^\"]+", m => OnLinux(m.Value));
             return (Window)XamlReader.Parse(Regex.Replace(look, "(?<==\")[^\"]*[\\u3000-\\uffef][^\"]*(?=\")", m => T(m.Value).Replace("\"", "&quot;")));
         }
 
@@ -255,6 +258,13 @@ namespace AbyssalLauncher
             new[] { "ko", "\"Microsoft YaHei UI, Microsoft YaHei\"", "\"Malgun Gothic, Microsoft YaHei UI, Microsoft YaHei\"" }, new[] { "ko", "Noto Serif SC, SimSun", "Noto Serif KR, Batang, Malgun Gothic" }
         };
 
+        // Linux has other fonts. Arial comes first because Segoe UI turns into one like Times there, and because the .NET of Proton draws a box behind bold texts with fi or fl in the others.
+        static string OnLinux(string fonts)
+        {
+            var east = L.Code == "zh-Hant" ? "TC" : L.Code == "ko" ? "KR" : "SC";
+            return (fonts.StartsWith("Georgia", StringComparison.Ordinal) ? "" : "Arial, Liberation Sans, DejaVu Sans, ") + fonts + (fonts.Contains("Serif") ? ", Noto Serif CJK " + east : "") + ", Noto Sans CJK " + east + ", WenQuanYi Micro Hei, WenQuanYi Zen Hei";
+        }
+
         // Every language is in the menu with its own name.
         void ChooseLanguage()
         {
@@ -291,11 +301,12 @@ namespace AbyssalLauncher
 
         public async Task Begin()
         {
-            Get<Button>("play").Focus();
             Say(T("正在检查文件…"));
             var root = await Task.Run(() => Game.Find());
+            looking = false;
             if (root != null) Take(root);
             await Refresh();
+            if (FocusManager.GetFocusedElement(Window) == null) Get<Button>(engine != null ? "play" : "browse").Focus(); // it could not be used before
             if (!await Chosen()) return;
             Hint();
             watch.Start();
@@ -453,7 +464,7 @@ namespace AbyssalLauncher
                 if (e == engine && mine > shown) { facts = f; shown = mine; }
             }
             catch (Exception x) { Fail("读取游戏目录失败", x); }
-            Show();
+            if (e == engine) Show(); // otherwise the game has been found since, and it is read again
         }
 
         // ---- showing it ----
@@ -507,7 +518,7 @@ namespace AbyssalLauncher
             var found = engine != null;
             var other = found && facts.GameVersion != "" && !Game.IsTested(facts.GameVersion);
             var game = facts.GameVersion == "" ? T("已找到") : "v" + facts.GameVersion;
-            Fact("gameFact", !found ? T("未找到") : facts.Running ? T("{0} · 正在运行", game) : other ? T("{0} · 未测试的版本", game) : game, !found || other ? Paint.Warn : facts.Running ? Paint.Good : Paint.Light,
+            Fact("gameFact", looking ? "—" : !found ? T("未找到") : facts.Running ? T("{0} · 正在运行", game) : other ? T("{0} · 未测试的版本", game) : game, looking ? Paint.Muted : !found || other ? Paint.Warn : facts.Running ? Paint.Good : Paint.Light,
                 !found ? null : engine.Root + (other ? "\n" + T("管理器是按游戏 v{0} 做的。游戏更新后，有的模组要等作者更新。出现异常时，先把模组关掉再启动。", App.TestedGame) : ""));
             ShowRuntime(found, cards.Any(c => c.On && c.NeedsUe4ss));
             int on = cards.Count(c => c.On && c.Installed), all = cards.Count(c => c.Installed);
@@ -580,7 +591,7 @@ namespace AbyssalLauncher
         }
         string Plan(List<string> todo)
         {
-            if (engine == null) return T("先选择游戏文件夹");
+            if (engine == null) return T(looking ? "正在检查文件…" : "先选择游戏文件夹");
             if (facts.Running) return T("退出游戏后才能更改模组");
             if (todo.Count > 0) return T("先{0}，再进游戏", string.Join(L.Code == "ru" || L.Code == "cs" ? L.Semicolon : L.Comma, todo)); // in these every part ends in a list of its own
             return T(cards.Any(c => c.On && c.Installed) ? "模组已就绪，点一下就进游戏" : "没有启用模组，直接进游戏");
@@ -669,6 +680,7 @@ namespace AbyssalLauncher
             if (f.Astray) Add(r, T("放到正确的位置"), () => { var eng = engine; return Work("正在处理…", () => Done(T("{0} 已放到正确的位置", L.List(eng.PutRight()))), ""); });
             if (f.Twice) Add(r, T("只运行管理器装的"), () => { var eng = engine; return Work("正在处理…", () => { eng.Guard(); return Done(T("WorkshopLoader 不会再运行它们")); }, ""); });
             if (f.Crash != null) Add(r, T("逐步排查"), StartHunt);
+            if (f.Passed.Count > 0) { Add(r, T("设好"), SetWine); Add(r, T("复制启动选项"), () => CopyOptions(f.Passed), false); }
 
             if (!string.IsNullOrEmpty(f.Said)) Add(r, T(copied == f.Title ? "已复制" : "复制给作者"), () => Copy(f), false);
             Put(r, f, true);
@@ -749,7 +761,7 @@ namespace AbyssalLauncher
         // What helps to find the cause of a problem. No paths and nothing about the player.
         string Versions()
         {
-            var text = new List<string> { App.Title + " v" + App.Version + (Payload.Mods.Count > 0 ? T("（一键启动版：{0}）", L.List(Payload.Mods.Select(Engine.NameOf))) : ""), "Windows " + Environment.OSVersion.Version };
+            var text = new List<string> { App.Title + " v" + App.Version + (Payload.Mods.Count > 0 ? T("（一键启动版：{0}）", L.List(Payload.Mods.Select(Engine.NameOf))) : ""), "Windows " + Environment.OSVersion.Version + (Wine.Here ? " (Wine)" : "") };
             if (engine == null) { text.Add(T("没有找到游戏")); return string.Join("\r\n", text); }
             text.Add(T("游戏：{0}", Get<TextBlock>("gameFact").Text));
             string state = Get<TextBlock>("runtimeFact").Text, name = facts.RuntimeName, full = facts.RuntimeFull;

@@ -5,6 +5,7 @@
 # author.txt: who made the manager, then who made the original installer and its design.
 # manual.txt, manual-<language>.txt: the usage text. en.txt, ru.txt, cs.txt, ko.txt, zh-Hant.txt: the texts of the window in these languages. known.txt: what is known about some mods.
 # workshop.lua, workshop-main.lua: the fix for the list of Workshop designs that the manager puts into the game, see Mend in Engine.cs. The first is the same file as in our mods.
+# linux.sh: opens the manager on Linux.
 # name.txt: the names of the exe and of the two usage texts. art.png: the picture on the left side.
 # ASCII only on purpose: Windows PowerShell reads scripts without BOM in the system code page.
 param([string]$OutDir = (Join-Path (Split-Path $PSScriptRoot) 'dist'))
@@ -91,6 +92,7 @@ try {
   Copy-Item -LiteralPath "$tmp\manual-en.txt" -Destination "$pack\$manualNameEn"
   Copy-Item -LiteralPath "$tmp\$exeName" -Destination $pack
   Copy-Item -LiteralPath "$(Split-Path $PSScriptRoot)\LICENSE" -Destination "$pack\LICENSE.txt"
+  Copy-Item -LiteralPath "$PSScriptRoot\linux.sh" -Destination $pack
   if (Test-Path -LiteralPath "$OutDir\UE4SS") { Remove-Item -LiteralPath "$OutDir\UE4SS" -Recurse -Force }
   Get-ChildItem -LiteralPath $pack | Copy-Item -Destination $OutDir -Recurse -Force
   $zip = "$OutDir\AbyssalLapidaryModsManager.zip"
