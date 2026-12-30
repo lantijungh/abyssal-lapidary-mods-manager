@@ -84,6 +84,7 @@ namespace AbyssalLauncher
         // Before the files of a mod are written: a link to an item that has its place goes, or they would land among those that Steam keeps.
         void MakeRoom(string id)
         {
+            if (IsPage(id)) TakeOwn(id, page.Value); // the framework itself comes in its place
             var dir = FolderOf(id);
             if (!IsLink(dir) || !IsAuto(dir) && !inItem.IsMatch(Behind(dir) ?? "")) return;
             DropLink(dir);

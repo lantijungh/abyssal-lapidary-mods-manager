@@ -1169,6 +1169,9 @@ UE4SS odinstalováno
 已停用{0}，它是同一个模组的另一种版本
 Vypnuto: {0}, je to stejný mod v jiné podobě
 
+它的设置在游戏里改：按 Esc，点“设置”，再点“Mod设置”
+Jeho nastavení je ve hře: stiskněte Esc, klikněte na „Nastavení“ a pak na „Nastavení modů“
+
 # ---- questions ----
 
 取消
@@ -1499,6 +1502,9 @@ Změnit klávesy: {0}…
 更改按键…
 Změnit klávesy…
 
+更改设置…
+Změnit nastavení…
+
 更改{0}的按键
 Změnit klávesy: {0}
 
@@ -1537,6 +1543,21 @@ Uložit
 
 {0}的按键换好了：{1}
 {0}: nové klávesy: {1}
+
+{0}的设置
+Nastavení: {0}
+
+保存以后，下次启动游戏时生效。
+Po uložení začnou platit při příštím spuštění hry.
+
+{0} 到 {1}，默认 {2}
+{0} až {1}, výchozí {2}
+
+要填 {0} 到 {1} 之间的整数
+Zadejte celé číslo od {0} do {1}
+
+{0}的设置改好了
+{0}: nastavení změněno
 
 按下去，它们会同时有反应。可以停用其中一个；如果某个模组能换按键，换一个键也行。
 Po stisknutí zareagují všechny. Jeden z nich vypněte, nebo mu dejte jinou klávesu, pokud to umí.
@@ -1806,8 +1827,8 @@ Nové rudy a zakázky, je-li zapnuto
 送走顾客，要先在设置里启用
 Poslat hosty pryč, je-li zapnuto
 
-矿石放大 1.6 倍，宝石 5 倍，商人桌上会挤。仓库、重量和价格不变
-Rudy 1,6×, drahokamy 5×, u obchodníka tak bude těsno. Sklad, váha a cena se nemění
+矿石和宝石看起来更大，大小能自己改，重量和价格不变
+Větší rudy a drahokamy, velikost si nastavíte. Váha a cena stejné
 
 用头戴式放大镜看矿石，镜片旁会出现一句谜语，提示里面有什么
 Podívejte se na rudu náhlavní lupou a hádanka vedle čočky napoví, co je uvnitř
@@ -1835,6 +1856,18 @@ Abysslight Workshop
 
 放大矿石与宝石
 Bigger Ores and Gems
+
+放大矿石和宝石
+Zvětšit rudy a drahokamy
+
+矿石大小（%），不算仓库里的
+Velikost rudy (%), kromě skladu
+
+仓库里的矿石大小（%）
+Velikost rudy ve skladu (%)
+
+宝石大小（%），也算首饰上的
+Velikost drahokamů (%), i ve špercích
 
 石语
 Stonewhisper
@@ -2051,6 +2084,9 @@ WorkshopLoader už je spouštět nebude
 
 不用装它，管理器自己就能导入你订阅的模组
 Nepotřebujete ho: odebírané mody umí přidat sám správce
+
+不用装它，需要它的模组没有它也能用
+Nepotřebujete ho: mody, které ho chtějí, fungují i bez něj
 
 文件太大，管理器没有自动打开它。要导入的话，把它的文件夹拖进来
 Je moc velký, proto ho správce sám neotevřel. Chcete-li ho přidat, přetáhněte sem jeho složku
@@ -2595,6 +2631,9 @@ Práce nezabere čas, den posune jen T nebo spánek
 开关时间冻结
 zapíná a vypíná
 
+干活时时间走得多快（%），0 是完全停住
+Jak rychle při práci plyne čas (%). Při 0 stojí
+
 已拥有数量
 Owned Count
 
@@ -2619,11 +2658,14 @@ Workshop Day
 在日历上挑一天不接散客，当天干活只花一半时间
 Den bez náhodných hostů, práce zabere polovinu času
 
+两个工坊日最少隔几天
+Nejmenší počet dní mezi dvěma takovými dny
+
 创意工坊里由它运行的模组会跟着停用。那些模组卸载前要先收尾的话，先进游戏弄好、存档，再来卸载它。
 Zastaví se i mody z Workshopu, které spouští. Pokud některý z nich potřebuje před odebráním něco udělat ve hře, udělejte to nejdřív a uložte.
 
 先进游戏，在设置的“Mod设置 → 背包饰品加成”里关掉“自动加成”，存好档再卸载。
-Nejdřív ve hře otevřete jeho stránku v nastavení (Mod设置 → 背包饰品加成), vypněte „自动加成“ (automatické bonusy) a uložte hru. Pak ho odinstalujte.
+Nejdřív ve hře otevřete jeho stránku v nastavení (Nastavení modů → 背包饰品加成), vypněte „自动加成“ (automatické bonusy) a uložte hru. Pak ho odinstalujte.
 
 先进游戏，把破碎机里的矿石和产物都取出来，在设置的“破碎机拓展升级”里点“回退当前存档”，再存档。每个存档都要做一遍，然后再来卸载。
 Nejdřív ve hře vyberte z drtiče všechnu rudu i výsledky. Pak otevřete Settings → Crusher Upgrades, klikněte na „Reset this save“ a uložte hru. Udělejte to v každé uložené hře a pak ho tady odinstalujte.

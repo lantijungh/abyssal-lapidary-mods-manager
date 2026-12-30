@@ -104,7 +104,7 @@ All of it is optional. Put the file into the folder of your mod, or at the top o
 | `title`, `description` | Shown in the window. Add `_en` for English, `_ru` for Russian, `_ko` for Korean, `_cs` for Czech, `_zh-Hant` for Traditional Chinese. Where one is missing, players see the English text, and those who use Traditional Chinese see the plain one. |
 | `version`, `author` | Shown in the window. The version also tells the player whether a package is newer or older. |
 | `homepage` | The **Website** button. Only `http` and `https`. |
-| `requires` | Mods it cannot run without, by their `id`, title or folder. If one is missing, the manager looks for it beside your package, in the Downloads folder, on the desktop and in the Workshop folder, and offers it to the player. |
+| `requires` | Mods it cannot run without, by their `id`, title or folder. If one is missing, the manager looks for it beside your package, in the Downloads folder, on the desktop and in the Workshop folder, and offers it to the player. Loaders and settings pages that the manager stands in for are not reported as missing. |
 | `conflicts` | Mods it cannot be used with, by the same names. |
 | `keys` | Keys it uses in the game. Needed for a dll or asi, because the manager cannot read them there. |
 | `settings` | Files the player may change, from the folder of the mod. An update keeps them, and they come back when the mod is uninstalled and later installed again. The first one opens with **Settings**. |
@@ -278,7 +278,7 @@ AbyssalLapidaryModsManager.exe /pack 我的模组.zip "我的模组-OneClick.zip
 | `title`、`description` | 显示在窗口里。加上 `_en` 是英文，`_ru` 俄语，`_ko` 韩语，`_cs` 捷克语，`_zh-Hant` 繁体中文。俄语、韩语和捷克语没有写时显示英文，繁体没有写时显示简体。 |
 | `version`、`author` | 显示在窗口里。版本号还会告诉玩家，这个包比已装的新还是旧。 |
 | `homepage` | 「**主页**」按钮。只能是 `http` 或 `https`。 |
-| `requires` | 缺了就不能运行的模组，写它的 `id`、名称或文件夹名。缺少时，管理器会在你的压缩包旁边、下载文件夹、桌面和创意工坊文件夹里找，找到就问玩家要不要一起装。 |
+| `requires` | 缺了就不能运行的模组，写它的 `id`、名称或文件夹名。缺少时，管理器会在你的压缩包旁边、下载文件夹、桌面和创意工坊文件夹里找，找到就问玩家要不要一起装。管理器能代替的加载器和设置页，不会算作缺少。 |
 | `conflicts` | 不能一起用的模组，写法一样。 |
 | `keys` | 模组在游戏里用的按键。dll 和 asi 需要写，因为管理器读不出来。 |
 | `settings` | 玩家会改的文件，从模组的文件夹算起。更新时保留，卸载以后再装也会放回来。点「**设置文件**」打开第一个。 |

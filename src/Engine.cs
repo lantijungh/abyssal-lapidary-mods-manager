@@ -27,7 +27,7 @@ namespace AbyssalLauncher
         // What UE4SS itself puts under Mods, and at the end what the manager does, see Mend.
         const string Fix = "ManagerWorkshopFix";
         public static readonly string[] BuiltIn = { "shared", "ActorDumperMod", "BPML_GenericFunctions", "BPModLoaderMod", "CheatManagerEnablerMod", "ConsoleCommandsMod", "ConsoleEnablerMod",
-            "EventViewerMod", "jsbLuaProfilerMod", "Keybinds", "KismetDebuggerMod", "LineTraceMod", "SplitScreenMod", Fix };
+            "EventViewerMod", "jsbLuaProfilerMod", "Keybinds", "KismetDebuggerMod", "LineTraceMod", "SplitScreenMod", Fix, Values };
         public static bool IsBuiltIn(string name) { return BuiltIn.Contains(name, StringComparer.OrdinalIgnoreCase); }
         static readonly Lazy<Pe> Ours = new Lazy<Pe>(() => Pe.Read(Payload.Files[Dll]));
 
@@ -219,7 +219,7 @@ namespace AbyssalLauncher
         IEnumerable<DirectoryInfo> ModFolders(string rel)
         {
             var dir = new DirectoryInfo(Full(rel));
-            return !dir.Exists ? new DirectoryInfo[0] : dir.GetDirectories().Where(d => !IsBuiltIn(d.Name) && !IsAuto(d.FullName) && (Directory.Exists(Path.Combine(d.FullName, "Scripts")) || Directory.Exists(Path.Combine(d.FullName, "dlls"))));
+            return !dir.Exists ? new DirectoryInfo[0] : dir.GetDirectories().Where(d => !IsBuiltIn(d.Name) && !IsPage(d.Name) && !IsAuto(d.FullName) && (Directory.Exists(Path.Combine(d.FullName, "Scripts")) || Directory.Exists(Path.Combine(d.FullName, "dlls"))));
         }
         // Mods in the folder that do not belong to this copy.
         public List<string> OtherMods() { return ModFolders(ModsRel).Select(d => d.Name).Where(n => !Payload.Has(n)).ToList(); }
@@ -487,8 +487,7 @@ namespace AbyssalLauncher
         }
 
         // Below the Workshop designs at the Jewellery Bench the game complains about every mod that the player has subscribed to, and with a dozen of them no room is left for the designs.
-        // workshop.lua, the same file as in our own mods, makes one line of that. It is the only thing that the manager itself puts into the game, and not one of the player's mods:
-        // it does not stand among them, and its switch is on the page with the subscriptions.
+        // workshop.lua, the same file as in our own mods, makes one line of that. It is not one of the player's mods: it does not stand among them, and its switch is on the page with the subscriptions.
         static readonly Lazy<KeyValuePair<string, byte[]>[]> fix = new Lazy<KeyValuePair<string, byte[]>[]>(() => new[]
         {
             new KeyValuePair<string, byte[]>(ModsRel + Fix + "/Scripts/workshop.lua", Inside("workshop.lua")),
@@ -498,12 +497,16 @@ namespace AbyssalLauncher
         static byte[] Inside(string name) { using (var s = App.Resource(name)) using (var ms = new MemoryStream()) { s.CopyTo(ms); return ms.ToArray(); } }
         public void Mend(bool on)
         {
-            if (on) { if (Has(Dll)) foreach (var f in fix.Value) if (!Holds(f.Key, f.Value)) Write(f.Key, f.Value); } // by itself it is no reason to install UE4SS
-            else if (Directory.Exists(FolderOf(Fix)))
-            {
-                ours.UnionWith(fix.Value.Where(f => Holds(f.Key, f.Value)).Select(f => Full(f.Key))); // nobody needs a backup of it
-                Remove(Fix);
-            }
+            if (!on) TakeOwn(Fix, fix.Value);
+            else if (Has(Dll)) PutOwn(fix.Value); // by itself it is no reason to install UE4SS
+        }
+        // What the manager itself puts into the game, here and in Settings.cs, and how it goes again.
+        void PutOwn(IEnumerable<KeyValuePair<string, byte[]>> files) { foreach (var f in files) if (!Holds(f.Key, f.Value)) Write(f.Key, f.Value); }
+        void TakeOwn(string id, IEnumerable<KeyValuePair<string, byte[]>> files)
+        {
+            if (!Directory.Exists(FolderOf(id))) return;
+            ours.UnionWith(files.Where(f => Holds(f.Key, f.Value)).Select(f => Full(f.Key))); // nobody needs a backup of it
+            Remove(id);
         }
 
         // The files go to the backup folder; nothing is deleted for good.
@@ -526,7 +529,7 @@ namespace AbyssalLauncher
         {
             foreach (var id in Payload.Mods) { App.Want(id, false); Remove(id); }
             if (alsoOthers) foreach (var m in Mods()) Remove(m);
-            if (alsoOthers || alsoRuntime) Mend(false);
+            if (alsoOthers || alsoRuntime) { Mend(false); Serve(false); }
             if (!alsoRuntime) return;
             var others = OtherMods().Count > 0; // they need their lists when UE4SS comes back
             foreach (var f in RuntimeFiles().Concat(new[] { "UE4SS.dll", "ue4ss/UE4SS.log", Loader + Off }).ToList())

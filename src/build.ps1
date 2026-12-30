@@ -80,7 +80,7 @@ try {
 
   $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
   $cs = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter *.cs | ForEach-Object { $_.FullName }) + "$tmp\Signature.cs"
-  $files = @($manuals + 'ue4ss.txt', 'mods.txt' | ForEach-Object { "$tmp\$_" }) + ('known.txt', 'ue4ss-online.txt', 'en.txt', 'ru.txt', 'cs.txt', 'ko.txt', 'zh-Hant.txt', 'workshop.lua', 'workshop-main.lua', 'window.xaml', 'art.png' | ForEach-Object { "$PSScriptRoot\$_" })
+  $files = @($manuals + 'ue4ss.txt', 'mods.txt' | ForEach-Object { "$tmp\$_" }) + ('known.txt', 'ue4ss-online.txt', 'en.txt', 'ru.txt', 'cs.txt', 'ko.txt', 'zh-Hant.txt', 'workshop.lua', 'workshop-main.lua', 'settings-main.lua', 'settings-api.lua', 'settings-theme.lua', 'window.xaml', 'art.png' | ForEach-Object { "$PSScriptRoot\$_" })
   & "$net\csc.exe" /nologo /codepage:65001 /target:winexe /platform:anycpu /optimize+ /warn:4 "/out:$tmp\$exeName" "/win32icon:$tmp\app.ico" "/win32manifest:$PSScriptRoot\app.manifest" `
     ($files | ForEach-Object { "/resource:$_,$(Split-Path $_ -Leaf)" }) "/lib:$net\WPF" `
     /r:System.dll /r:System.Core.dll /r:System.Xaml.dll /r:System.IO.Compression.dll /r:WindowsBase.dll /r:PresentationCore.dll /r:PresentationFramework.dll $cs

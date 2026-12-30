@@ -12,20 +12,21 @@ Installs, updates and manages mods for [Abyssal Lapidary](https://store.steampow
 - **Mods from the Steam Workshop take one click.** When you subscribe to a mod, Steam only downloads it. The manager lists what you have subscribed to, tells you what the mods do, imports them all at once and updates them before the game starts when there is a new version. After you unsubscribe, it asks whether to uninstall the mod as well. Mods that change your save for good are only imported if you tick them yourself. It gets along with WorkshopLoader, and no mod runs twice.
 - **Workshop designs are no longer hidden.** With many subscribed mods, the game's messages about them fill the page under Steam Workshop at the Jewellery Bench and leave no room for the designs. Start the game with the manager and they take one line, whoever made the mods. This needs UE4SS and can be switched off under **Workshop**.
 - **Runs the installers of mods.** Some mods come with an installer of their own. The manager finds it, also inside a zip, and runs it when you click and confirm. Afterwards it looks at what has changed in the game folder and lists the mod, so that you can switch and uninstall it like all others.
-- **What a mod needs is taken care of.** UE4SS 4.0.0 is installed when a mod needs it. To have it right away, click **Install**: the manager downloads it from GitHub (8.4 MB), and if that fails, it uses the copy that came with it. Older versions of it are updated and a second copy is cleared away. If a mod needs anything else, such as BaseMod or a loader for asi plugins, the manager looks for it in your Downloads folder, on the desktop and in the Workshop folder, and offers to install it too.
+- **You need nobody else's loader or framework.** Many Workshop mods ask you to subscribe to another author's loader or settings page first. You can leave those out, because the manager does the same work itself. UE4SS 4.0.0 comes with it and is installed when a mod needs it. To have it right away, click **Install**: the manager downloads it from GitHub (8.4 MB), and if that fails, it uses the copy that came with it. Older versions of it are updated and a second copy is cleared away. If a mod from elsewhere needs BaseMod or a loader for asi plugins, the manager looks for it in your Downloads folder, on the desktop and in the Workshop folder, and offers to install it too.
 - **It finds out what is wrong.** After a crash or an error the manager reads the log of UE4SS and the crash record of the game. It tells you in plain words which mod may be the cause and has buttons to repair it.
 - **It tells you whether the mods have loaded.** Once the game runs, it says how many mods have loaded and which ones have not. **Log** opens the mod logs of the last five runs, to read or to send to an author. Your Windows user name is taken out.
 - **Step-by-step search.** If nobody knows which mod causes a problem, the manager switches some of them off at a time and you tell it whether the problem is still there. Ten mods take four tries at most, and everything can be put back as it was.
 - **Switch, update and uninstall** every mod on its own, or switch all of them off with one click.
 - **Conflicts.** See which mods use the same key, replace the same files, are installed twice or do not go together. If you know about a problem and do not mind it, click **Ignore**; you can get it back at any time.
 - **Keys.** Click a mod and give it another key, if it has them in a settings file. When two mods use the same key, one click gives one of them a key that no mod uses.
+- **Settings.** If a mod has numbers or switches, click it and then **Change settings…**. Some mods have theirs in the game: press Esc, then **Settings** and **Mod settings**.
 - **Load order.** Drag the mods into the order you want.
 - **Backups.** Files that are replaced or removed go to a backup folder. Your saves are never changed. A mod that you install again gets back the settings you had.
 - **Feedback.** The button at the bottom of the window leads to the places where you can report a problem, rate the manager, write a review or give it a star. Now and then a little gem in the window asks for a rating; click **Don't ask again** and it will not come back.
 - **Six languages.** English, Russian, Czech, Korean, Simplified and Traditional Chinese. The window uses the language of the game, and the button at the top right changes it.
 - **For authors:** pack your mod together with the manager and UE4SS. Players unpack it, open the manager and are done. See [for mod authors](docs/for-mod-authors.md).
 
-It is a manager: apart from that small fix for the designs, no mods are inside. If you are looking for mods to begin with, have a look at [Much better smart auto-sort, Facet Planner and Auto-Sort Animation](https://github.com/lantijungh/abyssal-lapidary-mods) by Lanti, and at Ore Marks ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615), [GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)), Jewellery Lock ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862526695), [GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)) and Gramophone ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862564004), [GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)).
+It is a manager: apart from that small fix for the designs and the settings page, no mods are inside. If you are looking for mods to begin with, have a look at [Much better smart auto-sort, Facet Planner and Auto-Sort Animation](https://github.com/lantijungh/abyssal-lapidary-mods) by Lanti, and at Ore Marks ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615), [GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)), Jewellery Lock ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862526695), [GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)) and Gramophone ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3862564004), [GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)).
 
 Mods by other authors who agreed to a link here:
 
@@ -80,6 +81,7 @@ In the `GCMC` folder of the game:
 | UE4SS | `Binaries\Win64\dwmapi.dll` and `Binaries\Win64\ue4ss`. A second copy in `Win64` is moved to the backup. |
 | UE4SS mods | `Binaries\Win64\ue4ss\Mods` |
 | The fix for the Workshop designs | `Binaries\Win64\ue4ss\Mods\ManagerWorkshopFix`. The manager puts it there when it starts the game, unless you have switched it off under **Workshop**. |
+| The settings of mods | `Binaries\Win64\ue4ss\Mods\GCMCModSettings`, the page in the game, and `Binaries\Win64\ue4ss\Mods\ManagerValues`, the numbers you have chosen. Both are made by the manager, only there while a mod needs them, and gone afterwards. |
 | BaseMod mods | `Binaries\Win64\ue4ss\BaseMod\BaseMods`, in `BaseMods.off` while they are disabled |
 | Pak mods | `Content\Paks\~mods` or `Content\Paks\LogicMods`, with `.off` at the end of the name while they are disabled |
 | Asi plugins | `Binaries\Win64\plugins` and the dll that loads them, also with `.off` while they are disabled |
@@ -105,7 +107,9 @@ It does not overwrite files of the game and sends nothing. It runs the installer
 - The fix for the Workshop designs has been tried in the real game with nineteen subscribed mods, but not yet with designs among them.
 - On Linux it was tried with GE-Proton 11 and a stand-in for the game, not with the real game, the Steam client or a Steam Deck.
 - While WorkshopLoader is on, it puts the pak mods you have subscribed to back into the game, even if you have disabled them in the manager. The manager tells you when this happens.
-- BaseMod and other frameworks do not come with the manager, because their authors have not allowed it or could not be found. [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) is free to share, but it is not in the download either, because Microsoft Defender blocked a trial version that had it inside. Download them once, and the manager installs them with the first mod that needs them.
+- The manager stands in for every loader and framework that mods on the Workshop asked for on 30 December 2026. It uses its own code, no files of their authors are inside. If a newer mod needs something else, the manager tells you what is missing.
+- The page **Mod settings** in the game has been tried with a stand-in for the game, not in the real one yet.
+- BaseMod, which some mods from outside the Workshop need, does not come with the manager. [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) is free to share, but it is not in the download either, because Microsoft Defender blocked a trial version that had it inside. Download them once, and the manager installs them with the first mod that needs them.
 - A crash record does not always tell which mod was the cause. The step-by-step search helps then.
 - Zip files normally work. 7z and rar depend on your version of Windows. If one cannot be opened or has a password, unpack it yourself and drop the folder on the window.
 - An installer does what its author has made it do, and the manager cannot tell beforehand what that is. It keeps a copy of the mod files that an installer replaces or deletes, except for files over 64 MB. It only sees changes in the game folder.
@@ -147,20 +151,21 @@ This is a fan project and has no connection to the developers of the game.
 - **创意工坊的模组一键导入。** 点了订阅，Steam 只会把模组下载下来。管理器会列出你订阅的模组，写明它们是做什么的，一次全部导入，作者更新以后，启动游戏时自动更新。取消订阅以后，它会问要不要把那个模组也从游戏里卸载。会永久改动存档的模组，要你自己勾选才会导入。和 WorkshopLoader 也能一起用，同一个模组不会运行两次。
 - **能运行模组自带的安装程序。** 有的模组要用自己的安装程序来装。管理器会把它找出来，放在压缩包里的也行，你点一下、确认以后就运行。装完它会看看游戏文件夹里多了什么，把模组列出来，和别的模组一样能开关和卸载。
 - **工坊饰品不再被挡住。** 订阅的模组多了，首饰工作台里「创意工坊」的饰品会被游戏的一长串提示挡住。用管理器启动游戏，提示就只占一行，不管模组是谁做的。要装了 UE4SS 才有用，在「**工坊订阅**」里可以关掉。
-- **前置自动补齐。** 有模组需要 UE4SS v4.0.0 时会自动装好。想先装上，就点「安装」，管理器会从 GitHub 下载（8.4 MB），下不了就用自带的那份。旧版的 UE4SS 自动更新，重复的那份自动清理。模组还需要别的前置时，例如 BaseMod 或者 asi 加载器，管理器会在下载文件夹、桌面和创意工坊文件夹里找，找到就问你要不要一起装上。
+- **不用另外下别人的前置。** 很多工坊模组会让你先订阅别人的加载器或者设置页。用管理器就不用订阅，这些事它自己会做。UE4SS v4.0.0 也自带，有模组需要时自动装好。想先装上，就点「安装」，管理器会从 GitHub 下载（8.4 MB），下不了就用自带的那份。旧版的 UE4SS 自动更新，重复的那份自动清理。工坊以外的模组还需要 BaseMod 或者 asi 加载器时，管理器会在下载文件夹、桌面和创意工坊文件夹里找，找到就问你要不要一起装上。
 - **帮你排错。** 游戏闪退或者模组报错以后，管理器会读 UE4SS 的日志和游戏的闪退记录，用大白话告诉你可能是哪个模组的问题，旁边就有修复的按钮。
 - **告诉你模组加载了没有。** 游戏启动以后，会说几个已加载、哪个没有加载成功。点「**查看日志**」可以打开最近五次的模组日志，自己看或者发给作者都行，里面没有你的 Windows 用户名。
 - **逐步排查。** 不知道是哪个模组的问题时，管理器每次只开一部分模组，你告诉它问题还在不在。十个模组最多试四次，最后可以恢复原样。
 - **每个模组单独开关、更新和卸载**，也可以一次全部停用。
 - **检查冲突**，看看哪些模组用了同一个按键、替换了同样的文件、装了两份，或者不能一起用。已经知道的问题可以点「**忽略**」，随时能找回来。
 - **更改按键。** 模组把按键写在设置文件里的，点开它就能换成别的键。两个模组用同一个键时，点一下就能把其中一个换成没有模组用的键。
+- **更改设置。** 有的模组能改数字和开关：点开它，再点「**更改设置…**」。有的在游戏里改：按 Esc，点「**设置**」，再点「**Mod设置**」。
 - **加载顺序**，上下拖动就能调整。
 - **自动备份**，替换或移除的文件都放进备份文件夹，不改动存档。卸载过的模组再装回来，会放回你上次用的设置。
 - **反馈和评价：** 窗口下面的按钮会带你去反馈问题、去工坊点赞、写评价和到 GitHub 点星的地方。偶尔会有一颗小宝石在窗口里求好评，点「**别再弹了**」，它就不会再来。
 - **六种语言：** 简体中文、繁体中文、英语、俄语、韩语和捷克语。窗口跟随游戏的语言，也可以点右上角的按钮换。
 - **给模组作者：** 可以把你的模组和管理器、UE4SS 一起打包，玩家解压后打开就能装。见[给模组作者](docs/for-mod-authors.md#给模组作者)。
 
-这里只有管理器，除了上面这个小修复，不带任何模组。想先找几个模组用，可以看看 Lanti 的[更好的整理、刻面估价和整理动画](https://github.com/lantijungh/abyssal-lapidary-mods)，还有矿石标记（[创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615)、[GitHub 下载页](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)）、首饰上锁（[创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3862526695)、[GitHub 下载页](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)）和留声机（[创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3862564004)、[GitHub 下载页](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)）。
+这里只有管理器，除了上面这个小修复和设置页，不带任何模组。想先找几个模组用，可以看看 Lanti 的[更好的整理、刻面估价和整理动画](https://github.com/lantijungh/abyssal-lapidary-mods)，还有矿石标记（[创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615)、[GitHub 下载页](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)）、首饰上锁（[创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3862526695)、[GitHub 下载页](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)）和留声机（[创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3862564004)、[GitHub 下载页](https://github.com/lantijungh/abyssal-lapidary-mods/releases/latest)）。
 
 下面是别的作者做的，作者同意放在这里：
 
@@ -215,6 +220,7 @@ bash ~/.steam/steam/steamapps/workshop/content/3797790/3860996238/linux.sh
 | UE4SS | `Binaries\Win64\dwmapi.dll` 和 `Binaries\Win64\ue4ss`。`Win64` 里重复的那份会移到备份 |
 | UE4SS 模组 | `Binaries\Win64\ue4ss\Mods` |
 | 让工坊饰品不被挡住的小修复 | `Binaries\Win64\ue4ss\Mods\ManagerWorkshopFix`，管理器启动游戏时放进去，在「**工坊订阅**」里可以关掉 |
+| 模组的设置 | 游戏里的设置页在 `Binaries\Win64\ue4ss\Mods\GCMCModSettings`，你选的数字在 `Binaries\Win64\ue4ss\Mods\ManagerValues`。都是管理器自己写的，有模组要用时才有，用不到了会自动移走 |
 | BaseMod 模组 | `Binaries\Win64\ue4ss\BaseMod\BaseMods`，停用时移到 `BaseMods.off` |
 | pak 模组 | `Content\Paks\~mods` 或 `Content\Paks\LogicMods`，停用时文件名后面加上 `.off` |
 | asi 插件 | `Binaries\Win64\plugins` 和加载它的 dll，停用时也加上 `.off` |
@@ -240,7 +246,9 @@ bash ~/.steam/steam/steamapps/workshop/content/3797790/3860996238/linux.sh
 - 让工坊饰品不被挡住的修复，在真的游戏里用十九个订阅的模组试过，当时还没有订阅饰品。
 - 在 Linux 上只用 GE-Proton 11 和一个替身程序试过，没有用真的游戏、Steam 客户端和 Steam Deck 试过。
 - WorkshopLoader 开着的时候，会把你订阅的 pak 模组重新放进游戏，就算你已经在管理器里停用了它。出现这种情况时，管理器会告诉你。
-- 管理器没有带 BaseMod 之类的框架，因为作者没有允许转发，或者没有找到作者。[Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) 可以自由转发，但也没有放进来，因为带着它的试用版被 Defender 拦下了。你下载一次，管理器会在第一个需要它的模组装上时一起装好。
+- 到 2026 年 12 月 30 日为止，工坊模组要的加载器和框架，管理器都能代替。用的是它自己的代码，没有带别的作者的文件。更新的模组要是用了别的前置，管理器会告诉你缺什么。
+- 游戏里的「**Mod设置**」页只用替身程序试过，还没有在真的游戏里试过。
+- 管理器没有带 BaseMod，有的工坊以外的模组要用它。[Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/latest) 可以自由转发，但也没有放进来，因为带着它的试用版被 Defender 拦下了。你下载一次，管理器会在第一个需要它的模组装上时一起装好。
 - 闪退记录不一定写着是哪个模组的问题。这时可以用逐步排查。
 - zip 一般都能打开。7z 和 rar 要看 Windows 的版本，打不开时请先解压，再把文件夹拖进窗口。有密码的压缩包也要先自己解压。
 - 安装程序会做什么，由它的作者决定，管理器事先看不出来。它换掉或删掉的模组文件，管理器会留一份备份，超过 64 MB 的除外。管理器只看得到游戏文件夹里的变化。

@@ -144,7 +144,7 @@ namespace AbyssalLauncher
                 if (m.Has(Kind.Plugin) && !e.HasPluginLoader()) One(found, m, L.T("{0} 缺少前置：{1}", Name(m), Engine.AsiLoader), L.T("asi 插件要靠这个加载器才能运行。请从作者 ThirteenAG 的页面下载 Ultimate-ASI-Loader_x64.zip，不用解压，再点“帮我找”，或者拖进窗口。"), L.T("缺少前置 {0}", Engine.AsiLoader), "lacks " + Engine.AsiLoader, f => f.Lacking.Add(Engine.AsiLoader));
                 foreach (var need in Needs(m))
                 {
-                    if (need.Equals("UE4SS", StringComparison.OrdinalIgnoreCase) || Engine.RunsAll(need) || need == "BaseMod" && e.HasBaseMod()) continue;
+                    if (e.Covers(need) || need == "BaseMod" && e.HasBaseMod()) continue;
                     var other = every.FirstOrDefault(o => o.Id != m.Id && Called(need, o.Meta, o.Parts));
                     if (other != null && e.IsOn(other)) continue;
                     One(found, m, L.T(other == null ? "{0} 缺少前置：{1}" : "{0} 需要 {1}，它现在是停用的", Name(m), other == null ? need : Name(other)),

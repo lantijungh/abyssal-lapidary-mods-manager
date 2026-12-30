@@ -207,7 +207,7 @@ namespace AbyssalLauncher
         bool Exists(string part, Note note)
         {
             var kind = KindOf(part);
-            return kind == Kind.Ue4ss ? (Directory.Exists(FolderOf(part) + "\\Scripts") || Directory.Exists(FolderOf(part) + "\\dlls")) && !IsAuto(FolderOf(part))
+            return kind == Kind.Ue4ss ? (Directory.Exists(FolderOf(part) + "\\Scripts") || Directory.Exists(FolderOf(part) + "\\dlls")) && !IsAuto(FolderOf(part)) && !IsPage(part)
                 : kind == Kind.BaseMod ? Directory.Exists(Full(BaseMods + Bare(part))) || Directory.Exists(Full(BaseModsOff + Bare(part)))
                 : !part.Split('/').Any(autoPaks.IsMatch) && Switches(part, note).Any(f => (Has(f) || Has(f + Off)) && (kind != Kind.Files || !IsProxy(f) || !Same(f, PluginLoader()) && Its(f, part, note))); // a loader of plugins has taken the place of the mod
         }
@@ -547,8 +547,6 @@ namespace AbyssalLauncher
             SaveList(list);
         }
 
-        internal const string Studio = "GCMCModSettings"; // it runs the scripts of subscribed items as well, except for those that have a folder or a line in mods.txt here
-
         // The files go to the backup folder; nothing is deleted for good.
         public void Remove(Mod m)
         {
@@ -562,7 +560,8 @@ namespace AbyssalLauncher
             if (m.Note != null) m.Note.Delete();
             TellAuto(m);
             if (RunsItems()) Bar(StartedByItems().Intersect(m.Parts.Concat(m.Note == null ? new List<string>() : m.Note.Started), StringComparer.OrdinalIgnoreCase));
-            if (CanStart(Studio) && Enabled(Studio) && m.Note != null && m.Note.Item != "" && Workshop.Items(Root).Any(i => i.Id == m.Note.Item)) Bar(m.Parts.Where(p => KindOf(p) == Kind.Ue4ss));
+            if (Works(Studio) && !HasPage && m.Note != null && m.Note.Item != "" && Workshop.Items(Root).Any(i => i.Id == m.Note.Item)) Bar(m.Parts.Where(p => KindOf(p) == Kind.Ue4ss));
+            Serve();
             foreach (var l in Pointers(m.Id)) if (File.Exists(l.Key) && Payload.Equal(File.ReadAllBytes(l.Key), Encoding.Default.GetBytes(l.Value))) File.Delete(l.Key);
             App.Log("移除 {0}", m.Name);
         }
@@ -697,7 +696,7 @@ namespace AbyssalLauncher
             var all = Mods();
             var lacking = Missing(p, only);
             foreach (var m in p.Mods.Where(m => only == null || m == only))
-                lacking.AddRange(Check.Needs(m.Meta, KindOf(m.Id) == Kind.BaseMod).Where(n => !Same(n, "UE4SS") && !RunsAll(n) && !(n == "BaseMod" && (HasBaseMod() || BringsBaseMod(p)))
+                lacking.AddRange(Check.Needs(m.Meta, KindOf(m.Id) == Kind.BaseMod).Where(n => !Covers(n) && !(n == "BaseMod" && (HasBaseMod() || BringsBaseMod(p)))
                     && !all.Any(o => Check.Called(n, o.Meta, o.Parts)) && !p.Mods.Any(o => Check.Called(n, o.Meta, o.Parts.Select(x => x.Id)))));
             if (p.Mods.Any(m => (only == null || m == only) && m.Parts.Any(x => KindOf(x.Id) == Kind.Plugin)) && !HasPluginLoader() && !HasLoader(p)) lacking.Add(AsiLoader);
             // one of the mods takes the place of the loader, and that one works under no other name
@@ -766,6 +765,7 @@ namespace AbyssalLauncher
             done.AddRange(swaps);
             if (again) done.Add(L.T(Again));
             if (itsUe4ss) done.Insert(0, L.T("已换成包里的 UE4SS"));
+            if (installed.Count == 1 && OnPage(installed[0])) done.Insert(0, L.T("它的设置在游戏里改：按 Esc，点“设置”，再点“Mod设置”"));
             if (names.Count > 0) done.Insert(0, names.Count > 5 ? L.T("已导入并启用 {0} 个模组", names.Count) : L.T("已导入并启用{0}", L.List(names)));
             foreach (var d in done) App.Log(d);
             return done;

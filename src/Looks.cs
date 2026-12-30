@@ -74,6 +74,8 @@ namespace AbyssalLauncher
         internal ModState Now;
         internal bool NeedsUe4ss;
         internal bool Rebind;                  // it has keys that can be changed
+        internal bool Tunes;                   // and other settings, see Settings.cs
+        internal bool OnPage;                  // its settings are on the page that the manager puts into the game
         internal byte[] Picture;               // its own icon
         internal string Settings, Home;        // a file, a web page; null without one
         internal bool Shares;                  // can be packed for others: not a mod that its own installer makes from the files of this game
@@ -222,9 +224,27 @@ namespace AbyssalLauncher
         void Say(string note, Brush color) { Note = note; Color = color; if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs("")); }
     }
 
+    // A setting in the question for changing them: a box to tick, or one for a number.
+    public class Tuning : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler PropertyChanged;
+        internal readonly Setting Of;
+        string typed;
+
+        internal Tuning(Setting of) { Of = of; typed = of.Now.ToString(); }
+        public string What { get { return Of.What; } }
+        public bool Switch { get { return Of.Switch; } }
+        public bool On { get { return typed == "1"; } set { Typed = value ? "1" : "0"; } }
+        public string Typed { get { return typed; } set { typed = value.Trim(); if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs("")); } }
+        internal int? Will { get { int n; return int.TryParse(typed, out n) && n >= Of.Least && n <= Of.Most ? n : (int?)null; } } // null for anything else than such a number
+        public string Note { get { return Will == null ? L.T("要填 {0} 到 {1} 之间的整数", Of.Least, Of.Most) : string.Join(L.Semicolon, new[] { Of.More, Of.Switch ? "" : L.T("{0} 到 {1}，默认 {2}", Of.Least, Of.Most, Of.Usual) }.Where(t => t != "")); } }
+        public Brush Color { get { return Will == null ? Paint.Warn : Paint.Muted; } }
+    }
+
     class Question
     {
         public List<KeyEdit> Keys = new List<KeyEdit>();
+        public List<Tuning> Tunings = new List<Tuning>();
         public string Title;
         public List<string> Text = new List<string>();
         public List<Offer> Mods = new List<Offer>();

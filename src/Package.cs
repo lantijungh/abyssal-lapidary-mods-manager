@@ -628,10 +628,10 @@ namespace AbyssalLauncher
         // Does a script end at once when it does not lie in the folder of the Workshop? Then it is no mod itself, it only puts one into the game.
         public static bool OnlyStarts(string code) { return Regex.IsMatch(code, @"^if\b[^\n]*\bworkshop[\\/]+content[\\/]+" + App.SteamAppId + @"[^\n]*\bthen\s+return\b", I | RegexOptions.Multiline); }
 
-        // The folder under Mods where a script looks for its own files, when it names only one.
+        // The folder under Mods where a script looks for its own files, when it names only one. The one of a framework is none of its own.
         static string OwnFolder(byte[] code)
         {
-            var names = code == null ? new List<string>() : Regex.Matches(Meta.Text(code), @"\bMods[\\/]+(\w[\w .-]*?)[\\/]", I).Cast<Match>().Select(m => m.Groups[1].Value).Where(n => !Engine.IsBuiltIn(n)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var names = code == null ? new List<string>() : Regex.Matches(Meta.Text(code), @"\bMods[\\/]+(\w[\w .-]*?)[\\/]", I).Cast<Match>().Select(m => m.Groups[1].Value).Where(n => !Engine.IsBuiltIn(n) && !Engine.IsFrame(n)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             return names.Count == 1 ? names[0] : null;
         }
         // The name for an item that nobody knows, see Item.Folder.

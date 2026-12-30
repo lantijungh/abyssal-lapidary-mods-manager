@@ -20,6 +20,8 @@
 # lasting <mod>          it changes a save for good: not ticked beforehand when several mods of the Workshop are imported at once
 # after <mod> - <text>   shown when the player uninstalls it: what stays in the game without it
 # settings <mod> <file>  the player's settings in the folder of the mod, never overwritten, and put back when it is installed again. Also other files that it has written for the player
+# set <mod> <name>,<lowest>,<highest>,<usual> <text>   a number that it asks the Mod Menu of its author for, see Settings.cs
+# row <mod> <key> <text>   a line in its settings_page.lua, in our words, for the languages that its author has not written
 # page <mod> <site> <address>   where players can rate it and say something about it: workshop or github. The first one is the manager itself
 # folder <mod> <text>    the folder of a mod whose package does not name it, known by a text in its script or dll
 # form <part> <folder> <name>   two versions of one mod in the same package, each in a folder of its own
@@ -302,6 +304,12 @@ settings AutoAdornment Scripts/settings.ini
 settings FacetAuction auction.ini
 settings FacetStudio control.txt
 settings AutoModLoader my_mods.txt
+set TimeFreeze speed,0,100,0 干活时时间走得多快（%），0 是完全停住
+set WorkshopDay gap,1,60,10 两个工坊日最少隔几天
+row GcmcBigOre Enabled 放大矿石和宝石
+row GcmcBigOre OreScale 矿石大小（%），不算仓库里的
+row GcmcBigOre StorageScale 仓库里的矿石大小（%）
+row GcmcBigOre GemScale 宝石大小（%），也算首饰上的
 stale GcmcStorage 1.0.8 它还没有适配游戏 1.0.8：多出来的 3 页不会出现，要等作者更新。第 4 到 6 页里放过矿石的话，先备份存档。
 build GcmcStorage e70ba3bd86f7a872 dlls/main.dll
 hand OreXray - 只导入它的脚本看不到画面，要用它自带的安装程序来装
@@ -322,7 +330,7 @@ about StorageLab - 矿石仓储从 3 页扩到 6 页
 about ModSettingsPage - 在游戏的设置里开关和调整支持它的模组
 about OreHelper - 按 R 收起工作台上的碎矿，入库时列出每颗宝石敲坏了多少
 about AbyssalLapidaryInfinity - 工具和耗材用不完，已有的材料补到 999,999,999
-about GcmcBigOre - 矿石放大 1.6 倍，宝石 5 倍，商人桌上会挤。仓库、重量和价格不变
+about GcmcBigOre - 矿石和宝石看起来更大，大小能自己改，重量和价格不变
 about Stonewhisper - 用头戴式放大镜看矿石，镜片旁会出现一句谜语，提示里面有什么
 about CommissionRewardBoost - 新来的委托报酬翻倍，倍数在 config.ini 里改
 about SteleInstant - 石碑仪式开始后马上出结果，不用过夜

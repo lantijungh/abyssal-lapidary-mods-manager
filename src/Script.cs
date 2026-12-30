@@ -6,6 +6,13 @@ using System.Text.RegularExpressions;
 
 namespace AbyssalLauncher
 {
+    // A table as a script writes it. Numbers, true and false are text in it, and what has no name there goes by 1, 2, 3 and so on.
+    class Table : Dictionary<string, object>
+    {
+        public string Text(string name, string other = "") { object v; return TryGetValue(name, out v) && v is string ? (string)v : other; }
+        public Table Inner(string name) { object v; return TryGetValue(name, out v) ? v as Table : null; }
+    }
+
     // Reads the Lua files of a mod without running them: which keys it registers, which functions of the game it hooks and which modules it needs.
     // It follows names, tables, joined texts and functions that pass their arguments on. What it cannot tell for sure it leaves out.
     class Script
@@ -93,6 +100,40 @@ namespace AbyssalLauncher
             var all = Enumerable.Range(0, words.Count).Where(i => words[i] == "BaseMod").ToList();
             Func<int, bool> asks = i => at(i + 1, "== ~= and or then =") || at(i - 1, "if elseif while not and or == ~= .") && !at(i + 1, ". :") || at(i - 1, "(") && at(i - 2, "type tostring");
             return all.Any(i => at(i + 1, ". :")) && !(only && (all.Any(asks) || words.Contains("\"BaseMod")));
+        }
+
+        // The table that a file returns, when there is nothing else in it. null for one that would have to be run to know it.
+        public static Table Returned(string code)
+        {
+            var words = new Script(new[] { code }).t;
+            var at = 0;
+            Func<string, bool> sees = sign => at < words.Count && words[at].Kind != 's' && words[at].Text == sign, next = sign => { if (!sees(sign)) return false; at++; return true; };
+            Action<string> must = sign => { if (!next(sign)) throw new FormatException(); };
+            Func<int, object> value = null;
+            value = deep =>
+            {
+                var less = next("-");
+                if (at >= words.Count || deep > 20) throw new FormatException();
+                var x = words[at++];
+                if (x.Kind == 'd') return (less ? "-" : "") + x.Text;
+                if (less) throw new FormatException();
+                if (x.Kind == 's') return Regex.Replace(x.Text, @"\\(\r?\n|.)", m => m.Value == "\\n" ? "\n" : m.Value == "\\t" ? "\t" : m.Groups[1].Value, RegexOptions.Singleline);
+                if (x.Text == "true" || x.Text == "false") return x.Text;
+                if (x.Text == "nil") return null;
+                if (x.Kind != 'o' || x.Text != "{") throw new FormatException();
+                var all = new Table();
+                for (var n = 0; !next("}"); )
+                {
+                    string name = null;
+                    if (next("[")) { name = value(deep + 1) as string; must("]"); must("="); }
+                    else if (at + 1 < words.Count && words[at].Kind == 'n' && words[at + 1].Kind == 'o' && words[at + 1].Text == "=") { name = words[at].Text; at += 2; }
+                    all[name ?? (++n).ToString()] = value(deep + 1);
+                    if (!next(",") && !next(";") && !sees("}")) throw new FormatException();
+                }
+                return all;
+            };
+            try { return next("return") ? value(0) as Table : null; }
+            catch (FormatException) { return null; }
         }
 
         bool Is(int i, string sign) { return i >= 0 && i < t.Count && t[i].Kind != 's' && t[i].Text == sign; }

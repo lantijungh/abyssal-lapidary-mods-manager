@@ -164,7 +164,7 @@ namespace AbyssalLauncher
         public static List<string> Lines(byte[] text) { return Meta.Text(text).Split('\n').Select(l => l.Trim()).Where(l => l != "" && l[0] != ';' && l[0] != '#').ToList(); }
     }
 
-    enum Fresh { New, Update, Current, Other } // Other: not the same files, and nothing tells which are newer
+    enum Fresh { New, Update, Current, Other } // Other: not the same files, and nothing tells which are newer; or one that is not needed
 
     // A mod in an item of the Workshop, beside what is installed of it.
     class Held
@@ -174,7 +174,7 @@ namespace AbyssalLauncher
         public Mod Old;     // the installed mod it would replace
         public List<Installer> Programs = new List<Installer>(); // what the player can run instead of importing it
         public Fresh State;
-        public string Why = ""; // why there is nothing to import, or what to do instead
+        public string Why = ""; // why there is nothing to import, what to do instead, or why the player does not need it
         public bool Fine { get { return State == Fresh.Current && !Item.Waiting; } }
         public string Name { get { return Mod != null ? Mod.Name : Item.Title; } }
     }
@@ -204,7 +204,9 @@ namespace AbyssalLauncher
                     var more = old == null || old.Note == null || old.Note.Item != item.Id ? new List<string>() : m.Started.Except(old.Note.Started, StringComparer.OrdinalIgnoreCase).ToList();
                     if (more.Count > 0) old.Note.Learn(more); // versions of the manager before this one did not know all of them
                     var why = Needless(m, old);
-                    held.Add(why != null ? look.Programs.Count > 0 && ByHand(m.Id) != null ? Told(item, look.Programs, old) : new Held { Item = item, Why = why } : new Held { Item = item, Mod = m, Old = old, State = StateOf(m, look.Hashes[i], old, items) });
+                    held.Add(why == null ? new Held { Item = item, Mod = m, Old = old, State = StateOf(m, look.Hashes[i], old, items) }
+                        : IsFrame(m.Id) ? new Held { Item = item, Mod = m, Why = why, State = Fresh.Other } // whoever wants it all the same can have it
+                        : look.Programs.Count > 0 && ByHand(m.Id) != null ? Told(item, look.Programs, old) : new Held { Item = item, Why = why });
                 }
             }
             return held;
@@ -294,6 +296,7 @@ namespace AbyssalLauncher
         static string Needless(NewMod m, Mod old)
         {
             if (old == null && RunsAll(m.Id)) return L.T("不用装它，管理器自己就能导入你订阅的模组");
+            if (old == null && IsFrame(m.Id) && !Same(m.Id, Menu)) return L.T("不用装它，需要它的模组没有它也能用"); // the menu is also there to switch the mods of its author while playing
             var hand = ByHand(m.Id);
             return hand == null ? null : L.T(hand);
         }
@@ -354,6 +357,7 @@ namespace AbyssalLauncher
         {
             DropLinks();
             TellAuto();
+            Serve();
             if (!RunsItems() && !RunsAuto()) return;
             var list = ReadList();
             foreach (var id in InOrder().Where(id => FitsList(id) && list.At(Stem(id)) < 0).ToList()) list.Set(Stem(id), Enabled(id), true);

@@ -161,6 +161,7 @@ namespace AbyssalLauncher
             }
             else if (h.State == Fresh.New) { r.Text = T("还没有导入"); Add(r, T("导入"), () => ImportShop(one)); }
             else if (h.State == Fresh.Update) { r.Text = T(ComesItself(h) && cards.Any(c => c.On && c.Id == h.Old.Id) ? "有新版本，下次启动游戏时会更新" : "有新版本"); Add(r, T("更新"), () => ImportShop(one)); }
+            else if (h.Why != "") { r.Text = h.Why; Add(r, T("导入"), () => ImportShop(one)); }
             else if (h.State == Fresh.Other)
             {
                 string its = h.Mod.Given, have = engine.VersionOf(h.Old);

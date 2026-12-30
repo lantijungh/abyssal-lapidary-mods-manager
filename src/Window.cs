@@ -92,7 +92,7 @@ namespace AbyssalLauncher
             Click("importHere", () => Do(PickMod));
             Click("shop", () => ShopPane(true));
             Click("shopClose", () => ShopPane(false));
-            Click("shopAll", () => { var all = facts.Shop.Where(h => h.Mod != null && h.State != Fresh.Current).ToList(); Do(() => ImportShop(all)); });
+            Click("shopAll", () => { var all = facts.Shop.Where(h => h.Mod != null && h.Why == "" && h.State != Fresh.Current).ToList(); Do(() => ImportShop(all)); });
             Click("shopWeb", () => openPage(ShopPage));
             Click("shopAuto", () => { App.Choose("ShopUpdate", Get<CheckBox>("shopAuto").IsChecked == true ? "1" : "0"); Do(() => Task.FromResult(0), false); });
             Click("shopFix", () => { var on = Get<CheckBox>("shopFix").IsChecked == true; var eng = engine; Do(() => { App.Choose("ShopFix", on ? "1" : "0"); return Task.Run(() => eng.Mend(on)); }); });
@@ -107,6 +107,7 @@ namespace AbyssalLauncher
             Click("detailOpen", () => OpenFolder(Selected));
             Click("detailSettings", () => Edit(Selected.Settings));
             Click("detailHome", () => Open(Selected.Home));
+            Click("detailTune", () => { var id = selected; Do(() => ChangeSettings(id)); });
             Click("detailKeys", () => { var id = selected; Do(() => ChangeKeys(id)); });
             Get<UIElement>("askKeys").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((s, e) => { var k = ((FrameworkElement)e.OriginalSource).DataContext as KeyEdit; foreach (var o in edited) o.Wait(o == k && !o.Waits); }));
             Click("detailShare", () => { var id = selected; Do(() => ShareMod(id), false); });
@@ -409,11 +410,13 @@ namespace AbyssalLauncher
             var own = Known.Of("own", m).Select(l => l[2]).FirstOrDefault();
             var from = T(item == "" ? "自己安装的模组" : "从创意工坊导入");
             c.About = about != "" ? about : c.Keys.Count > 0 ? T("{0} · 按键 {1}", from, L.List(c.Keys)) : from;
-            c.Needs = L.List(Check.Needs(m));
+            c.Needs = L.List(Check.Needs(m).Where(n => !e.Covers(n)));
             c.Places = Engine.PlacesOf(m);
             c.Problems = findings.Where(x => c.On && x.Mods.Contains(m.Id)).Select(Brief).ToList();
             c.Settings = e.SettingsOf(m);
             c.Rebind = e.ChoicesOf(m).Count > 0;
+            c.Tunes = e.SettingsFor(m).Count > 0;
+            c.OnPage = e.OnPage(m);
             c.Home = m.Meta.Home != "" ? m.Meta.Home : item != "" ? Workshop.Page(item) : own != null ? Workshop.Page(own) : null;
             c.Shares = !m.BuiltIn && own == null;
             c.Picture = e.IconOf(m);
@@ -660,6 +663,8 @@ namespace AbyssalLauncher
             Get<Button>("detailHome").ToolTip = c.Home;
             Visible("detailShare", c.Installed && c.Shares);
             Visible("detailKeys", c.Rebind);
+            Visible("detailTune", c.Tunes);
+            Visible("detailPage", c.OnPage);
         }
 
         // ---- the check ----
@@ -782,7 +787,7 @@ namespace AbyssalLauncher
         Task<int> Ask(Question q)
         {
             Get<TextBlock>("askTitle").Text = q.Title;
-            foreach (var part in new Dictionary<string, System.Collections.ICollection> { { "askMods", q.Mods }, { "askText", q.Text }, { "askForm", q.Form }, { "askTicks", q.Ticks }, { "askKeys", q.Keys } })
+            foreach (var part in new Dictionary<string, System.Collections.ICollection> { { "askMods", q.Mods }, { "askText", q.Text }, { "askForm", q.Form }, { "askTicks", q.Ticks }, { "askKeys", q.Keys }, { "askTunings", q.Tunings } })
             {
                 Get<ItemsControl>(part.Key).ItemsSource = part.Value;
                 Visible(part.Key, part.Value.Count > 0);
@@ -796,9 +801,11 @@ namespace AbyssalLauncher
                 b.Click += (s, e) => Answer(n);
                 row.Children.Add(b);
             }
-            Action able = () => ((Button)row.Children[0]).IsEnabled = (q.Mods.Count == 0 || q.Mods.Any(o => o.Take)) && (q.Keys.Count == 0 || q.Keys.Any(k => k.New != null));
+            Action able = () => ((Button)row.Children[0]).IsEnabled = (q.Mods.Count == 0 || q.Mods.Any(o => o.Take)) && (q.Keys.Count == 0 || q.Keys.Any(k => k.New != null))
+                && (q.Tunings.Count == 0 || q.Tunings.All(s => s.Will != null) && q.Tunings.Any(s => s.Will != s.Of.Now));
             foreach (var o in q.Mods) o.PropertyChanged += (s, e) => able();
             foreach (var k in q.Keys) k.PropertyChanged += (s, e) => able();
+            foreach (var t in q.Tunings) t.PropertyChanged += (s, e) => able();
             edited = q.Keys;
             able();
             Get<ScrollViewer>("askScroll").ScrollToTop();

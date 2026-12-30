@@ -1169,6 +1169,9 @@ Uninstalled UE4SS
 已停用{0}，它是同一个模组的另一种版本
 Disabled {0}, which is the same mod in another form
 
+它的设置在游戏里改：按 Esc，点“设置”，再点“Mod设置”
+Its settings are in the game: press Esc, click Settings, then “Mod settings”
+
 # ---- questions ----
 
 取消
@@ -1499,6 +1502,9 @@ Change the keys of {0}…
 更改按键…
 Change keys…
 
+更改设置…
+Change settings…
+
 更改{0}的按键
 Change the keys of {0}
 
@@ -1537,6 +1543,21 @@ Save
 
 {0}的按键换好了：{1}
 New keys for {0}: {1}
+
+{0}的设置
+Settings of {0}
+
+保存以后，下次启动游戏时生效。
+Once saved, they take effect the next time you start the game.
+
+{0} 到 {1}，默认 {2}
+{0} to {1}, default {2}
+
+要填 {0} 到 {1} 之间的整数
+Enter a whole number from {0} to {1}
+
+{0}的设置改好了
+Changed the settings of {0}
 
 按下去，它们会同时有反应。可以停用其中一个；如果某个模组能换按键，换一个键也行。
 Each of them reacts to it. Disable one, or give it another key if it lets you.
@@ -1806,8 +1827,8 @@ Refresh ores and commissions, if on
 送走顾客，要先在设置里启用
 Dismiss the visitors, if on
 
-矿石放大 1.6 倍，宝石 5 倍，商人桌上会挤。仓库、重量和价格不变
-Ores 1.6x, gems 5x, so the merchant's table gets crowded. Storage, weight and price stay the same
+矿石和宝石看起来更大，大小能自己改，重量和价格不变
+Ores and gems look bigger, you set the size. Same weight and price
 
 用头戴式放大镜看矿石，镜片旁会出现一句谜语，提示里面有什么
 Look at an ore through the head loupe, and a riddle beside the lens hints at what is inside
@@ -1835,6 +1856,18 @@ Abysslight Workshop
 
 放大矿石与宝石
 Bigger Ores and Gems
+
+放大矿石和宝石
+Make ores and gems bigger
+
+矿石大小（%），不算仓库里的
+Size of ore in %, except in storage
+
+仓库里的矿石大小（%）
+Size of ore in storage in %
+
+宝石大小（%），也算首饰上的
+Size of gems in %, also in jewellery
 
 石语
 Stonewhisper
@@ -2051,6 +2084,9 @@ WorkshopLoader will not run them any more
 
 不用装它，管理器自己就能导入你订阅的模组
 You do not need it: the manager itself can import the mods you have subscribed to
+
+不用装它，需要它的模组没有它也能用
+You do not need it: the mods that ask for it work without it
 
 文件太大，管理器没有自动打开它。要导入的话，把它的文件夹拖进来
 It is very large, so the manager has not opened it by itself. To import it, drag its folder into this window
@@ -2595,6 +2631,9 @@ Work takes no time, only T or sleep moves the day
 开关时间冻结
 switches it on and off
 
+干活时时间走得多快（%），0 是完全停住
+How fast time passes while you work, in %. At 0 it stands still
+
 已拥有数量
 Owned Count
 
@@ -2619,11 +2658,14 @@ Workshop Day
 在日历上挑一天不接散客，当天干活只花一半时间
 A day without walk-ins, work takes half the time
 
+两个工坊日最少隔几天
+Fewest days between two workshop days
+
 创意工坊里由它运行的模组会跟着停用。那些模组卸载前要先收尾的话，先进游戏弄好、存档，再来卸载它。
 The Workshop mods that it runs stop as well. If one of them needs something done in the game before it goes, do that first and save.
 
 先进游戏，在设置的“Mod设置 → 背包饰品加成”里关掉“自动加成”，存好档再卸载。
-First open its page in the settings of the game (Mod设置 → 背包饰品加成), switch off “自动加成” (automatic bonuses) and save the game. Then uninstall it.
+First open its page in the settings of the game (Mod settings → 背包饰品加成), switch off “自动加成” (automatic bonuses) and save the game. Then uninstall it.
 
 先进游戏，把破碎机里的矿石和产物都取出来，在设置的“破碎机拓展升级”里点“回退当前存档”，再存档。每个存档都要做一遍，然后再来卸载。
 First take all ore and results out of the crusher in the game. Then open Settings → Crusher Upgrades, click “Reset this save” and save the game. Do this in each of your saves, then uninstall it here.

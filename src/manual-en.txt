@@ -5,7 +5,8 @@ by {AUTHOR}
 Installs, updates and manages mods for Abyssal Lapidary and starts the game.
 Drop a downloaded mod on the window to install it. Mods that you have subscribed to on the Steam Workshop take one click.
 The manager puts the files in the right place and takes care of the UE4SS version, missing requirements and conflicts.
-UE4SS v4.0.0, which most mods need, comes with it. No mods come with the manager itself, only one small fix. See 3.
+Mods from the Workshop need no other downloads: UE4SS v4.0.0 comes with the manager, and it does the work of other
+authors' loaders and settings pages itself. No mods are inside, only one small fix. See 3.
 If a mod reports errors or the game crashes, the manager also helps you to find out which mod it is.
 
 1. GETTING STARTED
@@ -116,6 +117,9 @@ the rest:
 - Some mods need their own installer, such as Abysslight Workshop (渊光工坊, Lapidary Assist). Quit the game, click
   "Run installer…" beside it in the list "Workshop" and follow it. After that, you can switch and uninstall it in the
   manager. When it gets an update, install it like this once more. The list tells you.
+- The pages of many mods ask you to subscribe to somebody else's loader or settings page first. With the manager you can
+  skip that, because it does this work itself. If you have subscribed to one already, that is fine: the list says that you
+  do not need it. If you want the original settings page, click "Import" beside it, and the manager removes its own.
 - WorkshopLoader can stay. It runs the mods you have subscribed to by itself, and the manager makes sure that no mod runs
   twice and that it does not run those you have disabled. Only pak mods cannot be kept from it: it puts them back after
   you have disabled them, and the manager tells you so. Mods that you have imported are loaded by UE4SS itself, so you
@@ -144,6 +148,8 @@ The "…" button     Open its folder, settings file or website, change its keys,
 Change a key       Click the mod, then "Change…" beside its keys, and press the key you want. You are told if another
                    mod uses it already. Without "Change…" the keys are fixed in the code of the mod until its author
                    makes them changeable.
+Change settings    Some mods have numbers or switches. Exit the game, click the mod, then "Change settings…". Others have
+                   theirs in the game: press Esc, click "Settings", then "Mod settings".
 Search mods        Finds mods by name, author or description
 Disable all        Switches all mods off at once. Click again to get them back
 Back up saves      Copies your saves and does not change them
@@ -266,6 +272,9 @@ them on the Workshop. Your settings stay.
 - The small fix for the Workshop designs is in the game folder, in  GCMC\Binaries\Win64\ue4ss\Mods\ManagerWorkshopFix
   If you do not want it, untick it under "Workshop". If you only delete the folder, it comes back the next time you
   start the game with the manager.
+- When a mod needs a settings page in the game, the manager puts one of its own into  GCMCModSettings  beside it. Some of
+  the numbers that you have chosen under "Change settings…" are in  ManagerValues , also there. The manager takes both
+  away again when no mod needs them.
 - The manager reads the folder in which Steam keeps the Workshop items of this game and never changes anything there.
 - The manager goes online only to download UE4SS from GitHub when you click for it, and it sends nothing. The buttons in
   "Feedback", the website of a mod and the buttons for its Workshop page, the Workshop or a rating open your browser or
@@ -324,6 +333,9 @@ Project page: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. CHANGES
 
+v2.11.0  Mods from the Workshop need no other downloads: the manager does the work of other authors' loaders and
+         settings pages itself.
+         Some mods have settings that you can change in the manager: click the mod, then "Change settings…".
 v2.10.1  Knows 18 more mods from the Workshop, with their names, descriptions and keys.
          Fixed: some Workshop items only carry a small script that puts a mod into the game, and two different mods were
          taken for the same one. If you had these, click "Update" under "Workshop", then "Import" for the missing one.

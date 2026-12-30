@@ -327,6 +327,18 @@ namespace AbyssalLauncher
             var to = q.Keys.Where(k => k.New != null).ToList();
             await Work("正在更改…", () => { foreach (var k in to) eng.SetKey(k.Of, k.New); return Done(T("{0}的按键换好了：{1}", NameOf(id), string.Join(L.Comma, to.Select(k => Check.Shown(k.Of.Now) + " → " + Check.Shown(k.Will))))); }, "");
         }
+        // The settings for which it otherwise needs a framework, see Settings.cs.
+        async Task ChangeSettings(string id)
+        {
+            var eng = engine;
+            var its = await Task.Run(() => eng.SettingsFor(eng.Find(id)));
+            var q = new Question { Title = T("{0}的设置", NameOf(id)), Buttons = new[] { "保存", "取消" } };
+            q.Text.Add(T("保存以后，下次启动游戏时生效。"));
+            q.Tunings.AddRange(its.Select(s => new Tuning(s)));
+            if (await Ask(q) != 0) return;
+            var to = q.Tunings.Where(t => t.Will != t.Of.Now).ToList();
+            await Work("正在更改…", () => { foreach (var t in to) t.Of.Save(t.Will.Value); eng.Guard(); return Done(T("{0}的设置改好了", NameOf(id))); }, "");
+        }
         // The key that was pressed while a line waits for one.
         void Catch(KeyEdit edit, Key key)
         {
@@ -526,6 +538,7 @@ namespace AbyssalLauncher
             {
                 add("打开文件夹", true, () => OpenFolder(c));
                 if (c.Settings != null) add("打开设置文件", true, () => Edit(c.Settings));
+                if (c.Tunes) add("更改设置…", Free, () => Do(() => ChangeSettings(c.Id)));
                 if (c.Rebind) add("更改按键…", Free, () => Do(() => ChangeKeys(c.Id)));
                 var its = facts.Shop.FirstOrDefault(h => h.Programs.Count > 0 && h.Old != null && h.Old.Id == c.Id); // many can also repair the mod, or offer a choice
                 if (its != null) add(its.Programs.Any(p => p.Sure) ? "运行安装程序…" : "运行它的程序…", Free, () => Do(() => RunInstaller(its.Programs, its.Name)));

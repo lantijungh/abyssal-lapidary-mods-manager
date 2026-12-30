@@ -5,7 +5,8 @@ English: Manual.txt   中文说明：使用说明.txt
 Instaluje, aktualizuje a spravuje mody pro Abyssal Lapidary a spouští hru.
 Stažený mod stačí přetáhnout do okna. Mody, které odebíráte ve Workshopu služby Steam, přidáte jedním kliknutím.
 Správce dá soubory na správné místo a pohlídá verzi UE4SS, chybějící součásti a konflikty.
-UE4SS v4.0.0, které většina modů potřebuje, má s sebou. Žádné mody v něm nejsou, jen jedna malá oprava, viz 3.
+K modům z Workshopu nemusíte stahovat nic dalšího: UE4SS v4.0.0 má správce s sebou a zavaděče i stránky nastavení od
+jiných autorů zastane sám. Žádné mody v něm nejsou, jen jedna malá oprava, viz 3.
 Když mod hlásí chyby nebo hra padá, pomůže také zjistit, který mod za to může.
 
 1. ZAČÍNÁME
@@ -107,6 +108,9 @@ Když začnete mod odebírat, Steam ho jen stáhne do své složky. Ve hře ješ
 - Některé mody potřebují vlastní instalátor, například Abysslight Workshop (渊光工坊, Lapidary Assist). Ukončete hru, klikněte
   v seznamu „Workshop“ vedle něj na „Spustit instalátor…“ a postupujte podle něj. Potom ho ve správci půjde zapínat,
   vypínat a odinstalovat. Když vyjde aktualizace, nainstalujte ho takto ještě jednou. Seznam vás upozorní.
+- Stránky mnoha modů chtějí, abyste nejdřív odebírali zavaděč nebo stránku nastavení od jiného autora. Se správcem to není
+  potřeba, dělá totéž sám. Pokud už něco takového odebíráte, nevadí to: v seznamu bude, že to nepotřebujete. Když chcete
+  původní stránku nastavení, klikněte vedle ní na „Přidat“ a správce svou odebere.
 - WorkshopLoader může zůstat. Sám spouští odebírané mody a správce hlídá, aby žádný mod neběžel dvakrát a aby se nespouštěly
   ty, které jste vypnuli. Jen u modů pak to nejde: po vypnutí je vrátí zpět a správce vám to řekne. Přidané mody načítá
   samo UE4SS, takže WorkshopLoader už obvykle nepotřebujete.
@@ -132,6 +136,8 @@ Tlačítko „…“       Otevře jeho složku, nastavení nebo web, změní kl
                    odinstaluje. Totéž nabídne kliknutí pravým tlačítkem na mod.
 Změna klávesy      Klikněte na mod, pak vedle kláves na „Změnit…“ a stiskněte novou. Správce řekne, zda ji už nepoužívá
                    jiný mod. Pokud tam „Změnit…“ není, jsou klávesy pevně v kódu modu, dokud to autor nezmění.
+Změna nastavení    Některé mody mají čísla nebo přepínače. Ukončete hru, klikněte na mod a pak na „Změnit nastavení…“.
+                   Jiné mají nastavení ve hře: stiskněte Esc, klikněte na „Nastavení“ a pak na „Nastavení modů“.
 Hledat mody        Hledá podle názvu, autora nebo popisu
 Vypnout vše        Vypne všechny mody najednou. Dalším kliknutím je vrátíte
 Záloha her          
@@ -240,6 +246,8 @@ balíčku“ a navíc je tu tlačítko „Nainstalovat“, které hru nespustí.
   instalátory zapíše do  %LOCALAPPDATA%\GCMC\Saved  a při odinstalování modu odebere.
 - Malá oprava pro vzory z Workshopu je ve složce hry v  GCMC\Binaries\Win64\ue4ss\Mods\ManagerWorkshopFix
   Pokud ji nechcete, zrušte její zaškrtnutí pod „Workshop“. Když smažete jen složku, při příštím spuštění se vrátí.
+- Když mod potřebuje stránku nastavení ve hře, dá správce vedle vlastní, do  GCMCModSettings . Část čísel, která vyberete
+  pod „Změnit nastavení…“, je tam také, v  ManagerValues . Když je žádný mod nepotřebuje, správce je zase odebere.
 - Složku, kam Steam ukládá položky Workshopu, správce jen čte a nic v ní nemění.
 - K internetu se správce připojí, jen když si necháte stáhnout UE4SS z GitHubu, a nic neodesílá. Tlačítka ve „Zpětné vazbě“,
   web modu a stránky ve Workshopu se otevřou v prohlížeči nebo ve Steamu.
@@ -297,6 +305,9 @@ Stránka projektu: https://github.com/lantijungh/abyssal-lapidary-mods-manager
 
 12. ZMĚNY
 
+v2.11.0  K modům z Workshopu už nemusíte stahovat nic dalšího: zavaděče a stránky nastavení od jiných autorů
+         zastane správce sám.
+         Některým modům změníte nastavení ve správci: klikněte na mod a pak na „Změnit nastavení…“.
 v2.10.1  Zná dalších 18 modů z Workshopu, jejich názvy, popisy a klávesy.
          Opraveno: některé položky Workshopu mají jen malý skript, který dá mod do hry, a dva různé mody se braly za
          jeden. Pokud se vám to stalo, klikněte ve „Workshop“ na „Aktualizovat“ a pak u chybějícího modu na „Přidat“.
